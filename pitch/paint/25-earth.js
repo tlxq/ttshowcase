@@ -16,7 +16,8 @@
     // a screen wider than the film's shape (round 11): the film stands upright and whole in the middle at first, a still grey copy of its first picture fills the sides (drawn once, small, blurred: nothing the browser redraws while the film plays);
     // as the view glides down, it comes closer until the soil is as wide as the screen. zoomCam: film px of glide over which it comes closer; backW, blur, dark: the still copy's width in px, its blur in its own px, how much of its light is kept;
     // calmDt, calmN, calmMax: the film starts after calmN frames in a row shorter than calmDt s (the 3D scene's build and its first, long frames are over), or calmMax ms after the first frame
-    const FW = { zoomCam: 1000, backW: 160, blur: 7, dark: .5, calmDt: .05, calmN: 4, calmMax: 2500 }, back = document.getElementById("eBack"); let calm = 0, tick0 = 0, backKey = "";
+    // warmMs, warmMax: the shaders' warm-up draws for at most warmMs ms a frame; the film starts warmMax ms after the first frame even if it is not done
+    const FW = { zoomCam: 1000, backW: 160, blur: 7, dark: .5, calmDt: .05, calmN: 4, calmMax: 2500, warmMs: 80, warmMax: 4000 }, back = document.getElementById("eBack"); let calm = 0, tick0 = 0, backKey = "", warmGo = false;
     function drawBack() { const W = innerWidth, H = innerHeight, key = W + "x" + H, im = drawBack.im; if (!back || !im || !im.naturalWidth || key === backKey) return; backKey = key;
       if (W / H <= FILM_W / FILM_H) { back.style.display = "none"; return; } const w = FW.backW, h = Math.max(8, Math.round(w * H / W)), x = back.getContext("2d"), m = FW.blur * 3; back.width = w; back.height = h;
       if ("filter" in x) x.filter = `blur(${FW.blur}px)`; x.drawImage(im, -m, 0, w + 2 * m, h); x.filter = "none"; // the whole picture, pulled out to the screen's width: its sky and its ground stand at the film's own heights, so the sides carry on from the film's edges. Without canvas filters the small picture's own enlargement is the blur
@@ -256,7 +257,12 @@
       beads.forEach((b, i) => { const ph = (t * 1.15 + i / 3) % 1, on = fp >= 1 && ph > .05; b.visible = on; if (on) { const k = ph ** 1.7; const by = yTop + (top.y - yTop) * k; b.position.set(plumb(by) + .008 * (i - 1), by, z); b.scale.set(.016, .026 * (1 + k), .016); } }); };
     E.tick = (now, dt) => { if (!E.on) return;
       if (!glide && !(stBox[1] > 0)) return; // the start is placed from the camera of the first frame: the outlet is laid out from it, so wait for it
-      if (!started) { if (!tick0) tick0 = now; calm = dt < FW.calmDt ? calm + 1 : 0; if ((calm >= FW.calmN || now - tick0 > FW.calmMax) && (vid.readyState >= 3 || now - boot > 1800)) { started = true; vid.play().catch(() => {}); } } // the poster stands until the start-up's long frames are over: the film's first second is not played through them
+      if (!started) { if (!tick0) tick0 = now; calm = dt < FW.calmDt ? calm + 1 : 0;
+        // every material's shader is built while the poster stands still, once the sky's light is in (it is part of each shader): one draw per object into the warm-up's tiny image, FW.warmMs of them per frame.
+        // Built later, one shader a frame cost 70-180 ms on the S23 while the bucket filled (step 4b, 11-28); here they share the start-up's long frames
+        if (scene.environment && !warmGo) { warmGo = true; warmUp(); } if (warmGo) { const t1 = performance.now(); while (warmQ.length && performance.now() - t1 < FW.warmMs) warmStep(); }
+        const warmed = warmGo && !warmQ.length || now - tick0 > FW.warmMax;
+        if (warmed && (calm >= FW.calmN || now - tick0 > FW.calmMax) && (vid.readyState >= 3 || now - boot > 1800)) { started = true; vid.play().catch(() => {}); } } // the poster stands until the start-up's long frames are over: the film's first second is not played through them
       if (SEEK !== null) { started = true; if (et !== SEEK) { et = lt = SEEK; vid.pause(); vid.currentTime = clamp(et, 0, 5.9); } } else if (started) { et += dt * rate; lt += dt; }
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
