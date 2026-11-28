@@ -26,6 +26,12 @@ The paint pitch (pitch/):
   building frame and crane are modelled in the browser from code (pitch/paint/38-site.js), with no
   pictures.
   The stencil (pitch/assets/stencil/) is Tom's head turn, made from his own studio photos (11-22) on his own computer.
+  The intro's film (pitch/assets/intro/film.mp4 and film-poster.webp) is cut from "Person watering plants"
+  (pexels.com/video/7655134, Pexels License), with its water recoloured blue. The soil and soak pictures
+  (earth.webp, soak.webp) were made from it on Tom's computer. The face frames (t00.webp to t21.webp) are
+  Tom's head turn from his own studio photos.
+  The intro's words (name-wide.webp, name-tall.webp) are lettered in Don Graffiti by Don Marciano (free for
+  commercial use), rendered into pictures on Tom's computer. The font file is not in this repo and not served.
   Inter (SIL Open Font License) is used for the labels and the form. Sedgwick Ave Display (SIL Open
   Font License, Google Fonts) is used for the handwritten note on the front. Both are fetched at
   build time.
