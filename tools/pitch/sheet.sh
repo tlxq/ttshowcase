@@ -69,6 +69,6 @@ while [ "$running" -gt 0 ]; do wait -n; running=$((running - 1)); done
 python3 -I tools/pitch/sheet_page.py "$sheet" "$base" "$(git rev-parse --abbrev-ref HEAD)" ${approved:+"$approved"}
 failed=$(find "$sheet" -name '*.fail' | wc -l)
 host=$(tailscale ip -4 2>/dev/null | head -n 1)
-if [ -n "$at" ]; then echo "Pair: .cache/pitch/pair/index.html, and one picture per screen: pair-laptop-night.png, pair-laptop-day.png, pair-phone-night.png, pair-phone-day.png${host:+ · with mise run pitch running: http://$host:${PORT:-8124}/pair/}"
+if [ -n "$at" ]; then echo "Pair: .cache/pitch/pair/index.html, and the pictures to read, each under 1000 px: $(cd "$sheet" && ls pair-*.png 2>/dev/null | tr "\n" " " | sed "s/ $//; s/ /, /g")${host:+ · with mise run pitch running: http://$host:${PORT:-8124}/pair/}"
 else echo "Sheet: .cache/pitch/sheet/index.html${host:+ · with mise run pitch running: http://$host:${PORT:-8124}/sheet/}"; fi
 [ "$failed" -eq 0 ] || { echo "$failed of 8 runs failed; their pictures say missing" >&2; exit 1; }

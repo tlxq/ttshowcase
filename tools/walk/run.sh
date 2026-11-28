@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Walks the built page with playwright-cli and prints one JSON result per walk. Screenshots: .cache/shots.
+# Walks the built page with playwright-cli and prints one JSON result per walk. Screenshots: .cache/shots, full size; next to each a <name>-small.png (1000 px long side) for agents to read.
 # The build (out/) is served on localhost, because a static export does not work from file://.
 # Runs on the graphics card (tools/walk/graphics.sh stops it otherwise): look and laptop frame speed.
 # Touch and phone speed are proven on the S23.
@@ -28,6 +28,14 @@ done
 failed=0
 ran=0
 names=""
+small_copies() { # a small copy next to each full-size shot, for agents to read (a full-size one costs 6-8k tokens every time it is read)
+  local f
+  for f in .cache/shots/*.png; do
+    [ -e "$f" ] || continue
+    case "$f" in *-small.png) continue ;; esac
+    [ ! -e "${f%.png}-small.png" ] || [ "$f" -nt "${f%.png}-small.png" ] && magick "$f" -resize 1000x1000'>' "${f%.png}-small.png"
+  done
+}
 walk() { # name, script, then "desktop" or "phone"
   names="$names $1"
   [ -z "$only" ] || [ "$only" = "$1" ] || return 0
@@ -47,6 +55,7 @@ PY
   local lead=(); [ "$1" = speed-look ] && lead=(tools/passes/gpu-slot.sh "walk $1" tools/walk/quiet.sh)
   result=$("${lead[@]}" playwright-cli --raw -s="$s" run-code --filename="$root/$script" 2>&1 | grep -v '^$' | tail -1)
   playwright-cli -s="$s" close >/dev/null 2>&1
+  small_copies
   case "$result" in
     '"{\"errs\":[],'*) echo "$1: $result" ;;
     *) echo "$1: FAILED $result"; failed=1 ;;
@@ -81,5 +90,6 @@ walk front-desktop ../pitch/checks/front.js desktop
 walk front-phone ../pitch/checks/front.js phone
 walk speed-look speed.js desktop # takes the graphics card's short slot and waits for a quiet desk inside it (in walk() above)
 [ "$ran" = 1 ] || { echo "Couldn't find a walk named $only. Names: recordings$names" >&2; exit 2; }
+echo "Pictures in .cache/shots (full size); small copies, 1000 px and the ones to read, next to them as <name>-small.png" >&2
 [ -n "$only" ] || [ "$failed" != 0 ] || tools/passes/passes.sh save walk
 exit "$failed"
