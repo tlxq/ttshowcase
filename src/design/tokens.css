@@ -65,7 +65,7 @@
   --front-intro-warm-frame: 80; /* ms of shader warm-up per frame while the poster stands */
   --front-intro-warm-max: 4; /* s: the film waits for the warm-up at most this long */
   --front-intro-phone-rest: 1.2; /* a phone's camera rest before the glide (m) */
-  --front-intro-phone-turn: 0.72; /* a phone's start tilt (rad, turned down) */
+  --front-intro-phone-turn: 0.72; /* a phone's start shift to the left (m, camera and its aim) */
   --front-intro-phone-roll: 0.85;
   --front-intro-name-max: 1; /* the name's largest scale: laptop, phone */
   --front-intro-name-max-phone: 1.5;
