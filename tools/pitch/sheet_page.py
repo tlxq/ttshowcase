@@ -4,7 +4,8 @@ camera's handheld drift and the random paint runs don't count. A run that failed
 Usage: sheet_page.py <sheet dir> <base name> <branch name> [approved pictures folder]
 Pair mode (tools/pitch/pair.sh): the moments are named sv<n>. With a folder of approved pictures, each pair becomes three: the approved picture,
 master, this branch. The folder holds <n>-<laptop|phone>-<night|day>.png, or <n>-<laptop|phone>.png, or <n>.png (the most specific one wins).
-It also writes one picture per screen, pair-<laptop|phone>-<night|day>.png: a row per moment, the same three columns as the page."""
+It also writes the pictures agents read, each at most 1000 px on its long side: pair-<laptop|phone>-<night|day>.png (a row per moment, the same
+columns as the page), or one per moment, pair-<screen>-<sv>.png, when several moments would make that too tall to read."""
 
 import html
 import pathlib
@@ -91,19 +92,51 @@ td.changed,td.missing{{outline:3px solid #ff5a1f;outline-offset:-3px}}small{{col
 (root / "index.html").write_text(page, encoding="utf-8")
 
 
+MAX = 1000  # px on the long side of every picture an agent reads (a bigger one costs thousands of tokens each time it is read)
+
+
+def montage(files, cols, out, shrink=True):
+    """Tiles `files` cols across, each tile narrow enough that the whole picture is at most MAX wide; the result never passes MAX either way."""
+    tile = (MAX - 12 * cols) // cols
+    subprocess.run(["magick", "montage", *files, "-tile", f"{cols}x", "-geometry", f"{tile}x+6+6", "-background", "#111", "-fill", "#ddd", "-pointsize", "14", "-depth", "8", str(out)], capture_output=True)
+    if shrink:  # montage would resize its tiles, not the picture, so cap the finished one
+        subprocess.run(["magick", str(out), "-resize", f"{MAX}x{MAX}>", str(out)], capture_output=True)
+
+
+def long_side(path):
+    r = subprocess.run(["magick", "identify", "-format", "%w %h", str(path)], capture_output=True, text=True)
+    try:
+        return max(int(x) for x in r.stdout.split())
+    except ValueError:
+        return 0
+
+
 def strips():
-    """One picture per screen: a row per moment, [approved] master branch, each at 640 wide, with its moment and who it is named under it."""
+    """The pictures an agent reads, each at most MAX px on its long side. Per screen: pair-<screen>.png, a row per moment with
+    [approved] master branch across, each tile named under it. When several moments make that taller than MAX (a phone's usually do), one
+    picture per moment instead: pair-<screen>-<sv>.png. The page (index.html) keeps its own sizes."""
+    for old in root.glob("pair-*.png"):
+        old.unlink()
     for v, label in views:
-        files = []
+        screen = v.replace("-h23", "-night").replace("-h12", "-day")
         cols = 3 if (root / "approved" / v).is_dir() else 2
+        rows = {}
         for m in moments:
+            files = []
             for who, tag in (("approved", "approved"), ("base", base), ("branch", branch))[3 - cols:]:
                 p = root / who / v / f"{m}.png"
                 files += ["-label", f"{name(m)}, {tag}", str(p)] if p.exists() else ["null:"]
-        if not files:
+            rows[m] = files
+        if not any(rows.values()):
             continue
-        subprocess.run(["magick", "montage", *files, "-tile", f"{cols}x", "-geometry", "640x+6+6", "-background", "#111", "-fill", "#ddd", "-pointsize", "16", "-depth", "8",
-                        str(root / f"pair-{v.replace('-h23', '-night').replace('-h12', '-day')}.png")], capture_output=True)
+        whole = root / f"pair-{screen}.png"
+        montage([f for r in rows.values() for f in r], cols, whole, shrink=False)
+        if len(rows) > 1 and long_side(whole) > MAX:
+            whole.unlink(missing_ok=True)
+            for m, files in rows.items():
+                montage(files, cols, root / f"pair-{screen}-{m}.png")
+        else:
+            subprocess.run(["magick", str(whole), "-resize", f"{MAX}x{MAX}>", str(whole)], capture_output=True)  # fits or one moment: still capped
 
 
 if pair:
