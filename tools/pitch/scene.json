@@ -20,9 +20,17 @@
       "SpotLight",
       "SpotLight",
       "SpotLight",
+      "SpotLight",
       "back-door-lamp"
     ],
-    "named": ["building-site"]
+    "named": [
+      "bucketShadow",
+      "building-site",
+      "drainOutlet",
+      "faceOnWall",
+      "nameOnWall",
+      "wallAboveLedge"
+    ]
   },
   "phone": {
     "lights": [
@@ -45,8 +53,9 @@
       "SpotLight",
       "SpotLight",
       "SpotLight",
+      "SpotLight",
       "back-door-lamp"
     ],
-    "named": ["building-site"]
+    "named": ["bucketShadow", "building-site", "drainOutlet", "nameOnWall", "wallAboveLedge"]
   }
 }
