@@ -213,6 +213,7 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .earth #eStrip, .earth #eSoakSrc { display: none; } /* the two source pictures: read once, drawn into the canvases */
 .earth #eVid { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
 .earth .ew canvas { position: absolute; left: 0; width: 1080px; }
+.earth #eBack { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* a wide screen: the film's first picture, small, grey and blurred, drawn once behind the upright film (25-earth.js, drawBack) */
 /* the blue's window: it stands still on the screen (its lower edge is the soak's front, soft over --e) and the wet picture moves inside it, so the reveal costs no repaint */
 .earth .eWin { position: absolute; left: 0; top: 0; width: 100%; height: 55%; overflow: hidden; --e: 140px; -webkit-mask-image: linear-gradient(#000 calc(100% - var(--e)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--e)), transparent); }
 /* ?fps=1: the frame meter, for a look on the phone; never shown without the switch */
