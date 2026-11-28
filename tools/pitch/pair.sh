@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The pair (batch 9): a few moments of the walk, each as the approved picture beside the build, and master beside this branch, laptop and
-# phone, night and day. A small page (.cache/pitch/pair/index.html) and one picture per screen (pair-laptop-night.png and the other three).
+# phone, night and day. A small page (.cache/pitch/pair/index.html) and the pictures to read, at most 1000 px on the long side: one per screen (pair-laptop-night.png and the other three), or one per moment (pair-phone-night-sv840.png) when a screen's moments make it taller.
 # It jumps straight to each scroll position (tools/pitch/sheet.js), so a moment takes seconds, not the whole sheet's minutes. It is
 # not a speed check, but its browsers take the graphics card's short slot (tools/passes/gpu-slot.sh) so they cannot skew a speed check
 # running beside them; it needs no quiet desk and leaves the other checks alone (its branch build has a folder of its own).
