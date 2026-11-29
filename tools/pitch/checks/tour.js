@@ -13,15 +13,15 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   { const ys = await page.evaluate(() => { const o = []; for (let sv = 1058; sv <= 1230; sv += 10) o.push(svY(sv)); return { o, dark: svY(1184) - svY(1104), H: innerHeight }; });
     res.dark = Math.round(ys.dark); if (ys.dark > .08 * ys.H) errs.push('the dark street past EDGE (sv 1104-1184) is ' + Math.round(ys.dark) + ' px of scroll, more than 8 % of the screen (' + Math.round(.08 * ys.H) + ' px): a long black walk');
     for (let i = 2; i < ys.o.length; i++) if (ys.o[i] - ys.o[i - 1] < 1) errs.push('the street past EDGE has no scroll between sv ' + (1058 + (i - 1) * 10) + ' and ' + (1058 + i * 10) + ': it would feel stuck'); }
-  // Leave your tag (Tom 11-23: no end landing): the words and the can on the visitors' wall. The form lives on the flyer the Write to me sticker opens.
-  await page.evaluate(() => scrollTo(0, visitY())); await page.waitForTimeout(2500);
-  for (let i = 0; i < 60 && (await page.evaluate(() => document.getElementById('leaveUp').style.display)) !== 'block'; i++) await page.waitForTimeout(200);
+  // Leave your tag (Tom 11-29): a sticker on the pole under Write to me. The form lives on the flyer the Write to me sticker opens.
+  await page.evaluate(() => scrollTo(0, Math.round(visitY() + (svY(0) - visitY()) * .55))); await page.waitForTimeout(2500);
+  for (let i = 0; i < 60 && (await page.evaluate(() => document.getElementById('tagHot').style.display)) !== 'block'; i++) await page.waitForTimeout(200);
   const box = sel => page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(), cs = getComputedStyle(e); return { shown: cs.display !== 'none' && +cs.opacity > .5 && b.width > 0, l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height, label: e.getAttribute('aria-label') }; }, sel);
   const big = (m, what) => { if (!m || !m.shown) errs.push(what + ' has no tap area'); else if (m.w < 47.5 || m.h < 47.5) errs.push('the tap area of ' + what + ' is under 48 px: ' + Math.round(m.w) + ' x ' + Math.round(m.h)); };
-  res.leave = await box('#leaveUp'); big(res.leave, 'Leave your tag (the visitors\' wall)');
-  res.cursor = await page.evaluate(() => getComputedStyle(document.getElementById('leaveUp')).cursor.slice(0, 30)); if (!/data:image\/svg/.test(res.cursor)) errs.push('Leave your tag has no spray-can cursor');
+  res.leave = await box('#tagHot'); big(res.leave, 'Leave your tag (the sticker on the pole)');
+  res.cursor = await page.evaluate(() => getComputedStyle(document.getElementById('tagHot')).cursor); if (res.cursor !== 'pointer') errs.push('the Leave your tag sticker has no pointer cursor: ' + res.cursor);
   if (W >= 600) { const r = res.leave; await page.mouse.move((r.l + r.r) / 2, (r.t + r.b) / 2); await page.waitForTimeout(500);
-    res.hover = await page.evaluate(() => { const l = document.querySelector('.hl'); return { text: l.textContent, op: +getComputedStyle(l).opacity }; }); if (res.hover.op > .1) errs.push('hovering Leave your tag shows a label over the painted words (Tom 11-24: said once, the glow is enough): ' + JSON.stringify(res.hover)); await page.mouse.move(2, 2); }
+    res.hover = await page.evaluate(() => { const l = document.querySelector('.hl'); return { text: l.textContent, op: +getComputedStyle(l).opacity }; }); if (res.hover.op > .1) errs.push('hovering the Leave your tag sticker shows a label (the sticker says it itself): ' + JSON.stringify(res.hover)); await page.mouse.move(2, 2); }
   // the flyer, open: the form shows and takes typing, the three tabs are links with 48 px areas, nothing overlaps, it fits the screen; Esc folds it back
   const flyer = async (from, shot) => { await page.waitForTimeout(1200); await page.screenshot({ path: '__SHOTS__pitch-' + W + '-' + shot + '.png' });
     const f = await page.evaluate(() => { const m = document.getElementById('mail'), r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };

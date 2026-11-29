@@ -32,40 +32,9 @@
     EPA_MARKS.forEach((b, i) => hotOn(hots[i], labelOf(hots[i]), NOGLOW(), null, true));
     hotOn(hot3, labelOf(hot3), NOGLOW(), null, true);
     U4.forEach(u => u.hots.forEach((h, j) => hotOn(h, labelOf(h), u.tile || u.site ? { build() {}, pulse: -1, op: 0, mesh: null } /* the production's words are the link: no glow over them (it hazed the piece on a phone); the Edge piece's link tags are its links the same way */ : makeGlow(u.ov || u.art[0], u.B, u.links[j].box, u.ov ? { rect: true } : {}), u.text && boxesOn(u.B, [...u.text, ...u.nums]), !!(u.tile || u.site))));
-    const leaveHot = document.getElementById("leave");
-    hotOn(leaveHot, "Leave your tag", { build() {}, pulse: -1, op: 0, mesh: null }); // a real can: its tap area is the can itself, no glow drawn from paint
-    endS.hots = { leaveHot }; }
-  // The visitors' wall's way in (walk step 4, Tom 11-22): scrolled up from the start, the bare wall says what it is for. "Leave your tag" sprayed
-  // low in the street light, in the front's blue, and a can standing at the wall's foot beside it; both open the tag tool, as the can at the flyer does.
-  // Gone once this browser has a tag of its own (it shows instead) and by day (the flyer has its own Leave your tag beside it).
-  const VW = { x0: -14.3, y1: 1.9, k: 4.9 / 1024 }, VB = { at: (u, v) => V(VW.x0 + u * VW.k, VW.y1 - v * VW.k, 0), k: VW.k }, VCAN = V(-11.2, GROUND, .7);
-  const vCan = Object.assign(document.createElement("canvas"), { width: 1024, height: 200 }); let vFile = false; // true once the words are painted
-  const vTex = new THREE.CanvasTexture(vCan); vTex.encoding = THREE.sRGBEncoding; vTex.anisotropy = maxAniso;
-  const vWords = new THREE.Mesh(new THREE.PlaneGeometry(1024 * VW.k, 200 * VW.k), new THREE.MeshStandardMaterial({ map: vTex, transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 }));
-  vWords.position.copy(VB.at(512, 100)).z += .004; vWords.visible = false; scene.add(vWords);
-  const vCan3 = can.clone(); vCan3.position.copy(VCAN); vCan3.rotation.y = -.6; vCan3.visible = false; scene.add(vCan3);
-  document.fonts.load('700 100px "Clash Display"').catch(() => {}).then(() => { const g = vCan.getContext("2d");
-    g.font = '700 118px "Clash Display", sans-serif'; g.textBaseline = "middle"; g.fillStyle = PAINT_HEX; g.translate(18, 104); g.rotate(-.02);
-    g.shadowColor = PAINT_HEX; g.shadowBlur = 16; g.globalAlpha = .4; g.fillText("Leave your tag", 0, 0); g.shadowBlur = 0; g.globalAlpha = .95; g.fillText("Leave your tag", 0, 0); // a soft overspray under a firm core, like the flyer wall's
-    vTex.needsUpdate = true; vFile = true; });
-  const leaveUp = document.createElement("button"); Object.assign(leaveUp, { type: "button", className: "hot", id: "leaveUp", tabIndex: -1 }); leaveUp.setAttribute("aria-label", "Leave your tag"); leaveUp.style.display = "none";
-  document.querySelector(".hud").append(leaveUp); leaveUp.addEventListener("click", e => { e.preventDefault(); pickNear = [-12, 3.6]; document.getElementById("leave").click(); });
-  hotOn(leaveUp, "", makeGlow(() => vFile && vCan, VB, [0, 0, 1024, 200], { colour: "#ffffff", hole: 1, fill: 0 })); // a light glow round the blue words, none over them: they stay sharp
-  const ECAN = V(PW / 2 - .3, GROUND, .8), eCan3 = can.clone(); eCan3.position.copy(ECAN); eCan3.rotation.y = .5; eCan3.visible = false; scene.add(eCan3); // the end's Leave your tag: a can at the foot of the mural's right end, between it and the flyer, where a hand would reach (a phone sees it beside its narrower mural)
-  const visitOn = () => !document.getElementById("leave").hidden && !endS.show;
-  function visitPlace(lft) { const on = visitOn(); vWords.visible = vCan3.visible = on; // the words and the can, one tap area round both
-    const ui = on && lft > .9 && !pick.mode && !!vFile;
-    if (!ui) { leaveUp.style.display = "none"; leaveUp.tabIndex = -1; return; }
-    const P = [VB.at(0, 0), VB.at(1024, 200), VCAN.clone().add(V(.35, 1.4, 0)), VCAN.clone().add(V(-.35, 0, 0))].map(proj), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
-    const l = Math.max(0, Math.min(...xs)), r = Math.min(innerWidth, Math.max(...xs)), t = Math.max(0, Math.min(...ys)), b = Math.min(innerHeight, Math.max(...ys));
-    if (P.some(p => !p[2]) || r - l < 48 || b - t < 48) { leaveUp.style.display = "none"; leaveUp.tabIndex = -1; return; } // the words out of view (the page's top looks at the bare wall beside them): no tap area, nothing to tab to
-    Object.assign(leaveUp.style, { display: "block", left: l + "px", top: t + "px", width: r - l + "px", height: b - t + "px" }); leaveUp.tabIndex = 0; }
+  }
   function endPlace(now) { camera.updateMatrixWorld(); if (endS.show) { inflow.visible = false; outflow.visible = false; curtain.me.visible = false; LRUNS.forEach(r => r.f.me.visible = false); } // the poured paint is not in the day's picture
-    const { leaveHot } = endS.hots, ui = endS.show && !pick.mode && endReady, marks = ui; // a phone looking at the form has no marks over it to tap: nothing may lie over the form; the tabs sit under it, so they stay live
-    eCan3.visible = endS.show && !leaveHot.hidden;
-    { const P = [ECAN.clone().add(V(-.45, 0, 0)), ECAN.clone().add(V(.45, 1.3, 0))].map(proj), l = Math.min(P[0][0], P[1][0]), r = Math.max(P[0][0], P[1][0]), t = Math.min(P[0][1], P[1][1]), b = Math.max(P[0][1], P[1][1]);
-      if (!marks || leaveHot.hidden || !P.every(q => q[2]) || r < 0 || l > innerWidth || b < 0 || t > innerHeight) { leaveHot.style.display = "none"; leaveHot.tabIndex = -1; }
-      else { const w = Math.max(48, r - l), h = Math.max(48, b - t); Object.assign(leaveHot.style, { display: "block", left: (l + r) / 2 - w / 2 + "px", top: (t + b) / 2 - h / 2 + "px", width: w + "px", height: h + "px" }); leaveHot.tabIndex = 0; } }
+    const ui = endS.show && !pick.mode && endReady; // a phone looking at the form has no marks over it to tap: nothing may lie over the form; the tabs sit under it, so they stay live
     canvas.style.touchAction = narrowNow() ? "pan-y" : "";
     // hover: the glow, the label
     let act = null, dt = Math.min(.1, (now - (endPlace.last || now)) / 1000); endPlace.last = now;
@@ -73,17 +42,16 @@
       if (shown) { g.build(); if (!g.pulsed && PULSE && !REDUCED) { g.pulsed = true; g.pulse = now; } }
       if (g.pulse >= 0) { const t = (now - g.pulse) / 1400; if (t < 1) target = Math.max(target, .5 * Math.sin(Math.PI * t)); else g.pulse = -1; }
       g.op += (target - g.op) * (REDUCED ? 1 : Math.min(1, dt * 10)); if (g.mesh) { g.mesh.material.opacity = g.op; g.mesh.visible = g.op > .01 && !g.gone; } if (on && h.label) act = h; }
-    if (!act && endS.show) { const h = HOTL.find(h => h.el === endS.hots.leaveHot); if (h && h.el.style.display === "block") { act = h; act.below = true; } } // the can says what it is without a hover: a phone has none (design review 11-23)
     if (act) { const r = act.el.getBoundingClientRect(); hlEl.textContent = act.label; hlEl.classList.add("on"); const lw = hlEl.offsetWidth, lh = hlEl.offsetHeight;
-      // over the mark (under it for the can), its middle first, then its ends; where painted words sit round the mark (act.avoid), also just over or under each
+      // over the mark its middle first, then its ends; where painted words sit round the mark (act.avoid), also just over or under each
       // of them, the nearest first. The first place that covers none of them, nor the mark's own painted word, wins.
       const words = act.avoid ? [[r.left, r.top, r.right, r.bottom], ...act.avoid()] : [], clear = (x, y) => words.every(([a, b, c, d]) => x + lw + 6 < a || x - 6 > c || y + lh + 6 < b || y - 6 > d);
       const xs = [(r.left + r.right) / 2 - lw / 2, r.left, r.right - lw].map(x => cl(x, 8, innerWidth - lw - 8)), off = y => y + lh < r.top ? r.top - y - lh : y > r.bottom ? y - r.bottom : 0;
-      const ys = [...(act.below ? [r.bottom + 8, r.top - lh - 8] : [r.top - lh - 8, r.bottom + 8]), ...words.flatMap(([, b, , d]) => [b - lh - 8, d + 8]).sort((a, b) => off(a) - off(b))].filter(y => y >= 8 && y + lh <= innerHeight - 8);
+      const ys = [r.top - lh - 8, r.bottom + 8, ...words.flatMap(([, b, , d]) => [b - lh - 8, d + 8]).sort((a, b) => off(a) - off(b))].filter(y => y >= 8 && y + lh <= innerHeight - 8);
       let at = null; // (Tom 11-26) the production's three pieces say "Opens GitHub" in ONE place on every screen: top middle under the stripe. Each was put by where its own box and words stood, so it moved from piece to piece and, where the box ran off the screen, was not drawn at all
       if (act.fixed) at = [(innerWidth - lw) / 2, 44];
       else for (const y of ys.length ? ys : [r.bottom + 8]) { for (const x of xs) if (clear(x, y)) { at = [x, y]; break; } if (at) break; }
-      at ||= [xs[0], ys[0] ?? r.bottom + 8]; hlEl.style.left = at[0] + "px"; hlEl.style.top = at[1] + "px"; act.below = false; } else hlEl.classList.remove("on"); }
+      at ||= [xs[0], ys[0] ?? r.bottom + 8]; hlEl.style.left = at[0] + "px"; hlEl.style.top = at[1] + "px"; } else hlEl.classList.remove("on"); }
   // Leave your tag (Tom 11-17, PR5 pick the spot): from the form the camera steps back to a wide shot of the whole wall a visitor may tag:
   // the visitor stretch left of the opening and the opening wall itself, where the bucket pours, so the tags greet everyone who arrives.
   // Lit = may be tagged; dark = kept clear (the title, the line's run to the drain, the bucket's ledge). Tap a lit part: that is the spot (Tom 11-18:
@@ -96,13 +64,13 @@
   let CLEAR = []; // kept-clear boxes [x0, y0, x1, y1], made when the tool opens
   // Kept clear is the wall's, not the moment's or the screen's (Tom 11-23): a tag is saved in metres and shown on every screen, by night and
   // by day, so every part ever painted or pasted on this wall stays clear on every device: the mural and the bucket's ledge in both
-  // layouts, the flyer with a wider calm zone (the recruiter reads the form first), the visitors' words and their can. tools/pitch/checks/space.js proves it.
+  // layouts, the flyer with a wider calm zone (the recruiter reads the form first), the sticker pole. tools/pitch/checks/space.js proves it.
   function clearBoxes() { const m = .3, b = [];
     for (const M of NARROW ? [MURALS.narrow, MURALS.wide] : [MURALS.wide, MURALS.narrow]) { /* this screen's mural first: CLEAR[0] is the title (pickTest) */ const lx = -M.ledge - .55; b.push([M.cx - M.w / 2 - m, M.cy - M.h / 2 - m, M.cx + M.w / 2 + m, M.cy + M.h / 2 + m], [lx - 1.2, WALL_TOP - 2, lx + 1.6, WALL_TOP], [lx - 1.9, GROUND - .3, lx + 1.9, GROUND + 1.5] /* where the bucket lands and lies after its fall */, M.plate.calm.map((v, i) => v + (i < 2 ? -m : m))); } // the piece, the bucket's ledge, and the wall its plate stands on
     for (const s of Object.values(SIGN)) { const c = SIGN_BOX(s); b.push([c[0] - m, c[1] - m, c[2] + m, c[3] + m]); } // the signature (Tom 11-28)
     // the bucket's leftover paint (runs, drips, splash, puddle, the run to the drain) is not kept clear: a tag may sit on it (Tom 11-27)
     const calm = .6, box = o => { const c = new THREE.Box3().setFromObject(o); return [c.min.x - m, c.min.y - m, c.max.x + m, c.max.y + m]; };
-    b.push([eU(E.flyer[0]) - calm, GROUND - .2, eU(E.flyer[2]) + calm, eV(E.flyer[1]) + calm], box(vWords), box(vCan3), ...BOMB_CLEAR); return b; }
+    b.push([eU(E.flyer[0]) - calm, GROUND - .2, eU(E.flyer[2]) + calm, eV(E.flyer[1]) + calm], ...BOMB_CLEAR); return b; }
   const inArea = (x, y) => [cl(x, AREA.x0 + FRAME.w / 2, AREA.x1 - FRAME.w / 2), cl(y, AREA.y0 + FRAME.h / 2, AREA.y1 - FRAME.h / 2)];
   const hits = (x, y) => c => x + FRAME.w / 2 > c[0] && x - FRAME.w / 2 < c[2] && y + FRAME.h / 2 > c[1] && y - FRAME.h / 2 < c[3];
   const keptBy = (x, y) => CLEAR.some(hits(x, y)) ? "clear" : HELD.some(hits(x, y)) ? "held" : TAKEN.some(hits(x, y)) ? "taken" : null, kept = (x, y) => !!keptBy(x, y); // HELD: where a waiting tag of someone else is, TAKEN: where an approved tag is (the store); they stay lit, only the frame turns yellow
@@ -153,7 +121,7 @@
   addEventListener("keydown", e => { if (e.key === "Escape" && pick.mode > 0) pickBack(); });
   function pickCam(now, dt, cp, look) { // after the morning set the form's view: from there to the wide shot, or in close to the spot, or back
     skyMesh.visible = !pick.mode; // the sky over the last wall ends above the opening: the wide shot would show its edge
-    if (!pick.mode) { pick.last[0].copy(cp); pick.last[1].copy(look); if (pick.refocus) { const t = leaveB.style.display === "block" ? leaveB : leaveUp; if (!t.hidden && t.style.display === "block") { pick.refocus = false; t.focus({ preventScroll: true }); } } return; } // the painted marks show a frame after the form (endPlace) // after Cancel the keyboard is back where it left
+    if (!pick.mode) { pick.last[0].copy(cp); pick.last[1].copy(look); if (pick.refocus) { const t = document.getElementById("tagHot"); if (t && t.style.display === "block") { pick.refocus = false; t.focus({ preventScroll: true }); } } return; } // the painted marks show a frame after the form (endPlace) // after Cancel the keyboard is back where it left
     const tk = REDUCED ? 1 : sm(cl((now - pick.t0) / 1000 / pick.dur));
     { const f = Math.min(1, (REDUCED ? 60 : 3) * dt); pick.cx += (pick.x - pick.cx) * f; pick.cy += (pick.y - pick.cy) * f; } // the camera follows the spot
     let P, L; if (pick.mode === 1) { const oy = (AREA.y0 + AREA.y1) / 2; P = V(pick.ox, oy, ovD()); L = V(pick.ox, oy, 0); } else if (pick.mode === 2) { P = V(pick.cx, pick.cy, closeD()); L = V(pick.cx, pick.cy, 0); } else { P = cp.clone(); L = look.clone(); }
@@ -191,4 +159,4 @@
     // for the grow check: with these spots taken (boxes in metres), how far the area reaches and which spot is offered first
     grow: boxes => { TAKEN = boxes; CLEAR = clearBoxes(); areaGrow(); const s = freeSpot(PICK_NEAR); return { base: AREA_BASE, end: AREA_END, x0: AREA.x0, y0: AREA.y0, y1: AREA.y1, x1: AREA.x1, offered: s, why: s ? keptBy(s[0], s[1]) : null }; },
     space: () => { const bx = o => { const b = new THREE.Box3().setFromObject(o); return [b.min.x, b.min.y, b.max.x, b.max.y]; };
-      return { narrow: NARROW, area: { ...AREA, x0: AREA_END } /* the area as far as it can grow: what the wall has room for */, now: AREA.x0, base: AREA_BASE, frame: FRAME, clear: clearBoxes(), things: { mural: bx(paint), plate: MU.plate.calm, tlxq: SIGN_BOX(SIGN[NARROW ? "narrow" : "wide"]), flyer: [eU(E.flyer[0]), eV(E.flyer[3]), eU(E.flyer[2]), eV(E.flyer[1])], words: bx(vWords), can: bx(vCan3) } }; } };
+      return { narrow: NARROW, area: { ...AREA, x0: AREA_END } /* the area as far as it can grow: what the wall has room for */, now: AREA.x0, base: AREA_BASE, frame: FRAME, clear: clearBoxes(), things: { mural: bx(paint), pole: BOMB_CLEAR[0], plate: MU.plate.calm, tlxq: SIGN_BOX(SIGN[NARROW ? "narrow" : "wide"]), flyer: [eU(E.flyer[0]), eV(E.flyer[3]), eU(E.flyer[2]), eV(E.flyer[1])] } }; } };

@@ -6,16 +6,16 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   const toForm = async () => {
     await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
     for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
-    await page.evaluate(() => scrollTo(0, visitY())); await page.waitForTimeout(2500); // Leave your tag lives on the visitors' wall (Tom 11-23: no end landing)
-    let on = false; for (let i = 0; i < 60 && !on; i++) { on = await page.evaluate(() => document.getElementById('leaveUp').style.display === 'block'); if (!on) await page.waitForTimeout(200); }
+    await page.evaluate(() => scrollTo(0, Math.round(visitY() + (svY(0) - visitY()) * .55))); await page.waitForTimeout(2500); // Leave your tag is the sticker on the street light's pole (the pole is in view here)
+    let on = false; for (let i = 0; i < 60 && !on; i++) { on = await page.evaluate(() => document.getElementById('tagHot').style.display === 'block'); if (!on) await page.waitForTimeout(200); }
     return on; };
   const st = () => page.evaluate(() => ({ ...window.tagTest.state(), bar: !document.getElementById('tagBar').hidden, send: !document.getElementById('tagSend').hidden,
-    form: document.getElementById('leaveUp').style.display === 'block', held: document.documentElement.style.overflow === 'hidden', hint: document.getElementById('pickHint').textContent }));
+    form: document.getElementById('tagHot').style.display === 'block', held: document.documentElement.style.overflow === 'hidden', hint: document.getElementById('pickHint').textContent }));
   await page.goto('__URL__'); await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} return fetch('/api/tags-local/reset', { method: 'POST' }); });
   await page.goto('__URL__');
   if (!(await toForm())) { errs.push('the morning form never showed, so Tag it was not tested'); return JSON.stringify(res); }
-  const toLeft = async () => {}; // one view of the visitors' wall on every screen
-  await toLeft(); await page.click('#leaveUp'); await page.waitForTimeout(1700);
+  const toLeft = async () => {}; // the pole stays where it is
+  await toLeft(); await page.click('#tagHot'); await page.waitForTimeout(1700);
   // the pick step (pointing at a lit part of the wall) is a full-screen flow too: the stripe is already away before the first tap (PR #127 review)
   res.stripePick = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('.stripe')); return { visibility: cs.visibility, opacity: cs.opacity, flow: document.documentElement.classList.contains('flow') }; });
   if (res.stripePick.visibility !== 'hidden' || +res.stripePick.opacity > 0) errs.push('the stripe stays on screen while the pick step is open: ' + JSON.stringify(res.stripePick));

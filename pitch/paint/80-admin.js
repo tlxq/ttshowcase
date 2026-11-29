@@ -136,7 +136,7 @@
     // by day the start wall's haze is thinner (as at the end, where the painting is 16 m away and the opening's haze would wash it out): the start's line is 16 m from the camera and the day's pale fog
     // lifted its dark paint to a mid blue as light as the wall (1.1:1); by sv ~50 the walk's own haze is back
     if (sv < 1060 && !pick.mode && !endS.show) scene.fog.density = .04 - .026 * dn * (1 - sm(cl((sv - 12) / 36)) * (1 - sm(cl((sv - 40) / 20)) * (1 - sm(cl((sv - 486) / 54))))); // (Tom 11-27) and the street's wall, 13 m from a phone, is as thin as the start's from sv 60 to 486, back to the walk's own by the garage's way in (540): the day's haze made its paint pale
-    const day = sv >= CUT; endVisit = 0;
+    const day = sv >= CUT;
     // no landing, no flash (Tom 11-23, no zoom 11-24): past EDGE the street is the bare stretch's twin, moved by SEAM_D (the same concrete, the same lamp over it),
     // and its end is the visitors' wall, the page's seam. The page's top shows
     // that same wall, so scrolling down past the end jumps there, and scrolling up from the wall jumps here; nothing turns back, nothing shows
@@ -147,7 +147,7 @@
       sky.color.copy(SKY0); sky.groundColor.copy(GND0); sky.intensity = .35; sun.intensity = 0; scene.background.copy(BG0); scene.fog.color.copy(FOG0); lens.uniforms.uAper.value = 1; cityFar.material.color.setScalar(.25);
       if (sv >= SV_MAX - 4 && introOver && !pick.mode && !sheetOpen) scrollTo(0, 8); // the loop: the page's top shows the same wall, then the pole, the start
       clockLight(dn); }
-    else { endVisit = 0; sun.intensity = 0; sky.groundColor.copy(GND0); scene.background.copy(BG0); { const dv = look.clone().sub(cp), fo = sm(cl((dv.z / Math.max(.001, dv.length()) + .1) / .6)), kd = dn * startDay, k = kd * (1 - shop.ins); clockLight(k, kd, k + (kd - k) * fo); } } // by day the sun comes up only as the start's paint shows the wall // the street is in the clock's light all along; inside the workshop it has its own warm light (Tom 11-26)
+    else { sun.intensity = 0; sky.groundColor.copy(GND0); scene.background.copy(BG0); { const dv = look.clone().sub(cp), fo = sm(cl((dv.z / Math.max(.001, dv.length()) + .1) / .6)), kd = dn * startDay, k = kd * (1 - shop.ins); clockLight(k, kd, k + (kd - k) * fo); } } // by day the sun comes up only as the start's paint shows the wall // the street is in the clock's light all along; inside the workshop it has its own warm light (Tom 11-26)
     endReady = false; // no end landing any more (Tom 11-23): Leave your tag lives on the visitors' wall
     if (document.documentElement.dataset.endReady !== (endReady ? "1" : "0")) document.documentElement.dataset.endReady = endReady ? "1" : "0"; // the checks wait for it
     endWallState(now, false);
