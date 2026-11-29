@@ -8,7 +8,7 @@
   let stencilAt = 0;
   const PH_END = 486, PH_V0 = paceOf(60, 0, 1), PH_V1 = paceOf(PH_END, 0, 1), PH_X0 = WX_(134) + 2.5 + .15, PH_X1 = WX_(4000) - 2.5 - .2; // the phone pans between these camera x, over sv 60 to 486
   let mx = 0, my = 0; addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
-  // render size follows the machine: weak graphics (T14s, Intel UHD: 46-57 ms a frame at full size, 12 ms at half, 11-16) draw fewer pixels
+  // render size follows the machine: weak graphics (a laptop with Intel UHD: 46-57 ms a frame at full size, 12 ms at half, 11-16) draw fewer pixels
   // until frames are smooth; strong ones keep full sharpness. Median of the last 30 frames, so one slow frame (a shader, a texture) changes nothing.
   const PR_MAX = Math.min(devicePixelRatio, 2), PR_MIN = Math.min(PR_MAX, .5); let pr = PR_MAX, prCap = PR_MAX, prWin = [], prFast = 0; // prCap: a size that was too slow is not tried again for a while
   function autoRes(ms) { if (!readyAt || ms > 100 || document.hidden) return; prWin.push(ms); if (prWin.length < 30) return;
@@ -92,7 +92,7 @@
     const poleK = lft > 0 ? sm(cl((lft - .06) / .16)) * (1 - sm(cl((lft - .58) / .16))) : 0; // the pole's stickers (Tom 11-24: keep it on the rail)
     if (poleK > 0) { const th = .9 - 1.8 * cl((lft - .12) / .5), r = NARROW ? 1.9 : 1.7, y = GROUND + 1.55; cp.lerp(V(POST.x + r * Math.sin(th), y + .05, POST.z + r * Math.cos(th)), poleK); cl_.lerp(V(POST.x, y, POST.z), poleK); }
     pickCam(now, dt, cp, cl_); stencilTick(now, cp);
-    // the opening's street light swings round to graze the visitor wall from the right (no extra light: every light costs a frame on the T14s),
+    // the opening's street light swings round to graze the visitor wall from the right (no extra light: every light costs a frame on a weak laptop),
     // aimed at the middle of the view (step 5): the words, the can and the tags all stand in it, on a laptop and a phone
     if (!introOver) { const k = ic < 0 || !CAM_IN[1] ? 0 : sm(cl((ic - CAM_IN[0]) / (CAM_IN[1] - CAM_IN[0]))); cp.lerpVectors(INTRO[0], cp, k); cl_.lerpVectors(INTRO[1], cl_, k); }
     const hand = (1 - pick.k) * (1 - poleK); /* close to the wall the frame must sit still under the finger */ camera.position.set(cp.x + EARTH.rx + hand * (cmx * .5 + Math.sin(drift * .31) * .06), cp.y + EARTH.dy + EARTH.rest - hand * cmy * .3 + Math.sin(drift * .43) * .04, cp.z + EARTH.rz);

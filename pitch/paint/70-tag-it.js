@@ -20,7 +20,7 @@
   const LIM = __TAG_LIMITS__, MOST_STROKES = LIM.strokes, MOST_POINTS = LIM.points, TAG_KEY = "ttshowcase.tag", DEVICE_KEY = "ttshowcase.device", TAG_FONT = `${Math.round(.07 * TPM)}px "Saira Stencil One"`; // LIM: the store's own limits (api/tags.ts)
   const tagC = document.createElement("canvas"); tagC.width = TW; tagC.height = TH; const tgc = tagC.getContext("2d", { willReadFrequently: true });
   // Two pictures of the same canvas: while drawing (no smaller copies, and only the part that changed is sent to the graphics card: sending the
-  // whole canvas and rebuilding its smaller copies every frame is what the T14s's graphics lagged on, Tom 11-18) and on the wall (with them: seen from afar)
+  // whole canvas and rebuilding its smaller copies every frame is what a weak laptop's graphics lagged on, Tom 11-18) and on the wall (with them: seen from afar)
   const tagDrawTx = new THREE.CanvasTexture(tagC); tagDrawTx.encoding = THREE.sRGBEncoding; tagDrawTx.generateMipmaps = false; tagDrawTx.minFilter = THREE.LinearFilter;
   const tagTx = new THREE.CanvasTexture(tagC); tagTx.encoding = THREE.sRGBEncoding; tagTx.anisotropy = maxAniso;
   const tglx = renderer.getContext(), tagBox = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, all: true };
