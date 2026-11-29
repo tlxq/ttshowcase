@@ -13,8 +13,8 @@ const step = (ok, what) => {
 };
 const status = async (id) =>
   (await (await fetch(`${api}?ids=${id}`)).json()).tags?.[0]?.status ?? "gone";
-// Off the visitor wall on purpose: a test tag must never show to anyone.
-const spot = { x: 40 + Math.random() * 5, y: 15, w: 0.4, h: 0.2, turn: 0 };
+// High in the visitor area, at its right edge (the server takes visitors only there): under the pole, where nobody tags; the test removes it at the end.
+const spot = { x: 6.6 + Math.random() * 0.6, y: 6.1, w: 2.4, h: 1.35, turn: 0 };
 
 const sent = await fetch(api, {
   method: "POST",

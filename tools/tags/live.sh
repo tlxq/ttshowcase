@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One real tag round on a deployment: send, held spot, review page, approve, on the wall, remove, gone.
-# Tom gets one mail (name "test"). The test tag sits off the wall (x 40), so no visitor ever sees it.
+# Tom gets one mail (name "test"). The test tag sits high at the visitor area's right edge (x ~7, y 6.1) and is removed at the end.
 #   tools/tags/live.sh [base url]   default https://ttdevs.com; an empty address is an error
 # The review links' secret comes from Proton Pass via ttpass sync, like /next's key.
 set -euo pipefail
