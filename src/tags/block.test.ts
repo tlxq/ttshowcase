@@ -129,7 +129,10 @@ test("the review page has Remove and block, and it works", async () => {
   const html = await (
     await api.GET(new Request(`${SITE}/api/tags?review=${id}&sig=${sig}`))
   ).text();
-  assert.match(html, /name="do" value="block"><button>Remove and block</);
+  assert.match(
+    html,
+    /<a class="btn" href="\/api\/tags\?review=[^"]*&amp;do=block">Remove and block<\/a>/,
+  );
   assert.match(html, /do=remove"><button class="">Remove</);
   // the button opens a question first: nothing is deleted until its own button is pressed
   const ask = await api.GET(new Request(`${SITE}/api/tags?review=${id}&sig=${sig}&do=block`));

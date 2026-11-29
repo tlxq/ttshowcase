@@ -688,7 +688,7 @@ async function reviewPage(
       (tag.status === "waiting" ? action("approve", "Approve", "ok") : "") +
       action("remove", "Remove", "") +
       // a GET form: it opens the question first (a form's action query is dropped by a GET, so the fields are hidden inputs)
-      `<form method="get" action="/api/tags"><input type="hidden" name="review" value="${id}"><input type="hidden" name="sig" value="${esc(sig!)}"><input type="hidden" name="do" value="block"><button>Remove and block</button></form>` +
+      `<a class="btn" href="/api/tags?review=${id}&amp;sig=${esc(sig!)}&amp;do=block">Remove and block</a>` + // a link to the ask page (forms here are post only, tools/showcase/forms.test.mjs)
       `<script>${script}</script>`,
   );
 }
