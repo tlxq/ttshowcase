@@ -216,15 +216,17 @@ form#mail .fields > p[role="status"] { grid-column: 1 / -1; align-self: center; 
 .start h2 { visibility: hidden; } /* the typed name is gone from the start (Tom 11-27): the name arrives as the painted piece; the box stays, the loading word is placed by it */
 .start .go { position: absolute; bottom: 5svh; font: 700 15px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .02em; color: var(--look-cream); opacity: 0; transition: opacity .4s; }
 
-.stripe { position: fixed; left: 0; right: 0; top: 0; height: var(--look-stripe); z-index: 7; pointer-events: none; font-family: "Inter", system-ui, sans-serif; color: var(--look-soft); }
+.stripe { position: fixed; left: 0; right: 0; top: 0; height: var(--look-stripe); z-index: 7; pointer-events: none; }
 /* a full-screen flow (pick, tag, Tom's edit) is open: the stripe and its name step aside so they never sit over the flow's bar. while hidden it is out of the screen reader's tree too (the flow is full-screen); its value keeps updating, and it is a progress bar again the moment it returns */
 .stripe { transition: opacity 300ms var(--ease), visibility 300ms var(--ease); }
 html.flow .stripe { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .stripe { transition: none; } }
 .stripe canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.stripe span { position: absolute; top: 30px; font: var(--look-stripe-name)/1 "Saira Stencil One", sans-serif; color: var(--look-soft); opacity: 0; text-shadow: 0 0 6px var(--look-stripe-band), 0 0 3px var(--look-stripe-band); white-space: nowrap; transition: opacity 300ms var(--ease), color 300ms var(--ease); }
-.stripe span.on { opacity: 1; color: var(--look-text); }
-@media (max-aspect-ratio: 4/5) { .stripe span { font-size: var(--look-stripe-name-phone); top: 26px; } }
+/* the area name: a black marker tag (a picture; the screen reader hears the bar's value text instead), shown only in its area */
+.stripe span { position: absolute; top: var(--look-stripe-name-top); height: var(--look-stripe-name); opacity: 0; transition: opacity 300ms var(--ease); }
+.stripe span img { display: block; height: 100%; width: auto; }
+.stripe span.on { opacity: 1; }
+@media (max-aspect-ratio: 4/5) { .stripe span { height: var(--look-stripe-name-phone); } }
 @media (prefers-reduced-motion: reduce) { .stripe span { transition: none; } }
 
 /* The intro: the film and the earth over the start; the world is in the film's own pixels (1080 wide) and scaled to the screen by the script */

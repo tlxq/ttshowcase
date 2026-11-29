@@ -1,7 +1,7 @@
-// The progress stripe (Tom 11-26, pick B): a sprayed stripe along the top that fills as you walk, with the area's name under it. At epaRadar it says
+// The progress stripe (Tom 11-26; restyled 11-29, pick A): a sprayed line along the top that fills as you walk, with the area's name under it as a marker tag. At epaRadar it says
 // "Side projects", at ttoolbox "Toolbox", out of the garage's back door and at EDGE "Client work" (shown, and heard: the bar's value text); the start wall and the end wall show no name
 // (Tom 11-27) and a screen reader hears "Start" and "End" there; the paint reaches as far as the walk has gone and
-// the dark band shows past it; the old 3px line is gone; the name is the token's size (22 px on a laptop, 17 on a phone) and still under reduced motion it
+// only the faint mist shows past it; the old 3px line is gone; the name's picture is in and the token's height (40 px on a laptop, 28 on a phone) and under reduced motion it
 // does not fade. Run at 1440 x 900 and on a phone.
 async page => { const W = page.viewportSize().width, errs = [], res = { errs, stops: [] };
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', e => errs.push(String(e)));
@@ -10,9 +10,9 @@ async page => { const W = page.viewportSize().width, errs = [], res = { errs, st
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   if (await page.evaluate(() => !!document.querySelector('.prog'))) errs.push('the old progress line (.prog) is still on the page');
   const look = () => page.evaluate(() => { const n = document.querySelector('.stripe'); if (!n) return null; const c = n.querySelector('canvas'), dpr = c.width / innerWidth, g = c.getContext('2d'), t = window.stripeTest(), x = t.f * innerWidth;
-    const px = xx => { const d = g.getImageData(Math.max(0, Math.min(c.width - 1, Math.round(xx * dpr))), Math.round(3 * dpr), 1, 1).data; return [d[0], d[1], d[2], d[3]]; }, on = [...n.querySelectorAll('span.on')];
-    return { role: n.getAttribute('role'), now: +n.getAttribute('aria-valuenow'), text: n.getAttribute('aria-valuetext'), shown: on.map(s => s.textContent), f: t.f, size: on[0] ? getComputedStyle(on[0]).fontSize : null, painted: x > 40 ? px(x - 30) : null, bare: x < innerWidth - 40 ? px(x + 30) : null }; });
-  let last = -1; const sprayed = c => c && c[2] > 200 && c[0] < 120, dark = c => c && c[2] < 80;
+    const px = xx => { const d = g.getImageData(Math.max(0, Math.min(c.width - 1, Math.round(xx * dpr))), Math.round(12 * dpr), 1, 1).data; return [d[0], d[1], d[2], d[3]]; }, on = [...n.querySelectorAll('span.on')], img = on[0] && on[0].querySelector('img');
+    return { role: n.getAttribute('role'), now: +n.getAttribute('aria-valuenow'), text: n.getAttribute('aria-valuetext'), shown: on.map(s => s.dataset.name), f: t.f, size: on[0] ? getComputedStyle(on[0]).height : null, pic: img ? img.complete && img.naturalWidth > 0 : null, painted: x > 40 ? px(x - 30) : null, bare: x < innerWidth - 40 ? px(x + 30) : null }; });
+  let last = -1; const sprayed = c => c && c[3] > 200 && Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) > 80, dark = c => c && c[3] < 140 && c[2] < 80; // painted: a strong colour (the blue, the purple or the pink); bare: the mist only
   for (const [sv, name, said] of [[0, '', 'Start'], [30, '', 'Start'], [128, 'Side projects'], [700, 'Toolbox'], [770, 'Toolbox'], [840, 'Toolbox'], [905, 'Client work'], [965, 'Client work'], [1045, 'Client work'], [1180, '', 'End']]) {
     await page.evaluate(sv => scrollTo(0, svY(sv)), sv); await page.waitForTimeout(sv >= 700 ? 3200 : 1500);
     const s = await look(); res.stops.push({ sv, ...s }); if (!s) { errs.push('no stripe at ' + sv); continue; }
@@ -23,7 +23,7 @@ async page => { const W = page.viewportSize().width, errs = [], res = { errs, st
     if (Math.abs(s.now - Math.round(s.f * 100)) > 1) errs.push('aria-valuenow ' + s.now + ' is not the fill ' + Math.round(s.f * 100));
     if (s.painted && !sprayed(s.painted)) errs.push('at ' + sv + ' there is no spray in the stripe behind the edge: ' + JSON.stringify(s.painted));
     if (s.bare && !dark(s.bare)) errs.push('at ' + sv + ' the stripe is painted past the walk\'s end: ' + JSON.stringify(s.bare));
-    const want = W < 600 ? '17px' : '22px'; if (name && s.size !== want) errs.push('the name is ' + s.size + ', not ' + want); }
+    const want = W < 600 ? '28px' : '40px'; if (name && s.size !== want) errs.push('the name is ' + s.size + ' tall, not ' + want); if (name && !s.pic) errs.push('at ' + sv + ' the name\'s picture is not in'); }
   if (last < .9) errs.push('the stripe is not nearly full at the end (' + last + ')');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const tr = await page.evaluate(() => getComputedStyle(document.querySelector('.stripe span')).transitionDuration); res.reduced = tr; if (/[1-9]/.test(tr.replace(/0(\.0*)?m?s/g, ''))) errs.push('the names still fade under reduced motion (' + tr + ')');
