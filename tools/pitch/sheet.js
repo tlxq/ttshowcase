@@ -48,8 +48,9 @@ async (page) => {
   });
   await page.goto("__URL__");
   await page.waitForTimeout(3500);
+  const b = await bucketFull(page); // wrap.mjs: since #151 the bucket tips only once the intro has filled it; an earlier click only skips the film
   await page.evaluate(() => window.__reseed());
-  await page.evaluate(() => window.bucketAt()).then(b => page.mouse.click(b.x, b.y)) /* the bucket, not the middle: only it tips (11-25) */;
+  await page.mouse.click(b.x, b.y); // the bucket, not the middle: only it tips (11-25)
   for (
     let i = 0;
     i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === ""));
