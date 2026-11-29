@@ -131,8 +131,9 @@
   // another spot with the drawing kept (tagLost), at once when it was just put, else from Leave your tag; a network failure or a 5xx (mail service, wall busy, not set up) leaves it unsent, and the next visit tries again.
   let tagSending = false;
   // the robot check (Vercel BotID) refused the send (403 robot), or the send was refused for where it came from (403 origin): the tag stays in this browser, unsent, and the next load sends it again. The visitor is told, in a label under their tag while it is in view (signum W6, L1: why, and the next step)
-  const tagNote = document.getElementById("tagNote"), TAG_ROBOT = "Couldn't send your tag. The browser check didn't pass. Reload the page to try again.";
-  function tagNoteTick() { let on = false; if (tag.robot && !pick.mode && tagMesh.visible) { const [x, y, front] = proj(V(tag.x, tag.y - FRAME.h / 2, 0)); on = front && x > 0 && x < innerWidth && y > 0 && y < innerHeight;
+  const tagNote = document.getElementById("tagNote"), TAG_ROBOT = "Couldn't send your tag. The browser check didn't pass. Reload the page to try again.",
+    TAG_BLOCKED = "Your tag wasn't sent. This device can't send tags for now. Try again in a few weeks.";
+  function tagNoteTick() { let on = false; if ((tag.robot || tag.blocked) && !pick.mode && tagMesh.visible) { const [x, y, front] = proj(V(tag.x, tag.y - FRAME.h / 2, 0)); on = front && x > 0 && x < innerWidth && y > 0 && y < innerHeight;
       if (on) { tagNote.style.left = cl(x - tagNote.offsetWidth / 2, 12, innerWidth - tagNote.offsetWidth - 12) + "px"; tagNote.style.top = cl(y + 8, 12, innerHeight - tagNote.offsetHeight - 12) + "px"; } }
     tagNote.style.opacity = on ? 1 : 0; }
   const tagDevice = () => { try { let d = localStorage.getItem(DEVICE_KEY); if (!/^[\w-]{16,64}$/.test(d || "")) { d = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(DEVICE_KEY, d); } return d; } catch (_) { return null; } };
@@ -141,8 +142,9 @@
       const j = await r.json().catch(() => null), why = j && j.error; tag.robot = !r.ok && r.status === 403 && (why === "robot" || why === "origin");
       if (r.ok) tagSave({ sent: "yes", id: j && typeof j.id === "string" ? j.id : null });
       else if (r.status === 409 && why === "spot-taken") { tagSave({ sent: "taken" }); tagLost(justPut); }
+      else if (r.status === 429 && why === "blocked") { tag.blocked = true; tagSave({ sent: "stop", blocked: true }); } // Tom blocked this device or its address (30 days): never sent again, the note stays
       else if (r.status === 400 || r.status === 409 || r.status === 429) tagSave({ sent: "stop" }); } catch (_) {} // else: unsent, tried again next visit
-    if (tag.robot) tagNote.textContent = TAG_ROBOT;
+    if (tag.robot) tagNote.textContent = TAG_ROBOT; else if (tag.blocked) tagNote.textContent = TAG_BLOCKED;
     tagSending = false; }
   // the spot went to someone else: the tag is not on the wall. Leave your tag is back and leads to the wide shot with the drawing kept; when the tag was put a moment ago the wide shot opens by itself
   function tagLost(now) { tag.lost = true; tagMesh.visible = false; leaveB.hidden = false; if (!now) return; const go = () => { if (!tag.lost || tag.stage) return; if (pick.mode) { setTimeout(go, 200); return; } leaveB.click(); }; go(); }
@@ -150,7 +152,7 @@
   // your own tag on every visit: at its spot, dry, and no second Leave your tag
   { const o = tagSaved();
     if (o) { tag.strokes = o.strokes; tag.strokes.forEach(s => s.dr = s.dr || []); tag.name = typeof o.name === "string" ? o.name.slice(0, 24) : ""; tagPlace(o.x, o.y); tagMesh.visible = true; tag.putAt = -1e6; leaveB.hidden = true;
-      tagRedraw(); if (tag.name) document.fonts.load(TAG_FONT).then(tagRedraw, () => {}); if (o.sent === "taken") tagLost(false); else tagSendOut(); } }
+      tagRedraw(); if (tag.name) document.fonts.load(TAG_FONT).then(tagRedraw, () => {}); if (o.sent === "taken") tagLost(false); else if (o.blocked) { tag.blocked = true; tagNote.textContent = TAG_BLOCKED; } else tagSendOut(); } }
   // The wall's other tags: the store's approved ones (oldest first, so the newest paint over the older), each at its spot, drawn by the same renderer as the tag tool but on the wall's stretch pictures
   // (one picture per stretch, painted in a worker): not a mesh a tag. Yours is not in it: it shows from this browser. The store also says which spots waiting tags hold: those join the kept-clear boxes.
   let HELD = [], TAKEN = [], storeSeen = false, storeW = null, shopW = null; // storeW: the street wall's tags; shopW: Tom's on the workshop's back wall (his own, approved)

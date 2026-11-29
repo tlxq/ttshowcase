@@ -20,6 +20,8 @@ create table if not exists tags (
 -- The wall the tag hangs on (Tom 11-29): the street wall, or the workshop's back wall. Visitors' tags are always the street's; only Tom's own may be on the
 -- workshop wall (api/tags.ts checks it). Rows from before this column are the street's. Safe to run again: with the column there, this does nothing.
 alter table tags add column if not exists wall text not null default 'street' check (wall in ('street', 'workshop'));
+-- The scrambled address a tag was sent from (Tom 11-29), kept so "Remove and block" can block it. Old rows and Tom's own tags have none.
+alter table tags add column if not exists ip_hash text;
 -- One tag per device, enforced by the database too (two sends at the same moment can't both get in).
 create unique index if not exists tags_one_per_device on tags (device);
 create index if not exists tags_up on tags (created_at) where status = 'up';
@@ -30,3 +32,11 @@ create table if not exists sends (
   at      timestamptz not null default now()
 );
 create index if not exists sends_by_address on sends (ip_hash, at);
+-- Devices and scrambled addresses that may not send a tag until the time given (Tom 11-29: "Remove and block", 30 days).
+-- A row past its time is ignored; blocking again moves the time.
+create table if not exists blocks (
+  kind  text not null check (kind in ('device', 'address')),
+  value text not null,
+  until timestamptz not null,
+  primary key (kind, value)
+);

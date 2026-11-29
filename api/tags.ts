@@ -31,6 +31,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fromOurPage, isAdmin, usable } from "../src/tags/admin.ts";
 
+/** How long "Remove and block" keeps a device and an address from sending tags. */
+export const BLOCK_DAYS = 30;
 /** Tags one address may send in a day: a family or an office on one Wi-Fi still fits, a robot doesn't. */
 export const PER_ADDRESS = 5;
 /** Waiting tags Tom hasn't looked at yet; past this, sending stops until he does, so his inbox can't flood. */
@@ -139,10 +141,14 @@ export type Deps = {
     /** Takes back the address's latest send: the tag never reached Tom (the mail failed), so it must not use up the day's quota. */
     refund(ipHash: string): Promise<void>;
     drop(id: string): Promise<void>;
+    /** Is this device or this scrambled address blocked right now (a block's time not yet passed)? */
+    blocked(device: string, ipHash: string): Promise<boolean>;
+    /** Blocks these devices and addresses for this many days from now; blocking again moves the time. */
+    block(entries: { kind: "device" | "address"; value: string }[], days: number): Promise<void>;
     get(id: string): Promise<(Tag & { status: Status }) | null>;
     approve(id: string): Promise<void>;
     /** Tom's wall: every waiting tag and the newest approved ones, oldest first. */
-    everything(most: number): Promise<(Tag & { status: Status })[]>;
+    everything(most: number): Promise<(Tag & { status: Status; device?: string })[]>;
     /** Tom moved, sized or turned a tag. */
     update(id: string, spot: Spot): Promise<void>;
     /** Tom's own tag: no address, no count, no mail; its device starts with "tom:". */
@@ -150,7 +156,9 @@ export type Deps = {
       tag: NewTag & { device: string; status: Status; id?: string; created_at?: string },
     ): Promise<string>;
     /** A tag's whole row, the device too: only Tom's Remove and Undo use it. */
-    full(id: string): Promise<(Tag & { status: Status; device: string }) | null>;
+    full(
+      id: string,
+    ): Promise<(Tag & { status: Status; device: string; ip_hash?: string | null }) | null>;
     /** The newest approved tags on one wall, oldest first. */
     up(most: number, wall: Wall): Promise<Tag[]>;
     statuses(ids: string[]): Promise<{ id: string; status: Status }[]>;
@@ -324,8 +332,9 @@ export function handlers(deps: () => Deps | null) {
     // Tom's cookie: every tag with its status. Anyone else gets the public answer below, as if the question was never asked.
     if (url.searchParams.has("admin") && isAdmin(request, d.adminKey)) {
       const all = (await d.db.everything(LIST_MOST)).map(
-        ({ id, created_at, name, strokes, status, wall, ...spot }) => ({
+        ({ id, created_at, name, strokes, status, wall, device, ...spot }) => ({
           id,
+          own: !!device?.startsWith("tom:"), // Tom's own tag: nothing to block, so the page shows no Remove and block
           created_at,
           name,
           strokes,
@@ -415,9 +424,10 @@ export function handlers(deps: () => Deps | null) {
     if (!/^[\w-]{16,64}$/.test(device)) return json({ error: "device" }, 400);
     const tag = readTag(body);
     if ("error" in tag) return json(tag, 400);
+    const ipHash = sha(d.secret + address(request));
+    if (await d.db.blocked(device, ipHash)) return json({ error: "blocked" }, 429);
     if (d.human && !(await d.human())) return json({ error: "robot" }, 403);
     if ((await d.db.byDevice(device)) > 0) return json({ error: "one-tag" }, 409);
-    const ipHash = sha(d.secret + address(request));
     if ((await d.db.byAddress(ipHash)) >= PER_ADDRESS) return json({ error: "too-many" }, 429);
     if ((await d.db.waiting()) >= MOST_WAITING) return json({ error: "wall-busy" }, 503);
     // the spot check is the store's own, in the same step as the insert: checked here first, two sends at once both passed it
@@ -498,7 +508,7 @@ async function adminDo(d: Deps, request: Request): Promise<Response> {
   }
   const id = typeof body.id === "string" ? body.id : "";
   if (!UUID.test(id)) return json({ error: "id" }, 400);
-  if (what !== "approve" && what !== "remove" && what !== "update")
+  if (what !== "approve" && what !== "remove" && what !== "block" && what !== "update")
     return json({ error: "do" }, 400);
   const was = await d.db.full(id);
   if (!was) return json({ error: "gone" }, 404);
@@ -511,6 +521,12 @@ async function adminDo(d: Deps, request: Request): Promise<Response> {
       ok: true,
       row: { id, created_at: was.created_at, device: was.device, status: was.status },
     });
+  } else if (what === "block") {
+    // Remove, and the device and the address may not send a tag for BLOCK_DAYS. Final on purpose: no row comes back, so there is no Undo.
+    await d.db.drop(id);
+    await blockOf(d, was);
+    console.log("admin: block", id);
+    return json({ ok: true });
   } else {
     const spot = readSpot(body.spot, true, wallOf(was)); // a tag stays on its wall: only its place on it changes
     if (!spot || !shapeOk(spot)) return json({ error: "spot" }, 400);
@@ -518,6 +534,14 @@ async function adminDo(d: Deps, request: Request): Promise<Response> {
   }
   console.log("admin:", what, id);
   return json({ ok: true });
+}
+
+/** Blocks a removed tag's device and address; Tom's own tags (device "tom:...", no address) have nothing to block. */
+async function blockOf(d: Deps, was: { device: string; ip_hash?: string | null }) {
+  const entries: { kind: "device" | "address"; value: string }[] = [];
+  if (!was.device.startsWith("tom:")) entries.push({ kind: "device", value: was.device });
+  if (was.ip_hash) entries.push({ kind: "address", value: was.ip_hash });
+  if (entries.length) await d.db.block(entries, BLOCK_DAYS);
 }
 
 const esc = (s: string) =>
@@ -586,6 +610,7 @@ async function reviewPage(d: Deps, id: string, sig: string | null): Promise<Resp
       `<canvas width="1200" height="600"></canvas>` +
       (tag.status === "waiting" ? action("approve", "Approve", "ok") : "") +
       action("remove", "Remove", "") +
+      action("block", "Remove and block", "") +
       `<script>${script}</script>`,
   );
 }
@@ -597,14 +622,22 @@ async function reviewDo(
   what: string | null,
 ): Promise<Response> {
   if (!signed(d.secret, id, sig)) return badLink();
-  if (what !== "approve" && what !== "remove")
+  if (what !== "approve" && what !== "remove" && what !== "block")
     return page("Not found", "<p>Nothing to do.</p>", 400);
-  if (!(await d.db.get(id))) return gone();
+  const was = await d.db.full(id);
+  if (!was) return gone();
   if (what === "approve") {
     await d.db.approve(id);
     return page("Approved", "<p>Approved. Everyone sees it on the wall from their next visit.</p>");
   }
   await d.db.drop(id);
+  if (what === "block") {
+    await blockOf(d, was);
+    return page(
+      "Removed and blocked",
+      `<p>Removed. This device and address can't send a tag for ${BLOCK_DAYS} days.</p>`,
+    );
+  }
   return page("Removed", "<p>Removed. The spot is free again.</p>");
 }
 
@@ -648,8 +681,8 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
           sql`select pg_advisory_xact_lock(${TAGS_LOCK}::bigint)`,
           sql`delete from sends where at < now() - interval '1 day'`,
           sql`with t as (
-              insert into tags (name, strokes, wall, x, y, w, h, turn, device)
-              select ${t.name}::text, ${JSON.stringify(t.strokes)}::jsonb, ${t.wall}::text, ${t.x}::real, ${t.y}::real, ${t.w}::real, ${t.h}::real, ${t.turn}::real, ${t.device}::text
+              insert into tags (name, strokes, wall, x, y, w, h, turn, device, ip_hash)
+              select ${t.name}::text, ${JSON.stringify(t.strokes)}::jsonb, ${t.wall}::text, ${t.x}::real, ${t.y}::real, ${t.w}::real, ${t.h}::real, ${t.turn}::real, ${t.device}::text, ${t.ip_hash}::text
               where not exists (
                 select 1 from tags o
                 where o.wall = ${t.wall}::text and abs(o.x - ${t.x}::real) < (o.w + ${t.w}::real) / 2 - 0.001 and abs(o.y - ${t.y}::real) < (o.h + ${t.h}::real) / 2 - 0.001)
@@ -669,6 +702,16 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
     async drop(id) {
       await sql`delete from tags where id = ${id}`;
     },
+    async blocked(device, ipHash) {
+      const r =
+        await sql`select 1 from blocks where until > now() and ((kind = 'device' and value = ${device}) or (kind = 'address' and value = ${ipHash})) limit 1`;
+      return r.length > 0;
+    },
+    async block(entries, days) {
+      for (const e of entries)
+        await sql`insert into blocks (kind, value, until) values (${e.kind}, ${e.value}, now() + ${days} * interval '1 day')
+          on conflict (kind, value) do update set until = excluded.until`;
+    },
     async get(id) {
       const r = await sql.query(`select ${COLS}, status from tags where id = $1`, [id]);
       return (r[0] as (Tag & { status: Status }) | undefined) ?? null;
@@ -678,7 +721,7 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
     },
     async everything(most) {
       const r = await sql.query(
-        `select ${COLS}, status from tags where status = 'waiting' or id in (select id from tags where status = 'up' order by created_at desc limit $1) order by created_at`,
+        `select ${COLS}, status, device from tags where status = 'waiting' or id in (select id from tags where status = 'up' order by created_at desc limit $1) order by created_at`,
         [most],
       );
       return r as (Tag & { status: Status })[];
@@ -694,7 +737,9 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
       return r[0]!.id as string;
     },
     async full(id) {
-      const r = await sql.query(`select ${COLS}, status, device from tags where id = $1`, [id]);
+      const r = await sql.query(`select ${COLS}, status, device, ip_hash from tags where id = $1`, [
+        id,
+      ]);
       return (r[0] as (Tag & { status: Status; device: string }) | undefined) ?? null;
     },
     async up(most, wall) {

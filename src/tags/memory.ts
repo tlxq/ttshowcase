@@ -14,6 +14,7 @@ type Row = Parameters<Deps["db"]["insert"]>[0] & {
 export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string | null = null) {
   const rows: Row[] = [];
   const sends: string[] = [];
+  const blocks: { kind: string; value: string; until: number }[] = [];
   const deps: Deps = {
     secret,
     adminKey,
@@ -50,6 +51,22 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
         const i = rows.findIndex((r) => r.id === id);
         if (i >= 0) rows.splice(i, 1);
       },
+      async blocked(device, ipHash) {
+        return blocks.some(
+          (b) =>
+            b.until > Date.now() &&
+            ((b.kind === "device" && b.value === device) ||
+              (b.kind === "address" && b.value === ipHash)),
+        );
+      },
+      async block(entries, days) {
+        for (const e of entries) {
+          const until = Date.now() + days * 86_400_000;
+          const old = blocks.find((b) => b.kind === e.kind && b.value === e.value);
+          if (old) old.until = until;
+          else blocks.push({ ...e, until });
+        }
+      },
       async get(id) {
         return rows.find((r) => r.id === id) ?? null;
       },
@@ -83,5 +100,5 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
     },
     mail,
   };
-  return { rows, sends, deps };
+  return { rows, sends, blocks, deps };
 }

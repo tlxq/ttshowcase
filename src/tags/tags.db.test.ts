@@ -126,9 +126,9 @@ const rows = async () =>
     strokes: unknown;
     device: string;
   })[];
-const count = async (table: "tags" | "sends") =>
+const count = async (table: "tags" | "sends" | "blocks") =>
   (await pool.query(`select count(*)::int as n from ${table}`)).rows[0].n as number;
-const empty = () => pool.query("truncate tags, sends");
+const empty = () => pool.query("truncate tags, sends, blocks");
 const tally = (answers: { status: number; error?: string }[]) => ({
   stored: answers.filter((a) => a.status === 200).length,
   taken: answers.filter((a) => a.status === 409 && a.error === "spot-taken").length,
@@ -356,3 +356,40 @@ test("a real Postgres: the public answer's taken list is what is stored", { skip
     "no device or address leaves the server",
   );
 });
+
+test(
+  "a real Postgres: a block refuses its device and its address until its time is over",
+  { skip },
+  async () => {
+    await empty();
+    const db = store(neon(url!));
+    const a = await send(-12, 2);
+    const row = (await pool.query("select device, ip_hash from tags where id = $1", [a.id]))
+      .rows[0];
+    assert.match(row.ip_hash, /^[\w-]{40,}$/, "the tag keeps its scrambled address");
+    await db.drop(a.id!);
+    await db.block(
+      [
+        { kind: "device", value: row.device },
+        { kind: "address", value: row.ip_hash },
+      ],
+      30,
+    );
+    assert.equal(await db.blocked(row.device, "other"), true);
+    assert.equal(await db.blocked("other", row.ip_hash), true);
+    assert.equal(await db.blocked("other", "other"), false);
+    const left = (
+      await pool.query("select extract(epoch from until - now()) / 86400 as d from blocks")
+    ).rows;
+    assert.ok(left.every((r) => Math.abs(r.d - 30) < 0.01));
+    await pool.query("update blocks set until = now() - interval '1 second'");
+    assert.equal(
+      await db.blocked(row.device, row.ip_hash),
+      false,
+      "a block past its time is ignored",
+    );
+    await db.block([{ kind: "device", value: row.device }], 30); // again: the time moves, no second row
+    assert.equal(await db.blocked(row.device, "other"), true);
+    assert.equal(await count("blocks"), 2, "one device row, one address row");
+  },
+);
