@@ -33,7 +33,7 @@ select 'tags', status, wall, count(*) from tags group by status, wall order by s
 select 'waiting', id, created_at::date, length(name) from tags
   where status = 'waiting' and created_at < now() - interval '$wait_days days' order by created_at;
 select 'blocks', count(*) filter (where until > now()), count(*) filter (where until <= now()) from blocks;
-select 'sends', count(*) from sends where at < now() - interval '1 day';
+select 'sends', count(*) from sends where at < now() - interval '30 days';
 select 'size', pg_database_size(current_database());
 select 'conn', coalesce(usename, '-'), count(*) from pg_stat_activity
   where datname = current_database() group by usename order by usename;
@@ -68,12 +68,12 @@ while IFS='|' read -r kind a b c; do
 done <<<"$rows"
 
 [ "$waiting_n" -gt 0 ] && for l in "${wait_lines[@]}"; do red+=("Waiting over $wait_days days: $l"); done
-[ "$leftovers" -gt 0 ] && red+=("$leftovers sends rows older than a day (they should be deleted on every send)")
+[ "$leftovers" -gt 0 ] && red+=("$leftovers sends rows older than 30 days (the clean-up on each send and admin visit hasn't run in a month)")
 [ "$norole" -eq 1 ] && red+=("The role ttshowcase_site is missing")
 
 info+=("Tags: ${tag_line:-none}")
 info+=("Blocks: ${blocks_line:-none}")
-info+=("Sends older than a day: $leftovers")
+info+=("Sends older than 30 days: $leftovers")
 info+=("Database size: $((size / 1024 / 1024)) MB")
 info+=("Open connections: ${conn_line:-none}")
 [ "$norole" -eq 0 ] && [ "$badgrant" -eq 0 ] && info+=("ttshowcase_site: select, insert, update and delete on every table")
@@ -107,7 +107,7 @@ else
       oldest="$(cut -d' ' -f2 <<<"$all" | sort -n | head -1)"
       if [ -n "$oldest" ]; then
         age=$(( ($(date +%s) - oldest / 1000) / 86400 ))
-        info+=("Deployments: ${counts}; the oldest is $age days old")
+        info+=("Deployments: ${counts}; the oldest is $age day$([ "$age" = 1 ] || echo s) old")
       else
         info+=("Deployments: none")
       fi

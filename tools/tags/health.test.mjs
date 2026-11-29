@@ -87,7 +87,7 @@ test("tags:health puts a tag waiting over 7 days first and exits 1", () => {
 test("tags:health flags leftover sends rows", () => {
   const r = run({ rows: fine.replace("sends|0", "sends|4") });
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /NEEDS TOM {2}4 sends rows older than a day/);
+  assert.match(r.stdout, /NEEDS TOM {2}4 sends rows older than 30 days/);
 });
 
 test("tags:health flags a table the site role lacks a grant on", () => {
