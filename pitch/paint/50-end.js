@@ -63,6 +63,8 @@
   eWall.position.set(ECX, GROUND + ELIFT + eWallH / 2, .003);
   const eFloor = new THREE.Mesh(new THREE.PlaneGeometry(EPW, eFD), endMat({ map: eMapF, roughness: .8 })); eFloor.rotation.x = -Math.PI / 2; eFloor.position.set(ECX, GROUND + .004, eFD / 2);
   eWall.visible = eFloor.visible = false; scene.add(eWall, eFloor);
+  // pitch 11-29 (step 6): Leave your tag is a sticker beside Write to me in the corner, both in the intro's hand (Don Graffiti); ?stk=a|b|c picks its look (a by default)
+  const STKQ = new URLSearchParams(location.search).get("stk"), STKOPT = STKQ === "0" ? "" : ["a", "b", "c"].includes(STKQ) ? STKQ : "a"; // ?stk=0: the can as on master
   // ---- Write to me from the sticker bomb (pitch 11-23, the motion only; the end flyer stays on this branch). The sticker is the flyer folded once:
   // hover lifts its corner, a tap peels it off the pole, it flies to the middle turning over, and the folded half opens down into the flyer with the form.
   // x, Esc or a tap outside folds it back onto the pole (into the screen's corner when the pole is out of view). After Send it wears a tick.
@@ -72,8 +74,10 @@
       <a class="tab" href="mailto:hello@ttdevs.com" aria-label="Email"></a><a class="tab" href="${GHUB.slice(0, -1)}" target="_blank" rel="noopener" aria-label="GitHub"></a><a class="tab" href="https://linkedin.com/in/tlxq" target="_blank" rel="noopener" aria-label="LinkedIn"></a>
       <button type="button" class="x" aria-label="Close">&times;</button></div></div>
     <button type="button" class="stk" id="bombHot" aria-label="Write to me"><span class="tick" aria-hidden="true">&check;</span></button>
-    <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/writetome.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>`);
+    <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/${STKOPT ? "wtm-don" : "writetome"}.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>${STKOPT ? `
+    <button type="button" class="stk" id="cornerTag" aria-label="Leave your tag"><img src="assets/stickers/tag-${STKOPT}.webp" alt=""></button>` : ""}`);
   const sheet = document.getElementById("sheet"), fly = sheet.querySelector(".fly"), flyBot = sheet.querySelector(".bot"), flyX = sheet.querySelector(".x"), sTabs = [...sheet.querySelectorAll(".tab")];
+  const cornerTag = document.getElementById("cornerTag"); if (cornerTag) cornerTag.addEventListener("click", () => document.getElementById("leaveUp").click()); // the tag sticker walks to the visitors' wall and opens the tag tool, as the can did
   const dim = document.getElementById("dim"), bombHot = document.getElementById("bombHot"), corner = document.getElementById("corner"), mailHome = mail.parentNode;
   const FL = E.flyer, FLW = FL[2] - FL[0], FLH = FL[3] - FL[1], msOf = n => REDUCED ? 0 : parseFloat(tok(n)) || 0, EASE = "cubic-bezier(.2, 0, 0, 1)"; // --ease
   const TOUCH = matchMedia("(pointer: coarse)").matches; fly.tabIndex = -1; fly.style.outline = "none";
@@ -135,7 +139,8 @@
     else { bombHot.style.display = "none"; delete bombHot.dataset.hover; }
     if (!sheetOpen && BOMB_WTM) { const want = bombHot.dataset.hover || bombHot.matches(":focus-visible") ? .035 : BOMB_WTM.userData.curl; if (wtmCurl == null) wtmCurl = BOMB_WTM.userData.curl;
       if (Math.abs(want - wtmCurl) > .0005) { wtmCurl += (want - wtmCurl) * (REDUCED ? 1 : .25); wtmCurlT = .5 + (wtmCurl - BOMB_WTM.userData.curl) * 4; BOMB_WTM.userData.bend(wtmCurl, wtmCurlT); } }
-    corner.classList.toggle("off", sheetOpen || pick.mode || !introOver); corner.inert = sheetOpen || pick.mode || !introOver; }
+    corner.classList.toggle("off", sheetOpen || pick.mode || !introOver); corner.inert = sheetOpen || pick.mode || !introOver;
+    if (cornerTag) { const off = sheetOpen || pick.mode || !introOver || document.getElementById("leave").hidden; cornerTag.classList.toggle("off", off); cornerTag.inert = off; } }
   const endS = { day: false, show: false }; let eOp = 0, eLast = 0, eFog = false;
   let endReady = false;
   const DAY_CX = (POST.x - .8 + MURALS.wide.w / 2 + 1.2) / 2; // the morning's laptop view: from the sticker pole to the can past the mural's right end (no flyer, Tom 11-23)
