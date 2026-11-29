@@ -53,6 +53,8 @@
   /* The bucket falls off the ledge (Tom 11-27): this long after the pour has ended, with this long a hint (it rocks, grit falls) before it goes */
   --front-fall-wait: 7s;
   --front-fall-hint: 1s;
+  /* The edgeflow piece over the container's whole side (Tom 11-29): the tint its picture is multiplied by. The old 0x9c9c9c suited the cream container; the dark cover went murky at night under it */
+  --front-site-paint: #dddddd;
   /* The intro (Tom 11-28, round 11): the film, the name on the wall and his sprayed face. Plain numbers, read by pitch/paint/25-earth.js */
   --front-intro-film-zoom: 1000; /* px of glide over which a wide screen's film grows from whole in the middle to the screen's width */
   --front-intro-side-width: 160; /* px: the grey copy beside the film is drawn this small, then stretched */
