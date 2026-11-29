@@ -72,13 +72,11 @@
   const bounce = new THREE.PointLight(0xffffff, 0, 4, 2); scene.add(bounce); // coloured with the paint below, once it is read
 
   // the paint layer: a canvas painted at the pen's own pace, wet and glossy, following the concrete's bumps
-  // the painted piece "Tom Larsson" (Tom 11-28): the pour's mould and its top layer (3D side, outline, shine, cloud, drips) come as pictures, laid on the wall in metres. On a laptop one line, on a phone "Tom" over "Larsson".
-  // Sizes are the painter's pictures at their build size (mould and top 1536 x 388 / 1024 x 656); cx, cy: the piece's middle. One painting, one plate (Tom 11-28): the wall's typed plate says the role and his line, like every project wall's.
-  // plate: dot: where its pointer's dot stands on the piece (wall metres); dx, dy: from the dot to the plate's corner in screen pixels, as pin() takes them: on the wall under the piece, on a phone left of the signature and above where
-  // the fallen bucket lies; calm: the wall the plate stands on [x0, y0, x1, y1] (at 1440 x 900 and narrower, at 360 x 732 and wider), kept clear of tags (60-pick.js);
-  // dry: no leftover run starts between these x, so no blue crosses the plate. A tag is saved in metres and shown on every screen, so tags are kept clear of both layouts' boxes.
-  const MURALS = { wide: { w: 9.3, h: 9.3 * 388 / 1536, cx: 0, cy: 2.3 - 9.3 * 388 / 1536 / 2, mould: [1536, 388], plate: { dot: [-2.4, .2], dx: 24, dy: 60, calm: [-2.2, -1.2, .4, -.2], dry: [-2.6, .55] }, set: "laptop", row1: 1, ledge: 4.9 },
-    narrow: { w: 6.78, h: 6.78 * 656 / 1024, cx: 0, cy: 4.43 - 6.78 * 656 / 1024 / 2, mould: [1024, 656], plate: { dot: [-2.56, .5], dx: 2, dy: 50, calm: [-2.6, -1.85, 1.9, -.1], dry: [-2.72, 1.9] }, set: "phone", row1: .45, ledge: 2.5 } };
+  // the painted piece (Tom 11-29: the tlxq burner with four sprayed tags, Tom Larsson, showcase, 2K26, ttdevs): the pour's mould and its top layer (3D side, outline, marbling, cloud, drips, tags) come as pictures,
+  // cut from the approved painting (d1129s-cut.py), laid on the wall in metres. Sizes are the pictures' own (mould and top); cx, cy: the piece's middle. No plate and no separate signature (Tom 11-29): the tags say the name.
+  // A tag is saved in metres and shown on every screen, so tags are kept clear of both layouts' boxes.
+  const MURALS = { wide: { w: 10, h: 10 * 787 / 1411, cx: 0, cy: 4.2 - 10 * 787 / 1411 / 2, mould: [1411, 787], set: "laptop", row1: 1, ledge: 4.9 },
+    narrow: { w: 6.9, h: 6.9 * 966 / 1011, cx: 0, cy: 5.4 - 6.9 * 966 / 1011 / 2, mould: [1011, 966], set: "phone", row1: .7, ledge: 2.5 } };
   const MU = NARROW ? MURALS.narrow : MURALS.wide, PW = MU.w, PH = MU.h, PCX = MU.cx, PCY = MU.cy, PX = MU.mould[0] / PW; // PX: the mould's pixels to a metre
   const pc = document.createElement("canvas"); pc.width = MU.mould[0]; pc.height = MU.mould[1]; const g = pc.getContext("2d", { willReadFrequently: true });
   const paintTex = new THREE.CanvasTexture(pc); paintTex.encoding = THREE.sRGBEncoding; paintTex.anisotropy = maxAniso;
@@ -114,7 +112,7 @@
   const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), PAINT_N = hexRGB(PAINT_HEX), PAINT_D = hexRGB(PAINT_DAY_HEX);
   const mistCol = [1, 3, 5].map(i => parseInt(PAINT_HEX.slice(i, i + 2), 16) / 255); // the mist and the splashes are the paint's own blue (its sRGB: their shader writes it straight out)
   const tokNum = n => { const v = parseFloat(tok(n)); if (!(v >= 0)) throw new Error("Couldn't read " + n + " from tokens.css"); return v; };
-  const PIECE_TOK = { gain: [tokNum("--front-piece-gain"), tokNum("--front-piece-gain-day")], lift: [tokNum("--front-piece-lift"), tokNum("--front-piece-lift-day")], glow: [tokNum("--front-piece-glow"), tokNum("--front-piece-glow-day")], sat: tokNum("--front-piece-colour"), settle: tokNum("--front-piece-settle"), cloud: tokNum("--front-piece-cloud"), tag: tokNum("--front-old-paint") }; // the piece's lift (night, day) and speeds: tokens.css
+  const PIECE_TOK = { gain: [tokNum("--front-piece-gain"), tokNum("--front-piece-gain-day")], lift: [tokNum("--front-piece-lift"), tokNum("--front-piece-lift-day")], glow: [tokNum("--front-piece-glow"), tokNum("--front-piece-glow-day")], sat: tokNum("--front-piece-colour"), settle: tokNum("--front-piece-settle"), cloud: tokNum("--front-piece-cloud") }; // the piece's lift (night, day) and speeds: tokens.css
   const pourU = { uPiece: { value: PAINT } /* the wet paint in the letters is the bucket's own paint, the day's blue by day: bare and lifted, the night blue went pale under the sky and the half-filled letters looked half-loaded (11-28). The settled faces are the top layer's own, night blue by day too */, uPieceE: { value: PIECE_TOK.glow[0] }, uOx: { value: PCX }, uT: { value: -1 }, uMask: { value: null }, uWet: { value: null }, uN: { value: 0 },
     uA: { value: Array.from({ length: NS }, () => new THREE.Vector4(0, -99, -99, 99)) }, uB: { value: Array.from({ length: NS }, () => new THREE.Vector4()) },
     uC: { value: PAINT }, uRep: { value: pourNor.repeat }, uOff: { value: pourNor.offset }, uDims: { value: new THREE.Vector4(PW, PH, HT, GROUND) }, uYB: { value: YB },
@@ -210,11 +208,6 @@
     creep = { mesh: new THREE.Mesh(geo, creepMat), L, at: src.land + 1.8 }; scene.add(creep.mesh); }
   const puddle = new THREE.Mesh(new THREE.PlaneGeometry(PW + 3, 1.6), puddleMat); puddle.rotation.x = -Math.PI / 2; puddle.position.set(0, GROUND + .004, .8); scene.add(puddle);
   const pourMesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, HT), pourMat); pourMesh.position.set(PCX, GROUND + HT / 2, .003); pourMesh.visible = false; scene.add(pourMesh);
-  // the signature (Tom 11-28): "tlxq" as his hand tag, the wall's only other paint. There from the first frame, in the dark like the wall, a little faded once the light is on; the pour runs over it where it is in the way (it is drawn under the
-  // paint, like the visitors' tags). [middle x, middle y, width, height] in wall metres, a laptop and a phone; tags are kept clear of it (60-pick.js). It keeps one of its own letter heights clear of the piece and the ground; on a phone it is small enough to leave the plate its room at 360 px wide.
-  const SIGN = { wide: [3.87, -.81, 1.88, 1.24], narrow: [2.715, -1.6, 1.45, .95] }, SIGN_BOX = ([x, y, w, h]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-  const signMat = new THREE.MeshStandardMaterial({ map: tex("assets/start/tlxq-" + MU.set + ".webp", true, 1, 1), transparent: true, depthWrite: false, roughness: .92, metalness: 0, opacity: PIECE_TOK.tag, polygonOffset: true, polygonOffsetFactor: -1 });
-  { const [x, y, w, h] = SIGN[NARROW ? "narrow" : "wide"], me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signMat); me.position.set(x, y, .0025); me.renderOrder = -1; scene.add(me); }
   // the top layer (Tom 11-28): outline, 3D side, shine, clouds and drips of the piece, one picture over the paint. Each pixel of it comes on a moment after the paint reached the nearest letter face (buildPour works the times out), so it
   // arrives letter by letter behind the front, the clouds growing out from the letters. Lit by the scene like the paint, and lifted a little (uLift) so the settled piece matches the painter's picture; the night blue stays by day.
   const PIECE_DIR = "assets/start/piece/";
@@ -227,16 +220,16 @@
       "float mk = texture2D(uMk, vUv).r, ta = diffuseColor.a, cov = ta + (1. - ta) * mk; vec3 tS = LinearTosRGB(vec4(diffuseColor.rgb, 1.)).rgb, fS = LinearTosRGB(vec4(uFill, 1.)).rgb, fl = (ta * tS + (1. - ta) * mk * fS) / max(cov, 1e-4);\n" +
       " diffuseColor.rgb = mix(pow(fl * .9478672986 + .0521327014, vec3(2.4)), fl * .0773993808, vec3(lessThanEqual(fl, vec3(.04045)))); diffuseColor.rgb = max(vec3(0.), mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uSat)) * uGain; // the warm light and the film curve take colour out of a blue: put some back\n diffuseColor.a = cov * smoothstep(0., .7, uT - texture2D(uRv, vUv).r * " + TMAX + ".);")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLift;"); }; topMat.customProgramCacheKey = () => "pieceTop"; }
+  topMat.toneMapped = false; // the painter's colours as painted: the film curve turned the bright blue faces white and the pinks to candy (11-29 review)
   const topMesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), topMat); topMesh.position.set(PCX, PCY, .0035); topMesh.renderOrder = 1; topMesh.visible = false; scene.add(topMesh);
-  let plateAt = 1e9; // on the pour clock: the name is whole (the paint has reached the last of its letters), its plate shows with it (Tom 11-28: not after the settling)
+  let plateAt = 1e9; // on the pour clock: the name is whole (the paint has reached the last of its letters), (the name keeps the plate's old word; no plate since 11-29)
   new THREE.ImageLoader().load("assets/start/piece/" + MU.set + "-mould.webp", buildPour); // the start set: it goes through the default loading manager, so the bucket waits for it like for the walls' pictures
 
   function buildPour(mould) {
     const W = pc.width, H = pc.height, mk = document.createElement("canvas"); mk.width = W; mk.height = H; const m = mk.getContext("2d", { willReadFrequently: true });
     m.fillStyle = "#000"; m.fillRect(0, 0, W, H); m.drawImage(mould, 0, 0, W, H); // the letter faces, white on black: the mask the paint fills
-    { const x0 = PCX - PW / 2, x1 = PCX + PW / 2, y0 = PCY - PH / 2, y1 = PCY + PH / 2, sg = SIGN_BOX(SIGN[NARROW ? "narrow" : "wide"]);
-      PROT.push(["the mural", V(x0, y0, 0), V(x1, y1, 0), ".tag"], ["the mural's first line", V(x0, y1 - PH * MU.row1, 0), V(x1, y1, 0), ".mail"],
-        ["the signature", V(sg[0], sg[1], 0), V(sg[2], sg[3], 0), ".tag"]); } // the form on a phone covers the lower line, never the first; the plates keep off the piece and the signature
+    { const x0 = PCX - PW / 2, x1 = PCX + PW / 2, y0 = PCY - PH / 2, y1 = PCY + PH / 2;
+      PROT.push(["the mural", V(x0, y0, 0), V(x1, y1, 0), ".tag"], ["the mural's first line", V(x0, y1 - PH * MU.row1, 0), V(x1, y1, 0), ".mail"]); } // the form on a phone covers the lower line, never the first; the plates keep off the piece
     // a half-size grid for the flow
     const full = m.getImageData(0, 0, W, H).data, w = W >> 1, h = H >> 1, N = w * h, PXH = PX / 2;
     const lit = new Uint8Array(N);
@@ -322,15 +315,13 @@
       for (let i = 0; i < N; i++) if (own[i] >= 0 && T[i] < 1e9) T[i] += S[own[i]];
       streams.forEach(st => { const d = S[st.c.id]; st.t0 += d; st.land += d; st.end += d; }); }
     pourDone = 0; for (let i = 0; i < N; i++) if (lab[i] >= 0 && T[i] < 1e9) pourDone = Math.max(pourDone, T[i]);
-    plateAt = Math.min(pourDone, TMAX - 6); pourDone += .3; // the plate comes the moment the name is whole, while the top layer still settles and the leftover runs still fall
-    // (the piece's own drips are in its top layer; the leftover runs below start clear of the plate and of the tlxq)
+    plateAt = Math.min(pourDone, TMAX - 6); pourDone += .3; // the name is whole here, while the top layer still settles and the leftover runs still fall
+    // (the piece's own drips are in its top layer)
     const maxB = Math.max(...comps.map(c => c.y1)), lows = comps.filter(c => c.y1 >= maxB - lh / 2 * .35 && c.top.length > 8);
     // a few runs keep going past the letters to the foot of the wall; each makes a puddle where it lands
     for (let n = 0, tries = 0; n < (NARROW ? 4 : 6) && tries < 200 && lows.length && all.length < NS; tries++) {
       const c = lows[Math.random() * lows.length | 0], k = 3 + (Math.random() * (c.top.length - 6) | 0), hx = c.x0 + k, by = c.bot[k];
       if (by < 0 || !(T[by * w + hx] < 1e9) || lit[(by + 2) * w + hx] > 0 || grounds.some(g => Math.abs(g.hx - hx) < 12)) continue;
-      { const x = PCX - PW / 2 + (2 * hx + 1) / PX, sg = SIGN_BOX(SIGN[NARROW ? "narrow" : "wide"]); if (x > MU.plate.dry[0] && x < MU.plate.dry[1]) continue; // never blue over words: no leftover run where the plate stands
-        if (x > sg[0] - .08 && x < sg[2] + .08) continue; } /* .08 m: a run's own width past the box's edge */ // nor through the tlxq: no leftover run crosses the signature's box, a hard rule too (Tom 11-28); fewer runs rather than one through it
       const p = toWorld(2 * hx + 1, 2 * by + 2), t0 = T[by * w + hx] + .3 + Math.random() * .7, v = .9 + Math.random() * .6;
       const g = { hx, x: p.x, ys: p.y, y: GROUND, t0, v, w: (NARROW ? .04 : .034) * (.8 + Math.random() * .5), kind: 0, keep: Math.random() < .5 ? 1 : 0 };
       g.land = t0 + (p.y - GROUND) / v; g.feed = g.land + Math.max(.4, 1.4 - (p.y - GROUND) / v); grounds.push(g); all.push(g); n++;
