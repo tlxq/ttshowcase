@@ -63,8 +63,6 @@
   eWall.position.set(ECX, GROUND + ELIFT + eWallH / 2, .003);
   const eFloor = new THREE.Mesh(new THREE.PlaneGeometry(EPW, eFD), endMat({ map: eMapF, roughness: .8 })); eFloor.rotation.x = -Math.PI / 2; eFloor.position.set(ECX, GROUND + .004, eFD / 2);
   eWall.visible = eFloor.visible = false; scene.add(eWall, eFloor);
-  // pitch 11-29 (step 6): Leave your tag is a sticker beside Write to me in the corner, both in the intro's hand (Don Graffiti); ?stk=a|b|c picks its look (a by default)
-  const STKQ = new URLSearchParams(location.search).get("stk"), STKOPT = STKQ === "0" ? "" : ["a", "b", "c"].includes(STKQ) ? STKQ : "a"; // ?stk=0: the can as on master
   // ---- Write to me from the sticker bomb (pitch 11-23, the motion only; the end flyer stays on this branch). The sticker is the flyer folded once:
   // hover lifts its corner, a tap peels it off the pole, it flies to the middle turning over, and the folded half opens down into the flyer with the form.
   // x, Esc or a tap outside folds it back onto the pole (into the screen's corner when the pole is out of view). After Send it wears a tick.
@@ -75,9 +73,9 @@
       <button type="button" class="x" aria-label="Close">&times;</button></div></div>
     <button type="button" class="stk" id="bombHot" aria-label="Write to me"><span class="tick" aria-hidden="true">&check;</span></button>
     <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/${STKOPT ? "wtm-don" : "writetome"}.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>${STKOPT ? `
-    <button type="button" class="stk" id="cornerTag" aria-label="Leave your tag"><img src="assets/stickers/tag-${STKOPT}.webp" alt=""></button>` : ""}`);
+    <button type="button" class="stk" id="tagHot" aria-label="Leave your tag"></button>` : ""}`);
   const sheet = document.getElementById("sheet"), fly = sheet.querySelector(".fly"), flyBot = sheet.querySelector(".bot"), flyX = sheet.querySelector(".x"), sTabs = [...sheet.querySelectorAll(".tab")];
-  const cornerTag = document.getElementById("cornerTag"); if (cornerTag) cornerTag.addEventListener("click", () => document.getElementById("leaveUp").click()); // the tag sticker walks to the visitors' wall and opens the tag tool, as the can did
+  const tagHot = document.getElementById("tagHot"); if (tagHot) tagHot.addEventListener("click", () => document.getElementById("leaveUp").click()); // the tag sticker on the pole walks to the visitors' wall and opens the tag tool, as the can did
   const dim = document.getElementById("dim"), bombHot = document.getElementById("bombHot"), corner = document.getElementById("corner"), mailHome = mail.parentNode;
   const FL = E.flyer, FLW = FL[2] - FL[0], FLH = FL[3] - FL[1], msOf = n => REDUCED ? 0 : parseFloat(tok(n)) || 0, EASE = "cubic-bezier(.2, 0, 0, 1)"; // --ease
   const TOUCH = matchMedia("(pointer: coarse)").matches; fly.tabIndex = -1; fly.style.outline = "none";
@@ -90,7 +88,8 @@
     if (narrowNow()) Object.assign(mail.style, { transform: "", left: fx + "px", top: fy + "px", width: fw + "px", minHeight: fh + "px" }); // the form at full size: 16 px typing, 48 px taps
     else { const z = Math.min(fw / FORM_W, fh / FORM_H); Object.assign(mail.style, { width: FORM_W + "px", minHeight: FORM_H + "px", left: fx + (fw - FORM_W * z) / 2 + "px", top: fy + (fh - FORM_H * z) / 2 + "px", transformOrigin: "0 0", transform: `scale(${z})` }); }
     sTabs.forEach((t, i) => { const r = E.tabs[i]; Object.assign(t.style, { left: (r[0] - FL[0]) * k + "px", top: (r[1] - FL[1]) * k + "px", width: (r[2] - r[0]) * k + "px", height: (r[3] - r[1]) * k + "px" }); }); }
-  function wtmRect() { const m = BOMB_WTM; if (!m || !m.visible || !BOMB_WTM.material.map) return null; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, P = [];
+  const wtmRect = () => meshRect(BOMB_WTM);
+  function meshRect(m) { if (!m || !m.visible || !m.material.map) return null; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, P = [];
     for (let i = 0; i < 8; i++) P.push(proj(V(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z)));
     if (!P.every(q => q[2])) return null; const xs = P.map(q => q[0]), ys = P.map(q => q[1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
     return r < 0 || l > innerWidth || b < 0 || t > innerHeight ? null : { l, t, w: r - l, h: b - t }; }
@@ -140,7 +139,10 @@
     if (!sheetOpen && BOMB_WTM) { const want = bombHot.dataset.hover || bombHot.matches(":focus-visible") ? .035 : BOMB_WTM.userData.curl; if (wtmCurl == null) wtmCurl = BOMB_WTM.userData.curl;
       if (Math.abs(want - wtmCurl) > .0005) { wtmCurl += (want - wtmCurl) * (REDUCED ? 1 : .25); wtmCurlT = .5 + (wtmCurl - BOMB_WTM.userData.curl) * 4; BOMB_WTM.userData.bend(wtmCurl, wtmCurlT); } }
     corner.classList.toggle("off", sheetOpen || pick.mode || !introOver); corner.inert = sheetOpen || pick.mode || !introOver;
-    if (cornerTag) { const off = sheetOpen || pick.mode || !introOver || document.getElementById("leave").hidden; cornerTag.classList.toggle("off", off); cornerTag.inert = off; } }
+    if (tagHot) { const t = !sheetOpen && !pick.mode && !document.getElementById("leave").hidden ? meshRect(BOMB_TAG) : null; // the same for Leave your tag: a tap area over it, its corner lifts on hover
+      if (t && t.w >= 16) { const w = Math.max(48, t.w), h = Math.max(48, t.h); Object.assign(tagHot.style, { display: "block", left: t.l + t.w / 2 - w / 2 + "px", top: t.t + t.h / 2 - h / 2 + "px", width: w + "px", height: h + "px" }); tagHot.tabIndex = 0; }
+      else { tagHot.style.display = "none"; tagHot.tabIndex = -1; }
+      const lift = tagHot.style.display === "block" && tagHot.matches(":hover, :focus-visible"); if (BOMB_TAG && lift !== !!BOMB_TAG.userData.lifted) { BOMB_TAG.userData.lifted = lift; BOMB_TAG.userData.bend(lift ? .035 : BOMB_TAG.userData.curl, lift ? .9 : .5); } } }
   const endS = { day: false, show: false }; let eOp = 0, eLast = 0, eFog = false;
   let endReady = false;
   const DAY_CX = (POST.x - .8 + MURALS.wide.w / 2 + 1.2) / 2; // the morning's laptop view: from the sticker pole to the can past the mural's right end (no flyer, Tom 11-23)

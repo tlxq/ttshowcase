@@ -161,12 +161,7 @@ form#mail .fields > p[role="status"] { grid-column: 1 / -1; align-self: center; 
 #corner img { display: block; width: 100%; height: auto; transition: transform var(--toggle) var(--ease); transform-origin: 100% 100%; }
 #corner:hover img, #corner:focus-visible img { transform: perspective(300px) rotateX(-14deg) rotateY(16deg); } /* the corner lifts */
 #corner.off { opacity: 0; pointer-events: none; }
-/* pitch 11-29 (step 6, ?stk): Leave your tag beside Write to me on a laptop, above it on a phone; values are the pitch's, they go to tokens.css with the real build */
-#cornerTag { right: 116px; bottom: 14px; width: 112px; min-height: 48px; rotate: 4deg; filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--look-dark) 55%, transparent)); transition: rotate var(--toggle) var(--ease), opacity var(--toggle) var(--ease); }
-#cornerTag img { display: block; width: 100%; height: auto; transition: transform var(--toggle) var(--ease); transform-origin: 0 100%; }
-#cornerTag:hover img, #cornerTag:focus-visible img { transform: perspective(300px) rotateX(-14deg) rotateY(-16deg); }
-#cornerTag.off { opacity: 0; pointer-events: none; }
-@media (max-width: 700px) { #cornerTag { right: 14px; bottom: 92px; width: 100px; rotate: 3deg; } }
+#tagHot { display: none; } /* pitch 11-29 (step 6): the tap area over Leave your tag on the pole, placed like #bombHot */
 .stk .tick { position: absolute; right: -6px; top: -10px; width: 26px; height: 26px; border-radius: 50%; background: var(--front-spray); color: var(--look-dark); font: 700 16px/26px "Inter", system-ui, sans-serif; text-align: center; display: none; }
 .stk.sent .tick { display: block; }
 #dim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--look-dark) 64%, transparent); opacity: 0; pointer-events: none; }
