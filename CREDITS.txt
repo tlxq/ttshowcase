@@ -21,8 +21,8 @@ The paint pitch (pitch/):
   (pitch/assets/toolbox_0.webp to toolbox_3.webp). It was made by Tom on his own computer with
   stable-diffusion.cpp (MIT) and the Z-Image Turbo model (Apache 2.0). The wall round it is keyed
   out to transparency.
-  The Edge painting on the site container (pitch/assets/site_laptop.webp and site_phone.webp:
-  edgeflow, in a laptop and a phone layout) was made the same way. The container, fence, lamps,
+  The Edge painting on the site container (pitch/assets/site_laptop.webp: edgeflow over the
+  container's whole side, for laptop and phone) was made the same way. The container, fence,
   building frame and crane are modelled in the browser from code (pitch/paint/38-site.js), with no
   pictures.
   The stencil (pitch/assets/stencil/) is Tom's head turn, made from his own studio photos (11-22) on his own computer.
