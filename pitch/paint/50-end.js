@@ -139,7 +139,8 @@
     if (!sheetOpen && BOMB_WTM) { const want = bombHot.dataset.hover || bombHot.matches(":focus-visible") ? .035 : BOMB_WTM.userData.curl; if (wtmCurl == null) wtmCurl = BOMB_WTM.userData.curl;
       if (Math.abs(want - wtmCurl) > .0005) { wtmCurl += (want - wtmCurl) * (REDUCED ? 1 : .25); wtmCurlT = .5 + (wtmCurl - BOMB_WTM.userData.curl) * 4; BOMB_WTM.userData.bend(wtmCurl, wtmCurlT); } }
     corner.classList.toggle("off", sheetOpen || pick.mode || !introOver); corner.inert = sheetOpen || pick.mode || !introOver;
-    { const t = !sheetOpen && !pick.mode && !document.getElementById("leave").hidden ? meshRect(BOMB_TAG) : null; // the same for Leave your tag: a tap area over it, its corner lifts on hover
+    { const own = document.getElementById("leave").hidden; if (BOMB_TAG) BOMB_TAG.visible = !own; // a visitor with a tag of their own sees no Leave your tag sticker, as the can went before
+      const t = !sheetOpen && !pick.mode && !own ? meshRect(BOMB_TAG) : null; // the same for Leave your tag: a tap area over it, its corner lifts on hover
       if (t && t.w >= 16) { const w = Math.max(48, t.w), h = Math.max(48, t.h); Object.assign(tagHot.style, { display: "block", left: t.l + t.w / 2 - w / 2 + "px", top: t.t + t.h / 2 - h / 2 + "px", width: w + "px", height: h + "px" }); tagHot.tabIndex = 0; }
       else { tagHot.style.display = "none"; tagHot.tabIndex = -1; }
       const lift = tagHot.style.display === "block" && tagHot.matches(":hover, :focus-visible"); if (BOMB_TAG && lift !== !!BOMB_TAG.userData.lifted) { BOMB_TAG.userData.lifted = lift; BOMB_TAG.userData.bend(lift ? .035 : BOMB_TAG.userData.curl, lift ? .9 : .5); } } }

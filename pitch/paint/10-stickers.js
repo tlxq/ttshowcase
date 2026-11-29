@@ -2,7 +2,7 @@
   const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   // pitch 11-29 (step 6, Tom): Leave your tag is its own sticker on this pole, bigger than the rest and alone under the pile; Write to me keeps its look; no corner copy, no can.
   // Leave your tag is the black stencil sticker (tag-e). Tall shape: the pole is ~15 cm across.
-  const STK = { emblem: 1.075, hello: 1.414, writetome: 1.781, omarchy: 3.357, tom: .877, gosta: .521, "tag-e": .694 }, BOMBMESH = []; let BOMB_WTM = null, BOMB_TAG = null; // the last Write to me made: the one on top
+  const STK = { emblem: 1.075, hello: 1.414, writetome: 1.781, omarchy: 3.357, tom: .877, gosta: .521, "tag-e": .704 }, BOMBMESH = []; let BOMB_WTM = null, BOMB_TAG = null; // the last Write to me made: the one on top
   let bombSeed = 7; const brnd = () => (bombSeed = (bombSeed * 16807) % 2147483647) / 2147483647; // the same scuffs and curls every load
   // one sticker: a thin sheet of glossy vinyl bent onto a surface. put(a, b, layer) gives the point for a spot (a, b metres) of the sheet and its outward normal; one corner lifts a few mm
   function sticker(name, size, rot, curl, put, layer) {
@@ -21,7 +21,7 @@
     const rad = y => .075 - .015 * (y - (GROUND + 3.3)) / 3.3, onPole = (th0, yc) => (a, b, L) => { const y = GROUND + yc + b, r = rad(y) + .0025 + L * .0009, th = th0 + a / rad(y); return [V(POST.x + r * Math.sin(th), y, POST.z + r * Math.cos(th)), V(Math.sin(th), 0, Math.cos(th))]; };
     [["gosta", .18, .95, .92, .1, .004], ["tom", .15, -1.0, .96, -.12, .005], ["emblem", .135, 1.25, 1.64, .2, .005], ["hello", .18, -.75, 1.72, -.1, .005], ["omarchy", .195, .5, 1.9, -.05, .004], ["writetome", .2, .05, 1.47, .03, .006], ["tag-e", .24, -.15, 1.25, -.03, .006]]
       .forEach(([n, size, th, y, rot, curl], i) => sticker(n, size, rot, curl, onPole(th, y), i)); }
-  const BOMB_CLEAR = [[POST.x - .35, GROUND + .9, POST.x + .35, GROUND + 2.1]]; // the tag tool keeps clear of it (a tag is saved in metres: the cabinet's spot on both layouts)
+  const BOMB_CLEAR = [[POST.x - .35, GROUND + .75, POST.x + .35, GROUND + 2.1]]; // the tag tool keeps clear of it (a tag is saved in metres: the cabinet's spot on both layouts)
   // the steps (edges blended over at least a pixel, fwidth: a hard 1 cm edge stair-stepped from a few metres away, design review 11-23): worn yellow paint on each edge, a handrail by the wall, a wall lamp over each flight; one light, moved to the flight in view
   { const prev = ground.material.onBeforeCompile; ground.material.onBeforeCompile = sh => { prev(sh);
     sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `float nose = 0.;

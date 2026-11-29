@@ -10,7 +10,7 @@
 // Exact maths on the page's own numbers (pickTest.space, pickTest.onScreen), the same each run; draws a wall map: pitch-space.png.
 async page => { const errs = [], res = { errs };
   page.on('pageerror', e => errs.push(String(e)));
-  const MIN_FREE = 20, MIN_TODAY = 16, STEP = .25, CALM = { flyer: .6, mural: .3, plate: .3, tlxq: .3 }, reads = [], views = {};
+  const MIN_FREE = 20, MIN_TODAY = 16, STEP = .25, CALM = { flyer: .6, mural: .3, plate: .3, tlxq: .3, pole: 0 }, reads = [], views = {};
   let G = null; // the grid of frame centres, made from the first read
   const look = async (name, wide) => { await page.waitForTimeout(1500); views[name] = await page.evaluate(([g, w]) => window.pickTest.onScreen(g, w), [G, !!wide]); };
   for (const [w, h, layout] of [[1440, 900, 'laptop'], [412, 915, 'phone']]) {
