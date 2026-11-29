@@ -66,8 +66,7 @@
   // by day, so every part ever painted or pasted on this wall stays clear on every device: the mural and the bucket's ledge in both
   // layouts, the flyer with a wider calm zone (the recruiter reads the form first), the sticker pole. tools/pitch/checks/space.js proves it.
   function clearBoxes() { const m = .3, b = [];
-    for (const M of NARROW ? [MURALS.narrow, MURALS.wide] : [MURALS.wide, MURALS.narrow]) { /* this screen's mural first: CLEAR[0] is the title (pickTest) */ const lx = -M.ledge - .55; b.push([M.cx - M.w / 2 - m, M.cy - M.h / 2 - m, M.cx + M.w / 2 + m, M.cy + M.h / 2 + m], [lx - 1.2, WALL_TOP - 2, lx + 1.6, WALL_TOP], [lx - 1.9, GROUND - .3, lx + 1.9, GROUND + 1.5] /* where the bucket lands and lies after its fall */, M.plate.calm.map((v, i) => v + (i < 2 ? -m : m))); } // the piece, the bucket's ledge, and the wall its plate stands on
-    for (const s of Object.values(SIGN)) { const c = SIGN_BOX(s); b.push([c[0] - m, c[1] - m, c[2] + m, c[3] + m]); } // the signature (Tom 11-28)
+    for (const M of NARROW ? [MURALS.narrow, MURALS.wide] : [MURALS.wide, MURALS.narrow]) { /* this screen's mural first: CLEAR[0] is the title (pickTest) */ const lx = -M.ledge - .55; b.push([M.cx - M.w / 2 - m, M.cy - M.h / 2 - m, M.cx + M.w / 2 + m, M.cy + M.h / 2 + m], [lx - 1.2, WALL_TOP - 2, lx + 1.6, WALL_TOP], [lx - 1.9, GROUND - .3, lx + 1.9, GROUND + 1.5] /* where the bucket lands and lies after its fall */); } // the piece and the bucket's ledge
     // the bucket's leftover paint (runs, drips, splash, puddle, the run to the drain) is not kept clear: a tag may sit on it (Tom 11-27)
     const calm = .6, box = o => { const c = new THREE.Box3().setFromObject(o); return [c.min.x - m, c.min.y - m, c.max.x + m, c.max.y + m]; };
     b.push([eU(E.flyer[0]) - calm, GROUND - .2, eU(E.flyer[2]) + calm, eV(E.flyer[1]) + calm], ...BOMB_CLEAR); return b; }
@@ -141,12 +140,9 @@
       if (pick.wall || pick.full) { pickOv.firstChild.setAttribute("d", ""); pickOv.lastChild.setAttribute("d", ""); return; } // Tom's wide shots of the other parts of the walls: no dark, no kept-clear parts (they are the visitors' area's)
       pickOv.firstChild.setAttribute("d", `M-9 -9H${innerWidth + 9}V${innerHeight + 9}H-9Z` + box(AREA.x0, AREA.y0, AREA.x1, AREA.y1)); // dark outside the area
       pickOv.lastChild.setAttribute("d", CLEAR.map(c => box(Math.max(c[0], AREA.x0), Math.max(c[1], AREA.y0), Math.min(c[2], AREA.x1), Math.min(c[3], AREA.y1))).join("")); } } // and over what stays clear
-  const runsIn = (x0, yb, x1, yt) => [...pourRuns, ...LRUNS.map(l => ({ x: l.x, y: GROUND, ys: WALL_TOP })), ...(uTnow < CUR.tailLand + .1 ? [{ x: CUR.x, y: GROUND, ys: WALL_TOP }] : [])].filter(s => s.x > x0 - .05 && s.x < x1 + .05 && s.y < yt && s.ys > yb).map(s => +s.x.toFixed(2)); // every run of the pour through a box on the wall, in metres: the leftover runs and the two beside the bucket (they stay on the wall), and the bucket's own stream for as long as it falls (it is in the air, gone about 2.5 s after the tap)
   window.plateTest = { // for the plates check: the pictures and the mural on the screen now, and every plate that shows
     pictures: () => PROT.filter(([name]) => paint.visible || !/^the mural/.test(name)).map(([name, a, b, only]) => { const [x0, y0, o0] = proj(a), [x1, y1, o1] = proj(b); return o0 && o1 ? { name, only, l: Math.min(x0, x1), t: Math.min(y0, y1), r: Math.max(x0, x1), b: Math.max(y0, y1) } : null; }).filter(Boolean),
-    runsBehind: r => { const [x0, yb] = wallAt(r.left, r.bottom), [x1, yt] = wallAt(r.right, r.top); return runsIn(x0, yb, x1, yt); }, // the pour's runs that come down the wall behind this screen box (the start wall's plate)
-    runsOverSign: () => runsIn(...SIGN_BOX(SIGN[NARROW ? "narrow" : "wide"])), // and those that cross the tlxq's box (Tom 11-28: none, on both screens)
-    nameWhole: () => plateAt < 1e9 ? plateAt / TS : null }; // seconds after the tap at which the poured name is whole: the plate shows then
+    nameWhole: () => plateAt < 1e9 ? plateAt / TS : null }; // seconds after the tap at which the poured name is whole
   window.pickTest = { // for the pickspot check: where things are on the screen now
     clearOnScreen: () => { for (const c of CLEAR) for (let y = c[3] - .2; y > c[1]; y -= .3) for (let x = c[0] + .4; x < c[2]; x += .3) { if (HELD.some(h => x > h[0] && x < h[2] && y > h[1] && y < h[3])) continue; // a kept-clear point on screen that no waiting tag covers
       const [px, py] = proj(V(x, y, 0)); if (px > 40 && px < innerWidth - 40 && py > 100 && py < innerHeight - 100) return { x: px, y: py }; } return null; },
@@ -163,4 +159,4 @@
     // for the grow check: with these spots taken (boxes in metres), how far the area reaches and which spot is offered first
     grow: boxes => { TAKEN = boxes; CLEAR = clearBoxes(); areaGrow(); const s = freeSpot(PICK_NEAR); return { base: AREA_BASE, end: AREA_END, x0: AREA.x0, y0: AREA.y0, y1: AREA.y1, x1: AREA.x1, offered: s, why: s ? keptBy(s[0], s[1]) : null }; },
     space: () => { const bx = o => { const b = new THREE.Box3().setFromObject(o); return [b.min.x, b.min.y, b.max.x, b.max.y]; };
-      return { narrow: NARROW, area: { ...AREA, x0: AREA_END } /* the area as far as it can grow: what the wall has room for */, now: AREA.x0, base: AREA_BASE, frame: FRAME, clear: clearBoxes(), things: { mural: bx(paint), pole: BOMB_CLEAR[0], plate: MU.plate.calm, tlxq: SIGN_BOX(SIGN[NARROW ? "narrow" : "wide"]), flyer: [eU(E.flyer[0]), eV(E.flyer[3]), eU(E.flyer[2]), eV(E.flyer[1])] } }; } };
+      return { narrow: NARROW, area: { ...AREA, x0: AREA_END } /* the area as far as it can grow: what the wall has room for */, now: AREA.x0, base: AREA_BASE, frame: FRAME, clear: clearBoxes(), things: { mural: bx(paint), pole: BOMB_CLEAR[0], flyer: [eU(E.flyer[0]), eV(E.flyer[3]), eU(E.flyer[2]), eV(E.flyer[1])] } }; } };
