@@ -1,7 +1,7 @@
 /**
  * Tom's sign-in. The page /admin posts the key here; the right key gets a cookie (src/tags/admin.ts), a wrong one
  * is counted against the address (the tags' sends table, under its own "admin:" scramble, like the mail form's "mail:")
- * and answered with the same words. Sign out clears the cookie. Settings in Vercel: ADMIN_KEY, DATABASE_URL, TAG_SECRET.
+ * and answered with the same words. Sign out clears the cookie. Settings in Vercel: ADMIN_KEY, TAGS_DATABASE_URL (or DATABASE_URL), TAG_SECRET.
  *
  *   POST /api/admin { key }           → 200 and the cookie, or 401 { error: "key" }, 429 { error: "too-many" }
  *   POST /api/admin { signout: true } → 200 and the cookie cleared
@@ -13,6 +13,7 @@
  */
 import { neon } from "@neondatabase/serverless";
 import { createHash } from "node:crypto";
+import { dbUrl } from "../src/tags/dbUrl.ts";
 import {
   ADMIN_TRIES,
   adminToken,
@@ -76,7 +77,7 @@ export function admin(deps: () => AdminDeps | null) {
 
 function liveDeps(): AdminDeps | null {
   const key = process.env.ADMIN_KEY,
-    url = process.env.DATABASE_URL,
+    url = dbUrl(),
     secret = process.env.TAG_SECRET;
   if (!usable(key) || !url || !secret || secret.length < 32) return null;
   const sql = neon(url);

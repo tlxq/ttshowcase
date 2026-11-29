@@ -1,7 +1,7 @@
   // ---- Tom's wall (PR7b, Tom 11-18). With his cookie (api/admin.ts) the server answers with every tag, waiting ones too. They are drawn one by one (a small picture and a mesh each, in place of the
   // baked stretches) so each can be picked up, moved, sized and turned. Nothing here runs for a visitor: no extra request, no mesh, and the frame loop only asks one flag.
   const admChip = document.getElementById("adm"), admNote = document.getElementById("admNote"), admSelBar = document.getElementById("admSel"), admFramesEl = document.getElementById("admFrames"),
-    admSizeH = document.getElementById("admSize"), admTurnH = document.getElementById("admTurn"), admApproveB = document.getElementById("admApprove"), admRemoveB = document.getElementById("admRemove"), admUndoB = document.getElementById("admUndo");
+    admSizeH = document.getElementById("admSize"), admTurnH = document.getElementById("admTurn"), admApproveB = document.getElementById("admApprove"), admRemoveB = document.getElementById("admRemove"), admBlockB = document.getElementById("admBlock"), admUndoB = document.getElementById("admUndo");
   const ADM_HINT = "ttshowcase.admin", admGeo = new THREE.PlaneGeometry(FRAME.w, FRAME.h + DRIP), admKit = { tools: TOOL, tpm: TPM, tw: TW, tfh: TFH, th: TH, grow: null, sprite }, frameLabel = pickFrame.getAttribute("aria-label");
   const admHinted = () => { try { return localStorage.getItem(ADM_HINT) === "1"; } catch (_) { return false; } }, admUnhint = () => { try { localStorage.removeItem(ADM_HINT); } catch (_) {} };
   const admOkT = t => tagOk(t) && typeof t.id === "string" && Number.isFinite(t.w) && Number.isFinite(t.turn) && t.w > .2 && t.w < 6.01 && (t.status === "up" || t.status === "waiting");
@@ -13,7 +13,6 @@
   function admDraw(A) { const g = A.c.getContext("2d"), t = A.t; g.setTransform(.5, 0, 0, .5, 0, 0); g.clearRect(0, 0, TW, TH);
     g.save(); g.beginPath(); g.rect(0, 0, TW, TFH); g.clip(); t.strokes.forEach(s => { const R = rng(s.seed); for (let j = 0; j < s.pts.length; j += 4) tagSegDraw(g, s, j, R, admKit); }); g.restore(); // paint stops at the frame
     t.strokes.forEach(s => (s.dr || []).forEach(d => tagDripDraw(g, s, d, 0, 1e9, true, admKit)));
-    if (t.name) { g.font = `${Math.round(.07 * TPM)}px "Saira Stencil One", sans-serif`; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "rgba(236,230,216,.88)"; g.fillText(t.name, TW - 8, TFH + .05 * TPM); }
     A.tx.needsUpdate = true; A.drawn = true; }
   function admPose(A) { const t = A.t, k = t.w / FRAME.w; A.grp.position.set(t.x, t.y, (t.wall === "workshop" ? WZ : 0) + .003); A.grp.rotation.z = t.turn * Math.PI / 180; A.grp.scale.set(k, k, 1); }
   function admDispose(A) { scene.remove(A.grp); A.tx.dispose(); A.mesh.material.dispose(); if (A.f) A.f.remove(); adm.map.delete(A.t.id); adm.queue = adm.queue.filter(q => q !== A); }
@@ -22,7 +21,7 @@
     for (const A of [...adm.map.values()]) if (!keep.has(A.t.id)) { if (adm.sel === A.t.id) adm.sel = null; admDispose(A); }
     adm.listed = true; admFrames(); admSelect(adm.sel && adm.map.has(adm.sel) ? adm.sel : null, true); }
   function admFrames() { for (const A of adm.map.values()) { const w = A.t.status === "waiting";
-      if (w && !A.f) { const f = document.createElement("div"); f.className = "wrap"; f.dataset.id = A.t.id; f.innerHTML = '<div class="wf"></div><div class="wb"><button type="button" data-do="approve">Approve</button><button type="button" data-do="remove">Remove</button></div>'; admFramesEl.appendChild(f); A.f = f; }
+      if (w && !A.f) { const f = document.createElement("div"); f.className = "wrap"; f.dataset.id = A.t.id; f.innerHTML = '<div class="wf"></div><div class="wb"><button type="button" data-do="approve">Approve</button><button type="button" data-do="remove">Remove</button>' + (A.t.own ? "" : '<button type="button" data-do="block">Remove and block</button>') + '</div>'; admFramesEl.appendChild(f); A.f = f; }
       else if (!w && A.f) { A.f.remove(); A.f = null; } } }
   function admPlace() { const on = adm.view && pick.mode === 1 && pick.ui; admFramesEl.hidden = !on; if (!on) return; camera.updateMatrixWorld();
     for (const A of adm.map.values()) { if (!A.f) continue; const here = (A.t.wall === "workshop") === !!pick.wall; /* a frame shows only on the wall the wide shot is of */ A.f.style.display = adm.sel === A.t.id || !here ? "none" : ""; /* the picked one has its own frame and bar */ if (adm.sel === A.t.id || !here) continue; const t = A.t, wz = pickZ(), [cx, cy] = proj(V(t.x, t.y, wz)), [ax, ay] = proj(V(t.x - t.w / 2, t.y + t.h / 2, wz)), [bx, by] = proj(V(t.x + t.w / 2, t.y - t.h / 2, wz)), w = bx - ax, h = by - ay, f = A.f.firstChild;
@@ -37,7 +36,7 @@
   const admOver = A => [...adm.map.values()].some(B => B !== A && Math.abs(B.t.x - A.t.x) < (B.t.w + A.t.w) / 2 && Math.abs(B.t.y - A.t.y) < (B.t.h + A.t.h) / 2);
   function admPaint() { if (!adm.on) return; const A = adm.sel && adm.map.get(adm.sel), v = adm.view, n = [...adm.map.values()].filter(a => a.t.status === "waiting").length;
     admNote.textContent = n ? `Admin · ${n} waiting` : "Admin"; pickCancel.textContent = v ? "Close" : "Cancel";
-    admSelBar.hidden = !(v && pick.mode === 1 && (A || adm.undo)); admApproveB.hidden = !(A && A.t.status === "waiting"); admRemoveB.hidden = !A; admUndoB.hidden = !!A || !adm.undo;
+    admSelBar.hidden = !(v && pick.mode === 1 && (A || adm.undo)); admApproveB.hidden = !(A && A.t.status === "waiting"); admRemoveB.hidden = !A; admBlockB.hidden = !A || !!A.t.own; admUndoB.hidden = !!A || !adm.undo;
     pickFrame.style.display = v && !A ? "none" : ""; admSizeH.hidden = admTurnH.hidden = !(v && A); pickFrame.setAttribute("aria-label", v ? "The tag you picked. Move it with the arrow keys" : frameLabel);
     if (v) { pickFrame.classList.toggle("taken", !!A && A.t.status === "waiting"); pickFrame.classList.remove("locked");
       pickHint.textContent = adm.fail ? "Couldn't save the change. Try again." : adm.note || (A ? (admOver(A) ? "Over another tag. " : "") + (A.t.status === "waiting" ? "Waiting for you. " : "On the wall. ") + "Drag to move. The corner sizes it, the dot turns it." : "Tap a tag to change it, or a bare part of the wall to tag."); }
@@ -84,19 +83,20 @@
   async function admPost(body) { try { const r = await fetch("/api/tags?admin=1", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin": "1" }, body: JSON.stringify(body) }); return { ok: r.ok, status: r.status, j: await r.json().catch(() => null) }; } catch (_) { return { ok: false, status: 0, j: null }; } }
   async function admSave(A, was) { adm.undo = null; const sp = admSpot(A.t); admMove(A, sp); const r = await admPost({ do: "update", id: A.t.id, spot: sp });
     if (!r.ok) { admMove(A, was); adm.fail = true; } else { adm.fail = false; adm.note = ""; } pickShow(); }
-  async function admAct(what, id) { const A = adm.map.get(id); if (!A || adm.busy) return; adm.busy = true; adm.fail = false; const t = A.t, snap = { name: t.name, wall: t.wall, spot: admSpot(t), strokes: t.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr: dr || [] })) };
+  async function admAct(what, id) { const A = adm.map.get(id); if (!A || adm.busy) return false; adm.busy = true; adm.fail = false; const t = A.t, snap = { name: t.name, wall: t.wall, spot: admSpot(t), strokes: t.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr: dr || [] })) };
     const r = await admPost({ do: what, id }); adm.busy = false;
-    if (!r.ok) { adm.fail = true; pickShow(); return; }
+    if (!r.ok) { adm.fail = true; pickShow(); return false; }
     if (what === "approve") { t.status = "up"; adm.note = "Approved."; admFrames(); }
-    else { if (adm.sel === id) adm.sel = null; admDispose(A); adm.undo = { ...snap, restore: r.j && r.j.row }; /* Undo puts this very row back: its id, time and device */ adm.note = "Removed."; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; }
-    pickShow(); admPaint(); }
+    else { if (adm.sel === id) adm.sel = null; admDispose(A); adm.undo = what === "block" ? null : { ...snap, restore: r.j && r.j.row }; /* Undo puts this very row back: its id, time and device; a block is final, no Undo */ adm.note = what === "block" ? "Removed and blocked." : "Removed."; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; }
+    pickShow(); admPaint(); return true; }
+  const admAskBlock = id => askOpen(BLOCK_TITLE, BLOCK_LINE, "Remove and block", "Removing…", "Couldn't remove and block the tag. Try again", () => admAct("block", id)); // final: asked first, and no Undo after
   async function admUndo() { const u = adm.undo; if (!u || adm.busy) return; adm.busy = true; const r = await admPost({ do: "create", ...u }); adm.busy = false; if (!r.ok) { adm.fail = true; pickShow(); return; }
     adm.undo = null; await admRefresh(); admSelect(r.j.id); adm.note = "Put back."; admPaint(); }
   async function admRefresh() { try { const r = await fetch("/api/tags?admin=1", { cache: "no-store" }), d = r.ok ? await r.json() : null; if (d && d.admin === true && !adm.g) admSet(d.tags); } catch (_) {}
     for (const A of adm.map.values()) if (!A.drawn && adm.ready) { admDraw(A); adm.queue = adm.queue.filter(q => q !== A); } }
-  admApproveB.addEventListener("click", () => adm.sel && admAct("approve", adm.sel)); admRemoveB.addEventListener("click", () => adm.sel && admAct("remove", adm.sel)); admUndoB.addEventListener("click", admUndo);
+  admApproveB.addEventListener("click", () => adm.sel && admAct("approve", adm.sel)); admRemoveB.addEventListener("click", () => adm.sel && admAct("remove", adm.sel)); admBlockB.addEventListener("click", () => adm.sel && admAskBlock(adm.sel)); admUndoB.addEventListener("click", admUndo);
   document.getElementById("admDone").addEventListener("click", () => admSelect(null));
-  admFramesEl.addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (b) admAct(b.dataset.do, b.closest(".wrap").dataset.id); });
+  admFramesEl.addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (!b) return; const id = b.closest(".wrap").dataset.id; if (b.dataset.do === "block") admAskBlock(id); else admAct(b.dataset.do, id); });
   // Tom's own tag: the tag tool as it is, no limits. Put it on the wall goes up at once, and the camera steps back to the wide shot with it picked
   function admMake(x, y) { adm.view = false; adm.make = true; adm.here = false; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; pick.nope = false; [pick.x, pick.y] = pick.wall || pick.full ? admFit(pick.wall ? "workshop" : "street", x, y, FRAME.w, FRAME.h) : inArea(x, y); pickChoose(); }
   async function admPut() { if (tag.stage !== "send" || tag.play || adm.busy) return; adm.busy = true; adm.fail = false; const name = tagName.value.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 24);

@@ -126,9 +126,9 @@ const rows = async () =>
     strokes: unknown;
     device: string;
   })[];
-const count = async (table: "tags" | "sends") =>
+const count = async (table: "tags" | "sends" | "blocks") =>
   (await pool.query(`select count(*)::int as n from ${table}`)).rows[0].n as number;
-const empty = () => pool.query("truncate tags, sends");
+const empty = () => pool.query("truncate tags, sends, blocks");
 const tally = (answers: { status: number; error?: string }[]) => ({
   stored: answers.filter((a) => a.status === 200).length,
   taken: answers.filter((a) => a.status === 409 && a.error === "spot-taken").length,
@@ -356,3 +356,115 @@ test("a real Postgres: the public answer's taken list is what is stored", { skip
     "no device or address leaves the server",
   );
 });
+
+test(
+  "a real Postgres: a block refuses its device and its address until its time is over",
+  { skip },
+  async () => {
+    await empty();
+    const db = store(neon(url!));
+    const a = await send(-12, 2);
+    const row = (await pool.query("select device, ip_hash from tags where id = $1", [a.id]))
+      .rows[0];
+    assert.match(row.ip_hash, /^[\w-]{40,}$/, "the tag keeps its scrambled address");
+    await db.drop(a.id!);
+    await db.block(
+      [
+        { kind: "device", value: row.device },
+        { kind: "address", value: row.ip_hash },
+      ],
+      30,
+    );
+    assert.ok(await db.blocked(row.device, "other"));
+    assert.ok(await db.blocked("other", row.ip_hash));
+    assert.equal(await db.blocked("other", "other"), null);
+    const left = (
+      await pool.query("select extract(epoch from until - now()) / 86400 as d from blocks")
+    ).rows;
+    assert.ok(left.every((r) => Math.abs(r.d - 30) < 0.01));
+    await pool.query("update blocks set until = now() - interval '1 second'");
+    assert.equal(
+      await db.blocked(row.device, row.ip_hash),
+      null,
+      "a block past its time is ignored",
+    );
+    await db.block([{ kind: "device", value: row.device }], 30); // again: the time moves, no second row
+    assert.ok(await db.blocked(row.device, "other"));
+    assert.equal(await count("blocks"), 2, "one device row, one address row");
+  },
+);
+
+test(
+  "a real Postgres: take-down needs the device, and the sweep drops old waiting tags and old sends",
+  { skip },
+  async () => {
+    await empty();
+    const db = store(neon(url!));
+    const a = await send(-12, 2);
+    const row = (await pool.query("select device from tags where id = $1", [a.id])).rows[0];
+    assert.equal(await db.takeDown(a.id!, "someone-else-0000000"), false);
+    assert.equal(await count("tags"), 1);
+    assert.equal(await db.takeDown(a.id!, row.device), true);
+    assert.equal(await count("tags"), 0);
+    await pool.query(
+      "insert into tags (name, strokes, x, y, w, h, turn, device) values ('Tom', '[]', 0, 0, 2.4, 1.35, 0, 'tom:00000000-0000-0000-0000-000000000000')",
+    );
+    assert.equal(
+      await db.takeDown(
+        (await pool.query("select id from tags")).rows[0].id,
+        "tom:00000000-0000-0000-0000-000000000000",
+      ),
+      false,
+      "Tom's own tag stays",
+    );
+    await empty();
+    const old = await send(-12, 2);
+    const fresh = await send(-8, 2);
+    await pool.query("update tags set created_at = now() - interval '31 days' where id = $1", [
+      old.id,
+    ]);
+    await pool.query(
+      "update sends set at = now() - interval '2 days' where ctid = (select ctid from sends limit 1)",
+    );
+    await db.sweep();
+    assert.deepEqual(
+      (await pool.query("select id from tags")).rows.map((r) => r.id),
+      [fresh.id],
+    );
+    assert.equal(await count("sends"), 1);
+  },
+);
+
+test(
+  "a real Postgres: drop and block is one step, Approve clears the address, the sweep ends old blocks",
+  { skip },
+  async () => {
+    await empty();
+    const db = store(neon(url!));
+    const a = await send(-12, 2);
+    await db.approve(a.id!);
+    const row = (await pool.query("select device, ip_hash, status from tags")).rows[0];
+    assert.equal(row.status, "up");
+    assert.equal(row.ip_hash, null, "an approved tag keeps no address");
+    await db.dropAndBlock(a.id!, [{ kind: "device", value: row.device }], 30);
+    assert.equal(await count("tags"), 0);
+    assert.ok(await db.blocked(row.device, "other"));
+    // a failing step leaves the tag in place and no block: nothing is half done
+    const b = await send(-8, 2);
+    await assert.rejects(
+      db.dropAndBlock(
+        b.id!,
+        [
+          { kind: "device", value: "x" },
+          { kind: "bad" as "device", value: "y" },
+        ],
+        30,
+      ),
+    );
+    assert.equal(await count("tags"), 1);
+    assert.equal(await db.blocked("x", "other"), null);
+    await pool.query("update blocks set until = now() - interval '1 second'");
+    await db.sweep();
+    assert.equal(await count("blocks"), 0);
+  },
+);
