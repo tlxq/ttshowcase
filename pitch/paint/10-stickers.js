@@ -1,8 +1,9 @@
   // ---- the sticker bomb (Tom 11-23): real stickers about Tom slapped on the street light's pole, each once, waist to head height; Write to me on top opens the flyer
   const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  // pitch 11-29 (step 6, Tom): Leave your tag is a sticker on this pole, under Write to me, both in the intro's hand (Don Graffiti); no corner copy, no can. ?stk=a|b|c its look (a by default), ?stk=0 = master's can
-  const STKQ = new URLSearchParams(location.search).get("stk"), STKOPT = STKQ === "0" ? "" : ["a", "b", "c"].includes(STKQ) ? STKQ : "a";
-  const STK = { emblem: 1.075, hello: 1.414, writetome: 1.781, omarchy: 3.357, tom: .877, gosta: .521, "wtm-don": 1.329, "tag-a": 1.826, "tag-b": 1.826, "tag-c": 1.467 }, BOMBMESH = []; let BOMB_WTM = null, BOMB_TAG = null; // the last Write to me made: the one on top
+  // pitch 11-29 (step 6, Tom): Leave your tag is its own sticker on this pole, bigger than the rest and alone under the pile; Write to me keeps its look; no corner copy, no can.
+  // ?stk=d (a blank HELLO label) | e (black stencil, blue paint) | f (a round badge with a can); d by default; ?stk=0 = master's can. Tall shapes: the pole is ~15 cm across
+  const STKQ = new URLSearchParams(location.search).get("stk"), STKOPT = STKQ === "0" ? "" : ["d", "e", "f"].includes(STKQ) ? STKQ : "d";
+  const STK = { emblem: 1.075, hello: 1.414, writetome: 1.781, omarchy: 3.357, tom: .877, gosta: .521, "tag-d": .756, "tag-e": .694, "tag-f": 1 }, BOMBMESH = []; let BOMB_WTM = null, BOMB_TAG = null; // the last Write to me made: the one on top
   let bombSeed = 7; const brnd = () => (bombSeed = (bombSeed * 16807) % 2147483647) / 2147483647; // the same scuffs and curls every load
   // one sticker: a thin sheet of glossy vinyl bent onto a surface. put(a, b, layer) gives the point for a spot (a, b metres) of the sheet and its outward normal; one corner lifts a few mm
   function sticker(name, size, rot, curl, put, layer) {
@@ -15,11 +16,11 @@
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: tex("assets/stickers/" + name + ".webp", true, 1, 1), alphaTest: .5, roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .15, envMapIntensity: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - layer, polygonOffsetUnits: -1 - layer }));
     m.userData = { curl, bend: (c, R) => { bend(c, R); g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingBox(); } }; // the Write to me sticker lifts on hover and peels on a tap
-    if (name === "writetome" || name === "wtm-don") BOMB_WTM = m; if (name.startsWith("tag-")) BOMB_TAG = m;
+    if (name === "writetome") BOMB_WTM = m; if (name.startsWith("tag-")) BOMB_TAG = m;
     scene.add(m); BOMBMESH.push(m); return m; }
   { // wrapped round the pole, overlapping a little; th: the angle round it (0 faces the street), y: the centre over the ground. The last one is on top
     const rad = y => .075 - .015 * (y - (GROUND + 3.3)) / 3.3, onPole = (th0, yc) => (a, b, L) => { const y = GROUND + yc + b, r = rad(y) + .0025 + L * .0009, th = th0 + a / rad(y); return [V(POST.x + r * Math.sin(th), y, POST.z + r * Math.cos(th)), V(Math.sin(th), 0, Math.cos(th))]; };
-    [["gosta", .18, .95, 1.2, .1, .004], ["tom", .15, -1.0, 1.24, -.12, .005], ["emblem", .135, 1.25, 1.64, .2, .005], ["hello", .18, -.75, 1.72, -.1, .005], ["omarchy", .195, .5, 1.9, -.05, .004], STKOPT ? ["wtm-don", .17, -.35, 1.5, .03, .006] : ["writetome", .2, .05, 1.47, .03, .006], ...(STKOPT ? [["tag-" + STKOPT, .17, -.3, 1.29, -.04, .006]] : [])]
+    [["gosta", .18, .95, 1.2, .1, .004], ["tom", .15, -1.0, 1.24, -.12, .005], ["emblem", .135, 1.25, 1.64, .2, .005], ["hello", .18, -.75, 1.72, -.1, .005], ["omarchy", .195, .5, 1.9, -.05, .004], ["writetome", .2, .05, 1.47, .03, .006], ...(STKOPT ? [["tag-" + STKOPT, STKOPT === "f" ? .19 : .24, -.15, 1.25, -.03, .006]] : [])]
       .forEach(([n, size, th, y, rot, curl], i) => sticker(n, size, rot, curl, onPole(th, y), i)); }
   const BOMB_CLEAR = [[POST.x - .35, GROUND + .9, POST.x + .35, GROUND + 2.1]]; // the tag tool keeps clear of it (a tag is saved in metres: the cabinet's spot on both layouts)
   // the steps (edges blended over at least a pixel, fwidth: a hard 1 cm edge stair-stepped from a few metres away, design review 11-23): worn yellow paint on each edge, a handrail by the wall, a wall lamp over each flight; one light, moved to the flight in view

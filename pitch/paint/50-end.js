@@ -72,7 +72,7 @@
       <a class="tab" href="mailto:hello@ttdevs.com" aria-label="Email"></a><a class="tab" href="${GHUB.slice(0, -1)}" target="_blank" rel="noopener" aria-label="GitHub"></a><a class="tab" href="https://linkedin.com/in/tlxq" target="_blank" rel="noopener" aria-label="LinkedIn"></a>
       <button type="button" class="x" aria-label="Close">&times;</button></div></div>
     <button type="button" class="stk" id="bombHot" aria-label="Write to me"><span class="tick" aria-hidden="true">&check;</span></button>
-    <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/${STKOPT ? "wtm-don" : "writetome"}.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>${STKOPT ? `
+    <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/writetome.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>${STKOPT ? `
     <button type="button" class="stk" id="tagHot" aria-label="Leave your tag"></button>` : ""}`);
   const sheet = document.getElementById("sheet"), fly = sheet.querySelector(".fly"), flyBot = sheet.querySelector(".bot"), flyX = sheet.querySelector(".x"), sTabs = [...sheet.querySelectorAll(".tab")];
   const tagHot = document.getElementById("tagHot"); if (tagHot) tagHot.addEventListener("click", () => document.getElementById("leaveUp").click()); // the tag sticker on the pole walks to the visitors' wall and opens the tag tool, as the can did
