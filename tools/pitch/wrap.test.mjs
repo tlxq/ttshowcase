@@ -1,7 +1,7 @@
 // tools/pitch/wrap.mjs: the checks need no network (S-flake, 11-27). Fails if a three.js file the page asks jsDelivr for has no
 // local copy, if the wrapper stops answering them, lets another outside request through, or stops failing the check for it.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -154,4 +154,23 @@ test("tipBucket waits for the full bucket (readyAt), not just a bucket on screen
   );
   assert.ok(waited.timeout >= 30000, "the intro's film runs about 11 s before the bucket is full");
   assert.deepEqual(clicked, [5, 7]);
+});
+
+test("every page script that taps the bucket waits for it to be full first (F-SHEET: the sheet clicked at 3.5 s and showed only the start)", () => {
+  const dir = join(root, "tools/pitch");
+  const files = [
+    "sheet.js",
+    ...readdirSync(join(dir, "checks"))
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => `checks/${f}`),
+  ];
+  for (const f of files) {
+    const src = readFileSync(join(dir, f), "utf8");
+    assert.doesNotMatch(
+      src,
+      /bucketAt\(\)\)\.then/,
+      `${f} clicks the bucket without waiting for the intro to fill it`,
+    );
+  }
+  assert.match(readFileSync(join(dir, "sheet.js"), "utf8"), /await bucketFull\(page\)/);
 });
