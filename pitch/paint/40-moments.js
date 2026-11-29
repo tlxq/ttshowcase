@@ -310,7 +310,7 @@
     { x: SITE.CX, key: 990, leave: 1045, floor: G3, site: true, name: "edgeflow.se", links: [{ t: "edgeflow.se", href: "https://edgeflow.se" }, { t: "app-utveckling.se", href: "https://app-utveckling.se" }, { t: "mjukvaruutvecklare.com", href: "https://mjukvaruutvecklare.com" }],
       // the Edge piece on the container (assets/site_laptop.webp 1920 x 576, the whole side, Tom 11-29; laptop and phone): the painted area and the three link tags sprayed along its foot, in picture pixels (left, top, right, bottom)
       art: ["assets/site_laptop.webp", 0, 0, [0, 0], 0, [[0, 0, 1920, 576]]], marks: [[149, 482, 502, 542], [724, 482, 1196, 542], [1291, 480, 1896, 543]],
-      plate: "<b>edgeflow.se</b>The product site for EdgeFlow, built alone from sketch to live. Client work for EDGE Associates." } ];
+      plate: "<b>edgeflow.se</b>Client work for EDGE Associates: their product site and two landing pages, one code base, built alone from sketch to live." } ];
   U4.forEach((u, i) => { const [file, wL, wP, c, y, areas, z = .002] = u.art; if (u.tile === 1) { u.X = paintOn("assets/toolbox_0.webp", TILE_TW[0] * PK, [0, 480], [PX0, G3 + 2.1], z, [TILE_TW[0], 960], WZ); u.X.m.visible = false; u.X.m.material.opacity = 0; } u.zw = u.zw || 0; u.B = u.site ? SITE.B : paintOn(file, N_ ? wP : wL, c, [u.x, u.floor + (N_ && u.yP || y)], z, u.px, u.zw); if (u.ov) { u.O = paintOn(u.ov, N_ ? wP : wL, c, [u.x, u.floor + (N_ && u.yP || y)], z + .001, undefined, u.zw); u.O.m.renderOrder = 2; } areas.forEach((a, j) => u.B.protect(u.name + "'s painting" + (j ? " " + (j + 1) : ""), a));
     u.bb = [0, 1, 2, 3].map(n => Math[n < 2 ? "min" : "max"](...areas.map(a => a[n]))); u.start = 0; // the painted area as one box
     u.links.forEach((l, j) => l.box = u.marks[j]);
