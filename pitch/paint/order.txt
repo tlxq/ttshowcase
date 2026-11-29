@@ -12,4 +12,5 @@
 75-names.js
 80-admin.js
 85-stripe.js
+88-stops.js
 90-rail.js
