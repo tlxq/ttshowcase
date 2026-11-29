@@ -101,7 +101,11 @@ test("the take-down link: page, button, a bad signature, a review signature", as
   assert.equal(rows.length, 1);
   const page = await at(signDown(SECRET, id));
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Take it down<\/button>/);
+  const asked = await page.text();
+  assert.match(asked, /Delete your tag\?/);
+  assert.match(asked, /It comes off the wall and can&#39;t be put back\./);
+  assert.match(asked, /<a class="btn" href="\/">Cancel<\/a>/);
+  assert.match(asked, /<button class="bad">Delete tag<\/button>/);
   assert.equal(rows.length, 1, "opening the page removes nothing");
   const done = await at(signDown(SECRET, id), "POST");
   assert.equal(done.status, 200);

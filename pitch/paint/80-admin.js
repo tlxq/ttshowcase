@@ -83,19 +83,20 @@
   async function admPost(body) { try { const r = await fetch("/api/tags?admin=1", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin": "1" }, body: JSON.stringify(body) }); return { ok: r.ok, status: r.status, j: await r.json().catch(() => null) }; } catch (_) { return { ok: false, status: 0, j: null }; } }
   async function admSave(A, was) { adm.undo = null; const sp = admSpot(A.t); admMove(A, sp); const r = await admPost({ do: "update", id: A.t.id, spot: sp });
     if (!r.ok) { admMove(A, was); adm.fail = true; } else { adm.fail = false; adm.note = ""; } pickShow(); }
-  async function admAct(what, id) { const A = adm.map.get(id); if (!A || adm.busy) return; adm.busy = true; adm.fail = false; const t = A.t, snap = { name: t.name, wall: t.wall, spot: admSpot(t), strokes: t.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr: dr || [] })) };
+  async function admAct(what, id) { const A = adm.map.get(id); if (!A || adm.busy) return false; adm.busy = true; adm.fail = false; const t = A.t, snap = { name: t.name, wall: t.wall, spot: admSpot(t), strokes: t.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr: dr || [] })) };
     const r = await admPost({ do: what, id }); adm.busy = false;
-    if (!r.ok) { adm.fail = true; pickShow(); return; }
+    if (!r.ok) { adm.fail = true; pickShow(); return false; }
     if (what === "approve") { t.status = "up"; adm.note = "Approved."; admFrames(); }
     else { if (adm.sel === id) adm.sel = null; admDispose(A); adm.undo = what === "block" ? null : { ...snap, restore: r.j && r.j.row }; /* Undo puts this very row back: its id, time and device; a block is final, no Undo */ adm.note = what === "block" ? "Removed and blocked." : "Removed."; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; }
-    pickShow(); admPaint(); }
+    pickShow(); admPaint(); return true; }
+  const admAskBlock = id => askOpen(BLOCK_TITLE, BLOCK_LINE, "Remove and block", "Removing…", "Couldn't remove and block the tag. Try again", () => admAct("block", id)); // final: asked first, and no Undo after
   async function admUndo() { const u = adm.undo; if (!u || adm.busy) return; adm.busy = true; const r = await admPost({ do: "create", ...u }); adm.busy = false; if (!r.ok) { adm.fail = true; pickShow(); return; }
     adm.undo = null; await admRefresh(); admSelect(r.j.id); adm.note = "Put back."; admPaint(); }
   async function admRefresh() { try { const r = await fetch("/api/tags?admin=1", { cache: "no-store" }), d = r.ok ? await r.json() : null; if (d && d.admin === true && !adm.g) admSet(d.tags); } catch (_) {}
     for (const A of adm.map.values()) if (!A.drawn && adm.ready) { admDraw(A); adm.queue = adm.queue.filter(q => q !== A); } }
-  admApproveB.addEventListener("click", () => adm.sel && admAct("approve", adm.sel)); admRemoveB.addEventListener("click", () => adm.sel && admAct("remove", adm.sel)); admBlockB.addEventListener("click", () => adm.sel && admAct("block", adm.sel)); admUndoB.addEventListener("click", admUndo);
+  admApproveB.addEventListener("click", () => adm.sel && admAct("approve", adm.sel)); admRemoveB.addEventListener("click", () => adm.sel && admAct("remove", adm.sel)); admBlockB.addEventListener("click", () => adm.sel && admAskBlock(adm.sel)); admUndoB.addEventListener("click", admUndo);
   document.getElementById("admDone").addEventListener("click", () => admSelect(null));
-  admFramesEl.addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (b) admAct(b.dataset.do, b.closest(".wrap").dataset.id); });
+  admFramesEl.addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (!b) return; const id = b.closest(".wrap").dataset.id; if (b.dataset.do === "block") admAskBlock(id); else admAct(b.dataset.do, id); });
   // Tom's own tag: the tag tool as it is, no limits. Put it on the wall goes up at once, and the camera steps back to the wide shot with it picked
   function admMake(x, y) { adm.view = false; adm.make = true; adm.here = false; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; pick.nope = false; [pick.x, pick.y] = pick.wall || pick.full ? admFit(pick.wall ? "workshop" : "street", x, y, FRAME.w, FRAME.h) : inArea(x, y); pickChoose(); }
   async function admPut() { if (tag.stage !== "send" || tag.play || adm.busy) return; adm.busy = true; adm.fail = false; const name = tagName.value.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 24);

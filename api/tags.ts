@@ -143,15 +143,21 @@ export type Deps = {
     insert(
       tag: NewTag & { device: string; ip_hash: string },
     ): Promise<string | "one-tag" | "spot-taken">;
-    /** Deletes waiting tags older than WAITING_DAYS and send rows older than a day. Run on each send and each admin list load. */
+    /** Deletes waiting tags older than WAITING_DAYS, send rows older than a day and blocks that have ended. Run on each send and each admin list load. */
     sweep(): Promise<void>;
     /** A visitor takes their own tag down: deleted only when the id and the device both match (never a "tom:" device). True when one went. */
     takeDown(id: string, device: string): Promise<boolean>;
     /** Takes back the address's latest send: the tag never reached Tom (the mail failed), so it must not use up the day's quota. */
     refund(ipHash: string): Promise<void>;
     drop(id: string): Promise<void>;
-    /** Is this device or this scrambled address blocked right now (a block's time not yet passed)? */
-    blocked(device: string, ipHash: string): Promise<boolean>;
+    /** When the block on this device or this scrambled address ends (the later one), as an ISO time; null when neither is blocked right now. */
+    blocked(device: string, ipHash: string): Promise<string | null>;
+    /** Deletes the tag and blocks these devices and addresses, as ONE step: the block goes in first, so a tag is never gone with its sender free. */
+    dropAndBlock(
+      id: string,
+      entries: { kind: "device" | "address"; value: string }[],
+      days: number,
+    ): Promise<void>;
     /** Blocks these devices and addresses for this many days from now; blocking again moves the time. */
     block(entries: { kind: "device" | "address"; value: string }[], days: number): Promise<void>;
     get(id: string): Promise<(Tag & { status: Status }) | null>;
@@ -350,7 +356,8 @@ export function handlers(deps: () => Deps | null) {
     if (!d) return json({ error: "not-set-up" }, 503);
     const url = new URL(request.url);
     const review = url.searchParams.get("review");
-    if (review !== null) return reviewPage(d, review, url.searchParams.get("sig"));
+    if (review !== null)
+      return reviewPage(d, review, url.searchParams.get("sig"), url.searchParams.get("do"));
     const down = url.searchParams.get("takedown");
     if (down !== null) return downPage(d, down, url.searchParams.get("sig"));
     // Tom's cookie: every tag with its status. Anyone else gets the public answer below, as if the question was never asked.
@@ -461,7 +468,8 @@ export function handlers(deps: () => Deps | null) {
     if ("error" in tag) return json(tag, 400);
     await d.db.sweep();
     const ipHash = sha(d.secret + address(request));
-    if (await d.db.blocked(device, ipHash)) return json({ error: "blocked" }, 429);
+    const until = await d.db.blocked(device, ipHash);
+    if (until) return json({ error: "blocked", until }, 429); // the page keeps the time and sends again after it
     if (d.human && !(await d.human())) return json({ error: "robot" }, 403);
     if ((await d.db.byDevice(device)) > 0) return json({ error: "one-tag" }, 409);
     if ((await d.db.byAddress(ipHash)) >= PER_ADDRESS) return json({ error: "too-many" }, 429);
@@ -560,8 +568,7 @@ async function adminDo(d: Deps, request: Request): Promise<Response> {
     });
   } else if (what === "block") {
     // Remove, and the device and the address may not send a tag for BLOCK_DAYS. Final on purpose: no row comes back, so there is no Undo.
-    await d.db.drop(id);
-    await blockOf(d, was);
+    await blockOf(d, id, was);
     console.log("admin: block", id);
     return json({ ok: true });
   } else {
@@ -573,12 +580,30 @@ async function adminDo(d: Deps, request: Request): Promise<Response> {
   return json({ ok: true });
 }
 
-/** Blocks a removed tag's device and address; Tom's own tags (device "tom:...", no address) have nothing to block. */
-async function blockOf(d: Deps, was: { device: string; ip_hash?: string | null }) {
+/**
+ * Deletes a tag and blocks its device and address in one step. Tom's own tags (device "tom:...", no address) have nothing to block.
+ * An approved tag has no address any more (the store clears ip_hash on Approve, for privacy), so it blocks the device only.
+ */
+async function blockOf(d: Deps, id: string, was: { device: string; ip_hash?: string | null }) {
   const entries: { kind: "device" | "address"; value: string }[] = [];
   if (!was.device.startsWith("tom:")) entries.push({ kind: "device", value: was.device });
   if (was.ip_hash) entries.push({ kind: "address", value: was.ip_hash });
-  if (entries.length) await d.db.block(entries, BLOCK_DAYS);
+  if (entries.length) await d.db.dropAndBlock(id, entries, BLOCK_DAYS);
+  else await d.db.drop(id);
+}
+
+/** The words asked before Remove and block, on every surface that offers it (the pitch's dialog says the same). */
+const BLOCK_ASK = {
+  title: "Remove and block this tag?",
+  line: `The tag is deleted and this device and address can't send a tag for ${BLOCK_DAYS} days.`,
+};
+/** A page that asks first (signum L4): a question, one line, Cancel and the destructive button; Cancel is no default. */
+function askPage(title: string, line: string, cancel: string, post: string, go: string): Response {
+  return page(
+    title,
+    `<h1>${esc(title)}</h1><p>${esc(line)}</p><a class="btn" href="${cancel}">Cancel</a>` +
+      `<form method="post" action="${post}"><button class="bad">${esc(go)}</button></form>`,
+  );
 }
 
 const esc = (s: string) =>
@@ -599,8 +624,10 @@ export const REVIEW_CSS =
   "padding:var(--s3) var(--gutter);background:var(--look-ground);color:var(--look-text)}" +
   "h1{margin:0 0 var(--s1)}.quiet{color:var(--look-quiet)}" +
   "canvas{display:block;width:100%;margin-top:var(--s2);background:var(--wall-bone)}form{display:inline}" +
-  "button{font:inherit;min-height:var(--tap);padding:0 var(--s3);margin:var(--s2) var(--s1) 0 0;cursor:pointer;" +
+  "button,a.btn{font:inherit;min-height:var(--tap);padding:0 var(--s3);margin:var(--s2) var(--s1) 0 0;cursor:pointer;" +
   "background:none;color:var(--look-text);border:thin solid var(--look-rule)}" +
+  "a.btn{display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}" +
+  ".bad{border-color:var(--look-form-error);color:var(--look-form-error)}" +
   ".ok{background:var(--look-spray);border-color:var(--look-spray);color:var(--look-dark)}";
 
 function page(title: string, body: string, status = 200): Response {
@@ -623,10 +650,23 @@ function page(title: string, body: string, status = 200): Response {
 const gone = () => page("Not found", "<p>This tag is gone.</p>", 404);
 const badLink = () => page("Not found", "<p>This link doesn't open anything.</p>", 404);
 
-async function reviewPage(d: Deps, id: string, sig: string | null): Promise<Response> {
+async function reviewPage(
+  d: Deps,
+  id: string,
+  sig: string | null,
+  what: string | null = null,
+): Promise<Response> {
   if (!signed(d.secret, id, sig)) return badLink();
   const tag = await d.db.get(id);
   if (!tag) return gone();
+  if (what === "block")
+    return askPage(
+      BLOCK_ASK.title,
+      BLOCK_ASK.line,
+      `/api/tags?review=${id}&amp;sig=${esc(sig!)}`,
+      `/api/tags?review=${id}&amp;sig=${esc(sig!)}&amp;do=block`,
+      "Remove and block",
+    );
   const action = (what: string, label: string, cls: string) =>
     `<form method="post" action="/api/tags?review=${id}&amp;sig=${esc(sig!)}&amp;do=${what}"><button class="${cls}">${label}</button></form>`;
   const now = tag.status === "up" ? "On the wall" : "Waiting for you";
@@ -647,7 +687,8 @@ async function reviewPage(d: Deps, id: string, sig: string | null): Promise<Resp
       `<canvas width="1200" height="600"></canvas>` +
       (tag.status === "waiting" ? action("approve", "Approve", "ok") : "") +
       action("remove", "Remove", "") +
-      action("block", "Remove and block", "") +
+      // a GET form: it opens the question first (a form's action query is dropped by a GET, so the fields are hidden inputs)
+      `<form method="get" action="/api/tags"><input type="hidden" name="review" value="${id}"><input type="hidden" name="sig" value="${esc(sig!)}"><input type="hidden" name="do" value="block"><button>Remove and block</button></form>` +
       `<script>${script}</script>`,
   );
 }
@@ -656,10 +697,12 @@ async function downPage(d: Deps, id: string, sig: string | null): Promise<Respon
   if (!signedDown(d.secret, id, sig)) return badLink();
   const tag = await d.db.get(id);
   if (!tag) return gone();
-  return page(
-    "Take your tag down",
-    `<h1>Take your tag down</h1><p class="quiet">${esc(tag.name || "Your tag")} comes off the wall. You can tag again after.</p>` +
-      `<form method="post" action="/api/tags?takedown=${id}&amp;sig=${esc(sig!)}"><button>Take it down</button></form>`,
+  return askPage(
+    "Delete your tag?",
+    "It comes off the wall and can't be put back.",
+    "/",
+    `/api/tags?takedown=${id}&amp;sig=${esc(sig!)}`,
+    "Delete tag",
   );
 }
 
@@ -668,7 +711,7 @@ async function downDo(d: Deps, id: string, sig: string | null): Promise<Response
   const tag = await d.db.full(id);
   if (!tag || tag.device.startsWith("tom:")) return gone();
   await d.db.drop(id);
-  return page("Tag taken down", "<p>Your tag is down. You can tag again.</p>");
+  return page("Tag deleted", "<p>Your tag is deleted. You can tag again.</p>");
 }
 
 async function reviewDo(
@@ -686,14 +729,14 @@ async function reviewDo(
     await d.db.approve(id);
     return page("Approved", "<p>Approved. Everyone sees it on the wall from their next visit.</p>");
   }
-  await d.db.drop(id);
   if (what === "block") {
-    await blockOf(d, was);
+    await blockOf(d, id, was);
     return page(
       "Removed and blocked",
       `<p>Removed. This device and address can't send a tag for ${BLOCK_DAYS} days.</p>`,
     );
   }
+  await d.db.drop(id);
   return page("Removed", "<p>Removed. The spot is free again.</p>");
 }
 
@@ -755,6 +798,7 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
     async sweep() {
       await sql`delete from tags where status = 'waiting' and created_at < now() - ${WAITING_DAYS} * interval '1 day'`;
       await sql`delete from sends where at < now() - interval '1 day'`;
+      await sql`delete from blocks where until < now()`;
     },
     async takeDown(id, device) {
       const r =
@@ -769,8 +813,21 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
     },
     async blocked(device, ipHash) {
       const r =
-        await sql`select 1 from blocks where until > now() and ((kind = 'device' and value = ${device}) or (kind = 'address' and value = ${ipHash})) limit 1`;
-      return r.length > 0;
+        await sql`select max(until) as until from blocks where until > now() and ((kind = 'device' and value = ${device}) or (kind = 'address' and value = ${ipHash}))`;
+      const u = r[0]?.until;
+      return u ? new Date(u as string | Date).toISOString() : null;
+    },
+    async dropAndBlock(id, entries, days) {
+      // one transaction, the blocks first: if it fails halfway nothing is deleted, so the sender is never left free
+      await sql.transaction([
+        ...entries.map(
+          (
+            e,
+          ) => sql`insert into blocks (kind, value, until) values (${e.kind}, ${e.value}, now() + ${days} * interval '1 day')
+            on conflict (kind, value) do update set until = excluded.until`,
+        ),
+        sql`delete from tags where id = ${id}`,
+      ]);
     },
     async block(entries, days) {
       for (const e of entries)
@@ -782,7 +839,8 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
       return (r[0] as (Tag & { status: Status }) | undefined) ?? null;
     },
     async approve(id) {
-      await sql`update tags set status = 'up' where id = ${id}`;
+      // the scrambled address is only for the day's limit and for blocking a tag nobody has approved: once Tom approves, it is cleared (privacy)
+      await sql`update tags set status = 'up', ip_hash = null where id = ${id}`;
     },
     async everything(most) {
       const r = await sql.query(

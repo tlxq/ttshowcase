@@ -117,7 +117,12 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   if (res.put.buttons.includes('Remove and block')) errs.push('Remove and block is offered for Tom\'s own tag: ' + JSON.stringify(res.put.buttons));
   const vis = (await rows()).find(r => r.name === 'Visitor'); await pick(vis.id); res.blockBar = await state();
   if (!res.blockBar.buttons.includes('Remove and block') || !res.blockBar.buttons.includes('Remove')) errs.push('a visitor\'s tag has no Remove and block beside Remove: ' + JSON.stringify(res.blockBar.buttons));
-  await page.click('#admBlock'); res.blocked = await settle(s => !s.tags.some(t => t.id === vis.id), 30);
+  // Remove and block asks first: Cancel leaves everything, the red button does it
+  await page.click('#admBlock'); res.blockAsk = await page.evaluate(() => window.nameTest.ask());
+  if (!res.blockAsk || res.blockAsk.title !== 'Remove and block this tag?' || res.blockAsk.line !== 'The tag is deleted and this device and address can\'t send a tag for 30 days.' || res.blockAsk.buttons.join() !== 'Cancel,Remove and block' || res.blockAsk.focus !== 'askNo') errs.push('Remove and block did not ask first with Cancel focused: ' + JSON.stringify(res.blockAsk));
+  await page.screenshot({ path: '__SHOTS__pitch-' + W + '-admin-ask.png' });
+  await page.click('#askNo'); if (!(await rows()).some(r => r.id === vis.id)) errs.push('Cancel removed the tag');
+  await page.click('#admBlock'); await page.click('#askGo'); res.blocked = await settle(s => !s.tags.some(t => t.id === vis.id), 30);
   if ((await rows()).some(r => r.id === vis.id) || res.blocked.buttons.includes('Undo') || res.blocked.sel) errs.push('Remove and block did not take the tag off, or Undo is offered: ' + JSON.stringify(res.blocked));
   const again = await api('/api/tags', 'POST', { name: 'Visitor', device: vis.device, spot: { x: wx, y: wy, w: 2.4, h: 1.35, turn: 0 }, strokes: [stroke] });
   if (again.status !== 429 || again.j.error !== 'blocked') errs.push('a blocked device could send again: ' + again.status + ' ' + again.text.slice(0, 80));

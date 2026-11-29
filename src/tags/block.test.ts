@@ -71,7 +71,12 @@ test("a blocked device is refused, even from another address", async () => {
   await api.POST(tom({ do: "block", id: rows[0]!.id }));
   const r = await sendFrom(api, "device-00000000000000b2", "6.6.6.6", -4);
   assert.equal(r.status, 429);
-  assert.deepEqual(await r.json(), { error: "blocked" });
+  const j = (await r.json()) as { error: string; until: string };
+  assert.equal(j.error, "blocked");
+  assert.ok(
+    Math.abs(Date.parse(j.until) - Date.now() - BLOCK_DAYS * DAY) < 5000,
+    "says until when",
+  );
   assert.equal(rows.length, 0);
 });
 
@@ -81,7 +86,7 @@ test("a blocked address is refused, even from another device", async () => {
   await api.POST(tom({ do: "block", id: rows[0]!.id }));
   const r = await sendFrom(api, "device-00000000000000b4", "5.5.5.5", -4);
   assert.equal(r.status, 429);
-  assert.deepEqual(await r.json(), { error: "blocked" });
+  assert.equal(((await r.json()) as { error: string }).error, "blocked");
   const other = await sendFrom(api, "device-00000000000000b5", "7.7.7.7", -4);
   assert.equal(other.status, 200, "another device on another address is not blocked");
 });
@@ -124,8 +129,20 @@ test("the review page has Remove and block, and it works", async () => {
   const html = await (
     await api.GET(new Request(`${SITE}/api/tags?review=${id}&sig=${sig}`))
   ).text();
-  assert.match(html, /do=block"><button class="">Remove and block</);
+  assert.match(html, /name="do" value="block"><button>Remove and block</);
   assert.match(html, /do=remove"><button class="">Remove</);
+  // the button opens a question first: nothing is deleted until its own button is pressed
+  const ask = await api.GET(new Request(`${SITE}/api/tags?review=${id}&sig=${sig}&do=block`));
+  const asked = await ask.text();
+  assert.match(asked, /Remove and block this tag\?/);
+  assert.match(
+    asked,
+    /The tag is deleted and this device and address can&#39;t send a tag for 30 days\./,
+  );
+  assert.match(asked, /Cancel<\/a>/);
+  assert.match(asked, /<button class="bad">Remove and block<\/button>/);
+  assert.equal(rows.length, 1);
+  assert.equal(blocks.length, 0);
   const done = await api.POST(
     new Request(`${SITE}/api/tags?review=${id}&sig=${sig}&do=block`, { method: "POST" }),
   );
@@ -134,4 +151,29 @@ test("the review page has Remove and block, and it works", async () => {
   assert.equal(rows.length, 0);
   assert.equal(blocks.length, 2);
   assert.equal((await sendFrom(api, "device-00000000000000b8", "5.5.5.5")).status, 429);
+});
+
+test("Approve clears the tag's address; Remove and block on an approved tag blocks the device only", async () => {
+  const { api, rows, blocks } = world();
+  await sendFrom(api, "device-00000000000000b9", "5.5.5.5");
+  const id = rows[0]!.id;
+  assert.ok(rows[0]!.ip_hash, "a waiting tag keeps its address");
+  await api.POST(tom({ do: "approve", id }));
+  assert.ok(!rows[0]!.ip_hash, "an approved tag keeps none");
+  await api.POST(tom({ do: "block", id }));
+  assert.deepEqual(
+    blocks.map((b) => [b.kind, b.value]),
+    [["device", "device-00000000000000b9"]],
+  );
+  assert.equal((await sendFrom(api, "device-00000000000000ba", "5.5.5.5", -4)).status, 200);
+});
+
+test("a block that has ended is deleted on the next send", async () => {
+  const { api, rows, blocks } = world();
+  await sendFrom(api, "device-00000000000000bb", "5.5.5.5");
+  await api.POST(tom({ do: "block", id: rows[0]!.id }));
+  assert.equal(blocks.length, 2);
+  for (const b of blocks) b.until = Date.now() - 1;
+  await sendFrom(api, "device-00000000000000bc", "7.7.7.7", -4);
+  assert.equal(blocks.length, 0);
 });

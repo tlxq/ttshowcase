@@ -46,6 +46,8 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
         return id;
       },
       async sweep() {
+        for (let i = blocks.length - 1; i >= 0; i--)
+          if (blocks[i]!.until < Date.now()) blocks.splice(i, 1);
         const old = Date.now() - WAITING_DAYS * 86_400_000;
         for (let i = rows.length - 1; i >= 0; i--)
           if (rows[i]!.status === "waiting" && Date.parse(rows[i]!.created_at) < old)
@@ -76,12 +78,19 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
         if (i >= 0) rows.splice(i, 1);
       },
       async blocked(device, ipHash) {
-        return blocks.some(
-          (b) =>
-            b.until > Date.now() &&
-            ((b.kind === "device" && b.value === device) ||
-              (b.kind === "address" && b.value === ipHash)),
-        );
+        const ends = blocks
+          .filter(
+            (b) =>
+              b.until > Date.now() &&
+              ((b.kind === "device" && b.value === device) ||
+                (b.kind === "address" && b.value === ipHash)),
+          )
+          .map((b) => b.until);
+        return ends.length ? new Date(Math.max(...ends)).toISOString() : null;
+      },
+      async dropAndBlock(id, entries, days) {
+        await this.block(entries, days); // the block first, as the real store's one step
+        await this.drop(id);
       },
       async block(entries, days) {
         for (const e of entries) {
@@ -95,7 +104,9 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
         return rows.find((r) => r.id === id) ?? null;
       },
       async approve(id) {
-        rows.find((r) => r.id === id)!.status = "up";
+        const r = rows.find((r) => r.id === id)!;
+        r.status = "up";
+        r.ip_hash = ""; // no address kept once approved (the real store sets null)
       },
       async everything(most) {
         const up = rows.filter((r) => r.status === "up").slice(-most);
