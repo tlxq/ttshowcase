@@ -103,6 +103,7 @@
   --look-stripe-name: 40px;
   --look-stripe-name-phone: 28px;
   --look-stripe-band: rgba(10, 10, 10, 0.32);
+  --look-stripe-ghost: 0.3; /* how strongly the way still to go shows: a thin line in the stripe's colours at this opacity */
   --look-stripe-edge: var(--front-spray);
   --look-stripe-mid: #7a5cf0;
   --look-stripe-end: #e0489e;
