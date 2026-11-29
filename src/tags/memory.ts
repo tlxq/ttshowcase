@@ -3,7 +3,7 @@
  * the live one in api/tags.ts, nothing is kept after the process ends.
  */
 import { randomUUID } from "node:crypto";
-import { overlaps, type Deps, type Status } from "../../api/tags.ts";
+import { overlaps, wallOf, type Deps, type Status } from "../../api/tags.ts";
 
 type Row = Parameters<Deps["db"]["insert"]>[0] & {
   id: string;
@@ -74,8 +74,8 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
       async full(id) {
         return rows.find((r) => r.id === id) ?? null;
       },
-      async up(most) {
-        return rows.filter((r) => r.status === "up").slice(-most);
+      async up(most, wall) {
+        return rows.filter((r) => r.status === "up" && wallOf(r) === wall).slice(-most);
       },
       async statuses(ids) {
         return rows.filter((r) => ids.includes(r.id)).map(({ id, status }) => ({ id, status }));

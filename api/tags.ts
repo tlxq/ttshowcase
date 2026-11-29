@@ -37,6 +37,8 @@ export const PER_ADDRESS = 5;
 export const MOST_WAITING = 50;
 /** Approved tags the wall gets: more than the visitor area fits (40), the oldest are painted over anyway. */
 export const LIST_MOST = 60;
+/** Approved tags of Tom's on the workshop's back wall the public answer carries: its own count, so his tags never take the street's 60 slots. */
+export const SHOP_MOST = 20;
 /**
  * What one tag may hold. The pitch's tag tool and its loader use the same numbers: tools/pitch/build.mjs puts
  * them into the page, so the two can't drift apart (src/tags/tags.test.ts checks the tool ids too).
@@ -149,7 +151,8 @@ export type Deps = {
     ): Promise<string>;
     /** A tag's whole row, the device too: only Tom's Remove and Undo use it. */
     full(id: string): Promise<(Tag & { status: Status; device: string }) | null>;
-    up(most: number): Promise<Tag[]>;
+    /** The newest approved tags on one wall, oldest first. */
+    up(most: number, wall: Wall): Promise<Tag[]>;
     statuses(ids: string[]): Promise<{ id: string; status: Status }[]>;
   };
   mail(subject: string, text: string): Promise<boolean>;
@@ -348,16 +351,19 @@ export function handlers(deps: () => Deps | null) {
       );
     }
     // Only these fields leave the server: never the device or the address hash. Held spots carry no tag.
-    const tags = (await d.db.up(LIST_MOST)).map(
-      ({ id, created_at, name, strokes, wall, ...spot }) => ({
+    const tags = [
+      ...(await d.db.up(LIST_MOST, "street")),
+      ...(await d.db.up(SHOP_MOST, "workshop")),
+    ]
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+      .map(({ id, created_at, name, strokes, wall, ...spot }) => ({
         id,
         created_at,
         name,
         strokes,
         wall: wallOf({ wall }), // a row from before the column is the street's
         ...spotOf(spot),
-      }),
-    );
+      }));
     // the spots the page keeps clear are the street's visitor area: a tag on the workshop wall holds none of it
     const held = (await d.db.held()).filter((s) => wallOf(s) === "street").map(spotOf);
     // every tag's spot, waiting or approved, as [x, y, w, h] in centimetres' precision: the page offers no spot the store would refuse,
@@ -691,10 +697,10 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
       const r = await sql.query(`select ${COLS}, status, device from tags where id = $1`, [id]);
       return (r[0] as (Tag & { status: Status; device: string }) | undefined) ?? null;
     },
-    async up(most) {
+    async up(most, wall) {
       const r = await sql.query(
-        `select * from (select ${COLS} from tags where status = 'up' order by created_at desc limit $1) t order by created_at`,
-        [most],
+        `select * from (select ${COLS} from tags where status = 'up' and wall = $2 order by created_at desc limit $1) t order by created_at`,
+        [most, wall],
       );
       return r as Tag[];
     },

@@ -6,6 +6,8 @@ import { readParts } from "../../tools/pitch/paint-parts.mjs";
 import {
   DOORS,
   handlers,
+  LIST_MOST,
+  SHOP_MOST,
   overlaps,
   VISITOR_AREA,
   WALL_BOUNDS,
@@ -22,7 +24,7 @@ const COOKIE = `${ADMIN_COOKIE}=${adminToken(KEY)}`;
 
 function world() {
   const { rows, deps } = memoryDeps(SECRET, async () => true, KEY);
-  return { rows, api: handlers(() => deps) };
+  return { rows, deps, api: handlers(() => deps) };
 }
 type Api = ReturnType<typeof handlers>;
 
@@ -232,4 +234,27 @@ test("the wall numbers are the pitch's own", () => {
   near(VISITOR_AREA.x0, b.street.x0 + 0.5, "the visitor area at its widest");
   assert.match(pitch, /y1: WALL_TOP - 1 \}/);
   near(VISITOR_AREA.y1, WALL_GROUND + WH - 1, "and as high as the page's area");
+});
+
+test("Tom's workshop tags have their own count in the public answer, the street keeps its 60", async () => {
+  const { api, deps } = world();
+  const put = (i: number, wall: "street" | "workshop") =>
+    deps.db.insertUp({
+      name: "",
+      strokes: [stroke] as never,
+      wall,
+      x: wall === "street" ? -19 + (i % 30) * 2.5 : 35.7 + (i % 12) * 2.5,
+      y: 3,
+      w: 2.4,
+      h: 1.35,
+      turn: 0,
+      device: `tom:${wall}${String(i).padStart(12, "0")}`,
+      status: "up",
+    });
+  for (let i = 0; i < 70; i++) await put(i, "street");
+  for (let i = 0; i < 25; i++) await put(i, "workshop");
+  const seen = await listed(api);
+  const count = (w: string) => seen.tags.filter((t) => t.wall === w).length;
+  assert.equal(count("street"), LIST_MOST, "the street's newest 60");
+  assert.equal(count("workshop"), SHOP_MOST, "the workshop's newest 20");
 });
