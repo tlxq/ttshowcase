@@ -54,6 +54,39 @@
   /* The bucket falls off the ledge (Tom 11-27): this long after the pour has ended, with this long a hint (it rocks, grit falls) before it goes */
   --front-fall-wait: 7s;
   --front-fall-hint: 1s;
+  /* The intro (Tom 11-28, round 11): the film, the name on the wall and his sprayed face. Plain numbers, read by pitch/paint/25-earth.js */
+  --front-intro-film-zoom: 1000; /* px of glide over which a wide screen's film grows from whole in the middle to the screen's width */
+  --front-intro-side-width: 160; /* px: the grey copy beside the film is drawn this small, then stretched */
+  --front-intro-side-blur: 7; /* px of blur on that small copy */
+  --front-intro-side-dark: 0.5; /* how bright the grey sides are, of the film's own light */
+  --front-intro-calm-frame: 50; /* ms: a frame this quick counts as calm */
+  --front-intro-calm-frames: 4; /* calm frames in a row before the film starts */
+  --front-intro-calm-max: 2.5; /* s: the film starts by then anyway */
+  --front-intro-warm-frame: 80; /* ms of shader warm-up per frame while the poster stands */
+  --front-intro-warm-max: 4; /* s: the film waits for the warm-up at most this long */
+  --front-intro-phone-rest: 1.2; /* a phone's camera rest before the glide (m) */
+  --front-intro-phone-turn: 0.72; /* a phone's start shift to the left (m, camera and its aim) */
+  --front-intro-phone-roll: 0.85;
+  --front-intro-name-max: 1; /* the name's largest scale: laptop, phone */
+  --front-intro-name-max-phone: 1.5;
+  /* his sprayed face beside the name (a laptop only): metres at the name's full size, px of its own picture, and the two-tone recipe Tom approved */
+  --front-intro-face-height: 1.52;
+  --front-intro-face-foot: 0.68; /* his lower edge, under the outlet's centre */
+  --front-intro-face-gap: 0.17; /* wall between him and the P */
+  --front-intro-face-edge: 24; /* px kept to the frame's edges */
+  --front-intro-face-solid: 0.82;
+  --front-intro-face-glow: 0.1;
+  --front-intro-face-light: 0.8; /* how much of the wall's light his paint takes */
+  --front-intro-face-look: 0.86; /* where in the head turn he rests (0 to 1) */
+  --front-intro-face-window: 0.4; /* the photo window's radius */
+  --front-intro-face-stencil: 400; /* px: the stencil's width */
+  --front-intro-face-cut: 0.94; /* the part of his height kept */
+  --front-intro-face-blur: 2.2; /* px of a 760 px frame */
+  --front-intro-face-tone1: 0.3; /* the two tones' thresholds */
+  --front-intro-face-tone2: 0.58;
+  --front-intro-face-pad: 0.1; /* room for the halo, of his width */
+  --front-intro-face-run: 4; /* px: a paint streak's width */
+  --front-intro-face-slide: 1.5; /* how far a streak runs, in picture heights */
   /* the front's first screen, the code poster (Tom 11-24): the name in Archivo Expanded, he is drawn in JetBrains Mono */
   --front-name: "Archivo", "Arial Black", sans-serif;
   --front-code: "JetBrains Mono", ui-monospace, Menlo, monospace;

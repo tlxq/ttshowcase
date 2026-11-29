@@ -6,7 +6,7 @@
 async page => { const W = page.viewportSize().width, errs = [], res = { errs, stops: [] };
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', e => errs.push(String(e)));
   await page.goto('__URL__'); await page.waitForTimeout(3500);
-  await page.waitForFunction(() => { const b = window.bucketAt && window.bucketAt(); return b && (b.x > 0 ? b : matchMedia("(prefers-reduced-motion: reduce)").matches && getComputedStyle(document.querySelector(".start")).display === "none" && b); /* reduced motion: no start screen, nothing to tip */ }, null, { timeout: 20000 }).then(h => h.jsonValue()).then(b => page.mouse.click(b.x, b.y)) /* the bucket, not the middle: only it tips (11-25) */;
+  await tipBucket(page) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   if (await page.evaluate(() => !!document.querySelector('.prog'))) errs.push('the old progress line (.prog) is still on the page');
   const look = () => page.evaluate(() => { const n = document.querySelector('.stripe'); if (!n) return null; const c = n.querySelector('canvas'), dpr = c.width / innerWidth, g = c.getContext('2d'), t = window.stripeTest(), x = t.f * innerWidth;

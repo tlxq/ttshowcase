@@ -4,7 +4,7 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/api/github', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ epa: { commits: 346, merged: 14, tests: 73, migrations: 6 }, rvf: { commits: 406, merged: 26 } }) }));
   await page.goto('__URL__'); await page.waitForTimeout(3500);
-  const t0 = await page.evaluate(() => performance.now()); await page.waitForFunction(() => { const b = window.bucketAt && window.bucketAt(); return b && (b.x > 0 ? b : matchMedia("(prefers-reduced-motion: reduce)").matches && getComputedStyle(document.querySelector(".start")).display === "none" && b); /* reduced motion: no start screen, nothing to tip */ }, null, { timeout: 20000 }).then(h => h.jsonValue()).then(b => page.mouse.click(b.x, b.y)) /* the bucket, not the middle: only it tips (11-25) */;
+  const t0 = await page.evaluate(() => performance.now()); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(100);
   res.scrollFree = +(((await page.evaluate(() => performance.now())) - t0) / 1000).toFixed(1);
   if (res.scrollFree > 1.5) errs.push('scroll held ' + res.scrollFree + ' s after the tap');

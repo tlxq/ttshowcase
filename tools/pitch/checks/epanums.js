@@ -17,7 +17,7 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
     const headers = Object.fromEntries(Object.entries(r.headers()).filter(([k]) => !['content-security-policy', 'content-length', 'content-encoding'].includes(k))); await route.fulfill({ status: r.status(), headers, body }); });
   await page.route('**/api/github', route => answer ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) }) : route.fulfill({ status: 500, body: 'no' }));
   const open = async () => { await page.goto('__URL__'); await page.waitForTimeout(3500);
-    const b = await page.evaluate(() => window.bucketAt && window.bucketAt()); if (b && b.x > 0) await page.mouse.click(b.x, b.y);
+    await tipBucket(page) /* wrap.mjs: once the bucket is full */;
     for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250); };
   const read = () => page.evaluate(() => window.sprayTest ? window.sprayTest() : null);
   const settle = async want => { let s = null; for (let i = 0; i < 80; i++) { s = await read(); if (s && s.length === 6 && want(s)) return s; await page.waitForTimeout(250); } return s; }; // the hand sheet and the answer arrive after the tip
