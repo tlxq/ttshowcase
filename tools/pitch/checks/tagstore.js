@@ -99,4 +99,38 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   { const sp = await page.evaluate(() => window.pickTest.freeOnScreen()); await page.mouse.click(sp.x, sp.y); await page.waitForTimeout(1500); }
   res.lostMoved = await state();
   if (res.lostMoved.stage !== 'draw' || res.lostMoved.strokes !== 2 || !res.lostMoved.shown) errs.push('the drawing was not kept at the new spot: ' + JSON.stringify(res.lostMoved));
+
+  // 6. names are no part of the wall pictures: a laptop pointer over a tag (a tap on a phone) opens a label with the name; the visitor's own tag also offers Take it down, asked first;
+  // the link that takes the tag down later is shown once after the send, and works; taking down frees the device
+  await api('/api/tags-local/reset', 'POST'); await fresh(); await seedTag(-12, 3); await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
+  res.sent6 = await settle(s => s.sent === 'yes', 50); const ownId = res.sent6.id;
+  res.link = await page.evaluate(() => window.nameTest.link());
+  if (!ownId || !/\/api\/tags\?takedown=[0-9a-f-]{36}&sig=\S+$/.test(res.link || '')) errs.push('the take-down link was not shown after the send: ' + res.link);
+  else { const g = await page.evaluate(p => fetch(p).then(async r => [r.status, await r.text()]), new URL(res.link).pathname + new URL(res.link).search); if (g[0] !== 200 || !/Take it down/.test(g[1]) || (await api('/api/tags-local/rows')).length !== 1) errs.push('the take-down link page did not open, or opening it removed the tag: ' + g[0]); }
+  await page.evaluate(() => document.getElementById('downClose').click());
+  // a full wall: 30 more tags (named Seed n), then the page starts again; the own tag is the newest, so it is the one under the pointer
+  await api('/api/tags-local/seed?n=30', 'POST'); const n0 = (await api('/api/tags-local/rows')).length;
+  await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page); for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
+  await settle(s => s.shown, 30);
+  await page.evaluate(() => scrollTo(0, Math.round(visitY() + (svY(0) - visitY()) * .55))); await page.waitForTimeout(2500);
+  let c = await page.evaluate(id => window.nameTest.center(id), ownId);
+  for (let y = 0; !c && y < 30; y++) { await page.evaluate(n => scrollTo(0, n * 300), y); await page.waitForTimeout(500); c = await page.evaluate(id => window.nameTest.center(id), ownId); }
+  if (!c) { errs.push('the own tag was not on screen anywhere along the wall'); return JSON.stringify(res); }
+  const lbl = () => page.evaluate(() => window.nameTest.label());
+  if (!(await page.evaluate(() => window.nameTest.list())).includes('Kit')) errs.push('the hidden list of names lacks the tag\'s name');
+  if (W > 700) { await page.mouse.move(c.x, c.y); await page.waitForTimeout(500); } else { await page.touchscreen.tap(c.x, c.y); await page.waitForTimeout(500); }
+  res.label = await lbl(); await page.screenshot({ path: '__SHOTS__pitch-' + W + '-tagstore-name.png' });
+  if (res.label.opacity !== 1 || !res.label.text.startsWith('Kit') || !res.label.buttons.includes('Take it down')) errs.push('the pointer or tap over the own tag did not open its label with Take it down: ' + JSON.stringify(res.label));
+  if (W > 700) { await page.mouse.move(8, H - 8); await page.waitForTimeout(900); } else { await page.touchscreen.tap(8, H - 8); await page.waitForTimeout(500); }
+  res.gone = await lbl(); if (res.gone.opacity !== 0) errs.push('the label stayed after the pointer left or a tap elsewhere: ' + JSON.stringify(res.gone));
+  if ((await api('/api/tags-local/rows')).length !== n0) errs.push('a hover or a tap changed the store');
+  if (W > 700) { await page.mouse.move(c.x, c.y); await page.waitForTimeout(500); } else { await page.touchscreen.tap(c.x, c.y); await page.waitForTimeout(500); }
+  await page.evaluate(() => document.getElementById('nameDownB').click()); res.ask = await lbl();
+  if (!/Take your tag down\?/.test(res.ask.text) || !res.ask.buttons.includes('Keep it') || !res.ask.buttons.includes('Take it down')) errs.push('Take it down did not ask first: ' + JSON.stringify(res.ask));
+  await page.evaluate(() => document.getElementById('nameKeepB').click()); if ((await api('/api/tags-local/rows')).length !== n0 || (await lbl()).buttons.includes('Keep it')) errs.push('Keep it took the tag down or left the question');
+  await page.evaluate(() => document.getElementById('nameDownB').click()); await page.evaluate(() => document.getElementById('nameGoB').click());
+  for (let i = 0; i < 30 && (await api('/api/tags-local/rows')).length >= n0; i++) await page.waitForTimeout(150);
+  res.down = await state();
+  if ((await api('/api/tags-local/rows')).length !== n0 - 1 || res.down.saved || res.down.shown || !res.down.leave) errs.push('taking the tag down did not remove it, clear the saved tag and bring Leave your tag back: ' + JSON.stringify([res.down.saved, res.down.shown, res.down.leave]));
   return JSON.stringify(res); }

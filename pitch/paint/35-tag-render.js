@@ -61,7 +61,6 @@
       g.scale(sc, sc); g.imageSmoothingQuality = "high";
       for (const s of T.strokes) { const R = tagRng(s.seed); g.save(); g.beginPath(); g.rect(0, 0, K.tw, K.tfh); g.clip(); for (let j = 0; j < s.pts.length; j += 4) tagSegDraw(g, s, j, R, KK); g.restore(); } // paint stops at the frame
       for (const s of T.strokes) for (const d of s.dr) tagDripDraw(g, s, d, 0, 1e9, true, KK); // the runs, finished
-      if (T.nameBmp) g.drawImage(T.nameBmp, K.tw - 8 - T.nameBmp.width, K.tfh + .05 * K.tpm);
       const cx = T.x, cy = T.y + T.w * K.tfh / K.tw / 2 - Hh / PXM / 2, a = T.turn * Math.PI / 180, corners = [[0, 0], [W, 0], [W, Hh], [0, Hh]].map(([u, v]) => {
         const dx = (u - W / 2) / PXM, dy = (Hh / 2 - v) / PXM; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; });
       return { c, W, Hh, cx, cy, a, corners }; };

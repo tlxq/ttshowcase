@@ -13,7 +13,6 @@
   function admDraw(A) { const g = A.c.getContext("2d"), t = A.t; g.setTransform(.5, 0, 0, .5, 0, 0); g.clearRect(0, 0, TW, TH);
     g.save(); g.beginPath(); g.rect(0, 0, TW, TFH); g.clip(); t.strokes.forEach(s => { const R = rng(s.seed); for (let j = 0; j < s.pts.length; j += 4) tagSegDraw(g, s, j, R, admKit); }); g.restore(); // paint stops at the frame
     t.strokes.forEach(s => (s.dr || []).forEach(d => tagDripDraw(g, s, d, 0, 1e9, true, admKit)));
-    if (t.name) { g.font = `${Math.round(.07 * TPM)}px "Saira Stencil One", sans-serif`; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "rgba(236,230,216,.88)"; g.fillText(t.name, TW - 8, TFH + .05 * TPM); }
     A.tx.needsUpdate = true; A.drawn = true; }
   function admPose(A) { const t = A.t, k = t.w / FRAME.w; A.grp.position.set(t.x, t.y, (t.wall === "workshop" ? WZ : 0) + .003); A.grp.rotation.z = t.turn * Math.PI / 180; A.grp.scale.set(k, k, 1); }
   function admDispose(A) { scene.remove(A.grp); A.tx.dispose(); A.mesh.material.dispose(); if (A.f) A.f.remove(); adm.map.delete(A.t.id); adm.queue = adm.queue.filter(q => q !== A); }

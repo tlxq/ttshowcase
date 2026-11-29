@@ -393,3 +393,44 @@ test(
     assert.equal(await count("blocks"), 2, "one device row, one address row");
   },
 );
+
+test(
+  "a real Postgres: take-down needs the device, and the sweep drops old waiting tags and old sends",
+  { skip },
+  async () => {
+    await empty();
+    const db = store(neon(url!));
+    const a = await send(-12, 2);
+    const row = (await pool.query("select device from tags where id = $1", [a.id])).rows[0];
+    assert.equal(await db.takeDown(a.id!, "someone-else-0000000"), false);
+    assert.equal(await count("tags"), 1);
+    assert.equal(await db.takeDown(a.id!, row.device), true);
+    assert.equal(await count("tags"), 0);
+    await pool.query(
+      "insert into tags (name, strokes, x, y, w, h, turn, device) values ('Tom', '[]', 0, 0, 2.4, 1.35, 0, 'tom:00000000-0000-0000-0000-000000000000')",
+    );
+    assert.equal(
+      await db.takeDown(
+        (await pool.query("select id from tags")).rows[0].id,
+        "tom:00000000-0000-0000-0000-000000000000",
+      ),
+      false,
+      "Tom's own tag stays",
+    );
+    await empty();
+    const old = await send(-12, 2);
+    const fresh = await send(-8, 2);
+    await pool.query("update tags set created_at = now() - interval '31 days' where id = $1", [
+      old.id,
+    ]);
+    await pool.query(
+      "update sends set at = now() - interval '2 days' where ctid = (select ctid from sends limit 1)",
+    );
+    await db.sweep();
+    assert.deepEqual(
+      (await pool.query("select id from tags")).rows.map((r) => r.id),
+      [fresh.id],
+    );
+    assert.equal(await count("sends"), 1);
+  },
+);

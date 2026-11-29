@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import mailWordsJson from "../src/content/mailWords.json" with { type: "json" };
+import { dbUrl } from "../src/tags/dbUrl.ts";
 
 export const LONGEST = 4000;
 /** Messages one address may send in a day: a real visitor writes once or twice, a robot doesn't stop. */
@@ -232,7 +233,7 @@ export function contact(deps: () => ContactDeps | null) {
 function liveDeps(): ContactDeps | null {
   const key = process.env.RESEND_API_KEY,
     to = process.env.CONTACT_TO,
-    url = process.env.DATABASE_URL,
+    url = dbUrl(),
     secret = process.env.TAG_SECRET;
   if (!key || !to || !url || !secret || secret.length < 32) return null;
   const sql = neon(url);

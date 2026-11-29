@@ -10,7 +10,9 @@
  *   GET  /api/tags?ids=a                whether the visitor's own tag is still there: waiting or up
  *   POST /api/tags                      send { name, device, spot, strokes } → { id }; Tom gets a mail with a review link
  *   GET  /api/tags?review=<id>&sig=…    Tom's review page: the tag drawn, Approve and Remove
- *   POST /api/tags?review=<id>&sig=…&do=approve|remove
+ *   POST /api/tags?review=<id>&sig=…&do=approve|remove|block
+ *   POST /api/tags                      { do: "takedown", id, device }: the visitor takes their own tag down (the device must match the row's)
+ *   GET/POST /api/tags?takedown=<id>&sig=…  the visitor's own take-down link (signed apart from the review link; the send's answer carries it)
  *
  * A tag sits on one wall (Tom 11-29): "street" (the long wall, z = 0) or "workshop" (the workshop's back wall). A visitor's tag is always the street
  * wall's visitor area; only Tom's own tags (POST ?admin=1) may be on the workshop wall, or anywhere else on the street wall. Rows from before the
@@ -20,7 +22,7 @@
  *   POST /api/tags?admin=1              with Tom's cookie, the header X-Admin: 1 and this site as Origin: { do: "approve" | "remove" | "update" | "create", ... }
  *
  * The review link is signed (TAG_SECRET), so only the mail opens it. Approving needs a button press: mail
- * scanners open links but never press buttons. Settings in Vercel: DATABASE_URL (Neon), TAG_SECRET,
+ * scanners open links but never press buttons. Settings in Vercel: TAGS_DATABASE_URL (the site's own role: read and write on the tag tables only; DATABASE_URL, the Neon owner address, is the fallback), TAG_SECRET,
  * RESEND_API_KEY, CONTACT_TO, CONTACT_FROM, and ADMIN_KEY for Tom's own wall. Table: tools/tags/schema.sql. Tests: src/tags/tags.test.ts,
  * and src/tags/tags.db.test.ts on a real Postgres (`mise run tags:db`).
  */
@@ -30,7 +32,10 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fromOurPage, isAdmin, usable } from "../src/tags/admin.ts";
+import { dbUrl } from "../src/tags/dbUrl.ts";
 
+/** A tag nobody approved or removed in this many days is deleted (on each send and each admin list load; no timer). */
+export const WAITING_DAYS = 30;
 /** How long "Remove and block" keeps a device and an address from sending tags. */
 export const BLOCK_DAYS = 30;
 /** Tags one address may send in a day: a family or an office on one Wi-Fi still fits, a robot doesn't. */
@@ -138,6 +143,10 @@ export type Deps = {
     insert(
       tag: NewTag & { device: string; ip_hash: string },
     ): Promise<string | "one-tag" | "spot-taken">;
+    /** Deletes waiting tags older than WAITING_DAYS and send rows older than a day. Run on each send and each admin list load. */
+    sweep(): Promise<void>;
+    /** A visitor takes their own tag down: deleted only when the id and the device both match (never a "tom:" device). True when one went. */
+    takeDown(id: string, device: string): Promise<boolean>;
     /** Takes back the address's latest send: the tag never reached Tom (the mail failed), so it must not use up the day's quota. */
     refund(ipHash: string): Promise<void>;
     drop(id: string): Promise<void>;
@@ -174,6 +183,19 @@ export type Deps = {
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const sha = (s: string) => createHash("sha256").update(s).digest("base64url");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The link that takes one tag down (shown once to its visitor). Its own purpose prefix: a review signature can't open it, nor the other way. */
+export function signDown(secret: string, id: string): string {
+  return createHmac("sha256", secret)
+    .update("takedown:" + id)
+    .digest("base64url");
+}
+function signedDown(secret: string, id: string, sig: string | null): boolean {
+  if (!sig || !UUID.test(id)) return false;
+  const a = Buffer.from(signDown(secret, id)),
+    b = Buffer.from(sig);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 export function sign(secret: string, id: string): string {
   return createHmac("sha256", secret)
@@ -329,8 +351,11 @@ export function handlers(deps: () => Deps | null) {
     const url = new URL(request.url);
     const review = url.searchParams.get("review");
     if (review !== null) return reviewPage(d, review, url.searchParams.get("sig"));
+    const down = url.searchParams.get("takedown");
+    if (down !== null) return downPage(d, down, url.searchParams.get("sig"));
     // Tom's cookie: every tag with its status. Anyone else gets the public answer below, as if the question was never asked.
     if (url.searchParams.has("admin") && isAdmin(request, d.adminKey)) {
+      await d.db.sweep();
       const all = (await d.db.everything(LIST_MOST)).map(
         ({ id, created_at, name, strokes, status, wall, device, ...spot }) => ({
           id,
@@ -410,6 +435,8 @@ export function handlers(deps: () => Deps | null) {
     if (!d) return json({ error: "not-set-up" }, 503);
     const url = new URL(request.url);
     if (url.searchParams.has("admin")) return adminDo(d, request);
+    const down = url.searchParams.get("takedown");
+    if (down !== null) return downDo(d, down, url.searchParams.get("sig"));
     const review = url.searchParams.get("review");
     if (review !== null)
       return reviewDo(d, review, url.searchParams.get("sig"), url.searchParams.get("do"));
@@ -422,8 +449,17 @@ export function handlers(deps: () => Deps | null) {
     if (!body || typeof body !== "object") return json({ error: "bad-request" }, 400);
     const device = typeof body.device === "string" ? body.device : "";
     if (!/^[\w-]{16,64}$/.test(device)) return json({ error: "device" }, 400);
+    if (body.do === "takedown") {
+      // the visitor's own tag, by the device id the page keeps; the same answer for a tag that isn't there and one that isn't theirs
+      const id = typeof body.id === "string" ? body.id : "";
+      if (!UUID.test(id) || !(await d.db.takeDown(id, device)))
+        return json({ error: "not-found" }, 404);
+      console.log("tags: taken down by its visitor", id);
+      return json({ ok: true });
+    }
     const tag = readTag(body);
     if ("error" in tag) return json(tag, 400);
+    await d.db.sweep();
     const ipHash = sha(d.secret + address(request));
     if (await d.db.blocked(device, ipHash)) return json({ error: "blocked" }, 429);
     if (d.human && !(await d.human())) return json({ error: "robot" }, 403);
@@ -445,7 +481,8 @@ export function handlers(deps: () => Deps | null) {
       await d.db.refund(ipHash);
       return json({ error: "mail-service" }, 502);
     }
-    return json({ id });
+    // the link that takes this tag down later: shown once, in the page's "sent" state
+    return json({ id, takedown: `/api/tags?takedown=${id}&sig=${signDown(d.secret, id)}` });
   }
 
   return { GET, POST };
@@ -615,6 +652,25 @@ async function reviewPage(d: Deps, id: string, sig: string | null): Promise<Resp
   );
 }
 
+async function downPage(d: Deps, id: string, sig: string | null): Promise<Response> {
+  if (!signedDown(d.secret, id, sig)) return badLink();
+  const tag = await d.db.get(id);
+  if (!tag) return gone();
+  return page(
+    "Take your tag down",
+    `<h1>Take your tag down</h1><p class="quiet">${esc(tag.name || "Your tag")} comes off the wall. You can tag again after.</p>` +
+      `<form method="post" action="/api/tags?takedown=${id}&amp;sig=${esc(sig!)}"><button>Take it down</button></form>`,
+  );
+}
+
+async function downDo(d: Deps, id: string, sig: string | null): Promise<Response> {
+  if (!signedDown(d.secret, id, sig)) return badLink();
+  const tag = await d.db.full(id);
+  if (!tag || tag.device.startsWith("tom:")) return gone();
+  await d.db.drop(id);
+  return page("Tag taken down", "<p>Your tag is down. You can tag again.</p>");
+}
+
 async function reviewDo(
   d: Deps,
   id: string,
@@ -696,6 +752,15 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
       }
       return r && r[0] ? (r[0].id as string) : "spot-taken";
     },
+    async sweep() {
+      await sql`delete from tags where status = 'waiting' and created_at < now() - ${WAITING_DAYS} * interval '1 day'`;
+      await sql`delete from sends where at < now() - interval '1 day'`;
+    },
+    async takeDown(id, device) {
+      const r =
+        await sql`delete from tags where id = ${id} and device = ${device} and device not like 'tom:%' returning id`;
+      return r.length > 0;
+    },
     async refund(ipHash) {
       await sql`delete from sends where ctid = (select ctid from sends where ip_hash = ${ipHash} order by at desc limit 1)`;
     },
@@ -757,7 +822,7 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
 }
 
 function liveDeps(): Deps | null {
-  const url = process.env.DATABASE_URL,
+  const url = dbUrl(),
     secret = process.env.TAG_SECRET;
   const key = process.env.RESEND_API_KEY,
     to = process.env.CONTACT_TO;
