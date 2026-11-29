@@ -243,7 +243,7 @@
     E.skip = () => { if (started && !E.streamOn && !skipping && et > .3) { skipping = true; rate = 5; vid.playbackRate = 5; } };
     addEventListener("pointerdown", E.skip); addEventListener("keydown", E.skip);
     // the load counter: 0 at the first frame, 60 % at the end of the glide and still creeping while the bead waits, the rest as the bucket fills; the slow line holds it back (its own clock)
-    let cNow = 0, barN = -2; const barEl = document.getElementById("eBar");
+    let cNow = 0, cShow = 0, barN = -2; const barEl = document.getElementById("eBar");
     const counter = () => { const fa = J0 + Tj + 1.1, jp = glide ? camAt(et - J0) / glide.cam1 : 0, ideal = et < fa ? COUNT_JOURNEY * jp + .03 * clamp((et - J0 - Tj) / 1.1) + .02 * clamp(et) : COUNT_JOURNEY + .03 + (1 - COUNT_JOURNEY - .03) * (1 - (1 - clamp((et - fa) / FILL_FAST)) ** 2);
       const slow = SLOW ? .6 * ease(clamp(lt / 11)) + .06 * clamp((lt - 11) / 4) + .34 * ease(clamp((lt - 15) / 7)) : 1; return Math.min(ideal, slow); };
     E.target = () => E.streamOn ? clamp((cNow - COUNT_JOURNEY) / (1 - COUNT_JOURNEY)) : 0;
@@ -254,7 +254,8 @@
         for (let j = 0; j <= TS; j++) { const a = j / TS * 6.2832, k = i * (TS + 1) + j; thPos.setXYZ(k, px + wob + Math.sin(a) * rad, cy, z + Math.cos(a) * rad * .8); } }
       thPos.needsUpdate = true; thGeo.computeVertexNormals(); thread.visible = true;
       beads.forEach((b, i) => { const ph = (t * 1.15 + i / 3) % 1, on = fp >= 1 && ph > .05; b.visible = on; if (on) { const k = ph ** 1.7; const by = yTop + (top.y - yTop) * k; b.position.set(plumb(by) + .008 * (i - 1), by, z); b.scale.set(.016, .026 * (1 + k), .016); } }); };
-    E.tick = (now, dt) => { if (!E.on) return;
+    let tPrev = 0; // the intro keeps real time: the page's frame step stops at 50 ms, so on a weak phone (5 frames a second) the film's journey ran at a quarter speed; its own step stops at a quarter second (a tab put away and back)
+    E.tick = (now, dt) => { if (!E.on) return; const rdt = tPrev ? Math.min(.25, Math.max(dt, (now - tPrev) / 1000)) : dt; tPrev = now;
       if (!glide && !(stBox[1] > 0)) return; // the start is placed from the camera of the first frame: the outlet is laid out from it, so wait for it
       if (!started) { if (!tick0) tick0 = now; calm = dt < FW.calmDt ? calm + 1 : 0;
         // every material's shader is built while the poster stands still, once the sky's light is in (it is part of each shader): one draw per object into the warm-up's tiny image, FW.warmMs of them per frame.
@@ -262,7 +263,7 @@
         if (scene.environment && !warmGo) { warmGo = true; warmUp(); } if (warmGo) { const t1 = performance.now(); while (warmQ.length && performance.now() - t1 < FW.warmMs) warmStep(); }
         const warmed = warmGo && !warmQ.length || now - tick0 > FW.warmMax;
         if (warmed && (calm >= FW.calmN || now - tick0 > FW.calmMax) && (vid.readyState >= 3 || now - boot > 1800)) { started = true; vid.play().catch(() => {}); } } // the poster stands until the start-up's long frames are over: the film's first second is not played through them
-      if (started) { et += dt * rate; lt += dt; }
+      if (started) { et += rdt * rate; lt += rdt; }
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
         const yRest = Math.min(proj0(O.x, yEdge3, -.52)[1], -.08 * H); cam1 = Ew - EDGE_UP - yRest / s; glide = buildGlide(cam1, s, (Ew - gapOld / s) * s / SPEED + TR - (J0 - J0_OLD)); Tj = glide.T; win.style.height = (FRONT_LEAD * 100) + "%"; win.style.setProperty("--e", (320 * s).toFixed(1) + "px"); } // the window's lower edge is the soak's front (FRONT_LEAD of the screen), soft over 320 film px
@@ -294,8 +295,8 @@
       if (E.streamOn && !readyAt && et - lastRip > .42) { lastRip = et; const A = proj(V(O.x, bucket.localToWorld(V(.1, Math.max(.02, level * FULL), .06)).y, O.z)); ripple(A[0], A[1], 1); }
       // the name is painted in as the wall arrives, the O last, before the blue runs
       startEl.style.setProperty("--kin", 1); paintName(fa, !!(readyAt || goAt));
-      // the quiet line: the load from the first frame; "Tap to skip" after a second until the thread starts (not on the slow line, where a tap cannot skip the load); the plate steps aside while a phone's name comes up
-      const ready2 = readyAt && (now - readyAt) > 300; if (ready2 && !prBack) { prBack = true; if (renderer.getPixelRatio() === PR_INTRO) setPR(PR_WALK); } const txt = ready2 ? "Tip the bucket to enter" : `Loading the wall · ${Math.min(readyAt ? 100 : 99, Math.round(cNow * 100))} %`; if (txt !== loadT.textContent) { loadT.textContent = txt; loadEl.classList.toggle("go", !!ready2); } { const n = ready2 ? -1 : Math.round(cNow * 16); if (n !== barN) { barN = n; barEl.textContent = n < 0 ? "" : "[" + "#".repeat(n).padEnd(16, ".") + "]"; } }
+      // the quiet line: the load from the first frame, its number and bar only ever count up (the glide's end and the fill's start do not meet exactly, and a new screen shape rebuilds the glide); "Tap to skip" after a second until the thread starts (not on the slow line, where a tap cannot skip the load); the plate steps aside while a phone's name comes up
+      const ready2 = readyAt && (now - readyAt) > 300; if (ready2 && !prBack) { prBack = true; if (renderer.getPixelRatio() === PR_INTRO) setPR(PR_WALK); } cShow = Math.max(cShow, cNow); const txt = ready2 ? "Tip the bucket to enter" : `Loading the wall · ${Math.min(readyAt ? 100 : 99, Math.round(cShow * 100))} %`; if (txt !== loadT.textContent) { loadT.textContent = txt; loadEl.classList.toggle("go", !!ready2); } { const n = ready2 ? -1 : Math.round(cShow * 16); if (n !== barN) { barN = n; barEl.textContent = n < 0 ? "" : "[" + "#".repeat(n).padEnd(16, ".") + "]"; } }
       loadEl.style.opacity = goAt ? 0 : 1; skipEl.style.opacity = !SLOW && lt > 1 && !E.streamOn && !skipping ? .8 : 0;
       if (goAt) { if (!E.gone) E.gone = performance.now(); else if (performance.now() - E.gone > 1500) { box.remove(); loadEl.remove(); thread.visible = false; beads.forEach(b => b.visible = false); dropM.visible = false; startEl.style.clipPath = ""; startEl.style.transform = ""; E.on = false; E.dy = 0; E.rest = 0; E.rx = 0; E.rz = 0; document.documentElement.classList.remove("earth-on"); } }
     };

@@ -7,7 +7,7 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
   await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 400000, uploadThroughput: 100000 });
   page.goto('__URL__').catch(() => {});
   let last = -1, unplaced = 0, wrong = 0, down = [], seen = 0;
-  for (let i = 0; i < 120; i++) { await page.waitForTimeout(100);
+  for (let i = 0; i < (res.earth ? 220 : 120); i++) { await page.waitForTimeout(100); // the intro's film and fill are about 11 s of their own after its start-up, so it gets 22 s on the slow line (the old start 12 s)
     const s = await page.evaluate(() => { const st = document.querySelector('.start'); if (!st) return null; const ld = document.getElementById('eLoadT');
       if (document.documentElement.classList.contains('earth-on') && ld) { const m = ld.textContent.match(/(\d+)\s*%/); return { earth: true, vis: true, placed: true, side: true, wide: true, num: m ? +m[1] : -1, txt: ld.textContent, ready: !!document.documentElement.dataset.readyAt }; } const im = st.querySelector('img'), n = st.querySelector('.num');
       return { vis: getComputedStyle(st).visibility === 'visible' && getComputedStyle(st).display !== 'none', placed: !!im.style.height, side: st.querySelector('h2').style.textAlign === 'right', wide: innerWidth / innerHeight > 1, num: +n.textContent, ready: !!document.documentElement.dataset.readyAt }; }).catch(() => null);
