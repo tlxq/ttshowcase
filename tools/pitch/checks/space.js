@@ -1,5 +1,5 @@
 // Room to tag (Tom 11-23): every spot the tag tool offers keeps clear of the wall's own parts (the piece, the wall its plate stands on, the tlxq signature, the flyer,
-// the visitors' words and their can) in BOTH layouts and at BOTH times of day. A tag is saved in metres and shown to
+// the sticker pole) in BOTH layouts and at BOTH times of day. A tag is saved in metres and shown to
 // everyone, so a spot that is free on a phone but under the laptop's wider mural, or free at night but where the
 // end's parts stand, is a broken spot. Also: room for at least 20 tags side by side, counted over the wall as far as the tag area can grow (it grows when it is full, Tom 11-27; the grow check proves that),
 // AND at least MIN_TODAY in today's area before it grows (roomToday). The old gate was 20 on today's area alone (master had 21): the painted piece, the wall under its plate, the signature and the bucket's landing
@@ -10,7 +10,7 @@
 // Exact maths on the page's own numbers (pickTest.space, pickTest.onScreen), the same each run; draws a wall map: pitch-space.png.
 async page => { const errs = [], res = { errs };
   page.on('pageerror', e => errs.push(String(e)));
-  const MIN_FREE = 20, MIN_TODAY = 16, STEP = .25, CALM = { flyer: .6, mural: .3, plate: .3, tlxq: .3, words: .3, can: .3 }, reads = [], views = {};
+  const MIN_FREE = 20, MIN_TODAY = 16, STEP = .25, CALM = { flyer: .6, mural: .3, plate: .3, tlxq: .3 }, reads = [], views = {};
   let G = null; // the grid of frame centres, made from the first read
   const look = async (name, wide) => { await page.waitForTimeout(1500); views[name] = await page.evaluate(([g, w]) => window.pickTest.onScreen(g, w), [G, !!wide]); };
   for (const [w, h, layout] of [[1440, 900, 'laptop'], [412, 915, 'phone']]) {

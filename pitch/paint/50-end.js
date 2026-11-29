@@ -12,7 +12,7 @@
     <label class="f-msg"><textarea name="message" rows="2" required maxlength="4000" placeholder=" "></textarea><span>Message</span></label>
     <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
     <p class="err" role="alert" hidden></p><a class="pv" href="/privacy" target="_blank" rel="noopener">privacy</a><button>Send</button></div></form>
-    <button type="button" class="hot" id="leave" aria-label="Leave your tag" tabindex="-1" style="display: none"></button>
+    <button type="button" class="hot" id="leave" aria-label="Leave your tag" tabindex="-1" style="display: none"></button><!-- never shown: holds hidden (this browser has its own tag) and opens the tool; the tap area is #tagHot -->
 `);
   const mail = document.getElementById("mail"), mailErr = mail.querySelector(".err"), mailBtn = mail.querySelector("button");
   const sendContact = __MAIL_SEND__; // the send and its error words: src/content/sendContact.ts, one source for the site and both pitch pages (tools/pitch/build.mjs fills it in)
@@ -21,7 +21,7 @@
     if (r.ok) { sheetSent = true; const sent = document.createElement("p"); sent.setAttribute("role", "status"); sent.textContent = `Sent. I'll write back to ${f.email}.`; mail.querySelector(".fields").replaceChildren(sent); return; } // the links stay: a next step (signum L1)
     mailErr.textContent = r.text; mailErr.hidden = false; mailBtn.disabled = false; mailBtn.textContent = "Try again"; });
   // the end wall (Tom 11-19, try 67): one painting on the graphics card (CREDITS.txt), the bare concrete keyed out so the wall
-  // shows through; the can is the Leave your tag button, the form sits in the painted frame, the two sprayed stencils (GitHub's and LinkedIn's own marks, drawn from their vector shapes) are the links to GitHub and
+  // shows through; the form sits in the painted frame, the two sprayed stencils (GitHub's and LinkedIn's own marks, drawn from their vector shapes) are the links to GitHub and
   // LinkedIn. Picture pixels: 1536 x 960; foot: the row
   // where the wall meets the ground (what is below it lies flat on the street); form: the dark panel's inside.
   const FORM_W = 500, FORM_H = 276, FLYER_TILT = -.012; // the form laid out once at this size, then scaled to the flyer; the flyer's tilt
@@ -72,10 +72,10 @@
       <a class="tab" href="mailto:hello@ttdevs.com" aria-label="Email"></a><a class="tab" href="${GHUB.slice(0, -1)}" target="_blank" rel="noopener" aria-label="GitHub"></a><a class="tab" href="https://linkedin.com/in/tlxq" target="_blank" rel="noopener" aria-label="LinkedIn"></a>
       <button type="button" class="x" aria-label="Close">&times;</button></div></div>
     <button type="button" class="stk" id="bombHot" aria-label="Write to me"><span class="tick" aria-hidden="true">&check;</span></button>
-    <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/writetome.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>${STKOPT ? `
-    <button type="button" class="stk" id="tagHot" aria-label="Leave your tag"></button>` : ""}`);
+    <button type="button" class="stk" id="corner" aria-label="Write to me"><img src="assets/stickers/writetome.webp" alt=""><span class="tick" aria-hidden="true">&check;</span></button>
+    <button type="button" class="stk" id="tagHot" aria-label="Leave your tag"></button>`);
   const sheet = document.getElementById("sheet"), fly = sheet.querySelector(".fly"), flyBot = sheet.querySelector(".bot"), flyX = sheet.querySelector(".x"), sTabs = [...sheet.querySelectorAll(".tab")];
-  const tagHot = document.getElementById("tagHot"); if (tagHot) tagHot.addEventListener("click", () => document.getElementById("leaveUp").click()); // the tag sticker on the pole walks to the visitors' wall and opens the tag tool, as the can did
+  const tagHot = document.getElementById("tagHot"); tagHot.addEventListener("click", e => { e.preventDefault(); pickNear = [-12, 3.6]; document.getElementById("leave").click(); }); // the tag sticker on the pole walks to the visitors' wall and opens the tag tool
   const dim = document.getElementById("dim"), bombHot = document.getElementById("bombHot"), corner = document.getElementById("corner"), mailHome = mail.parentNode;
   const FL = E.flyer, FLW = FL[2] - FL[0], FLH = FL[3] - FL[1], msOf = n => REDUCED ? 0 : parseFloat(tok(n)) || 0, EASE = "cubic-bezier(.2, 0, 0, 1)"; // --ease
   const TOUCH = matchMedia("(pointer: coarse)").matches; fly.tabIndex = -1; fly.style.outline = "none";
@@ -139,13 +139,13 @@
     if (!sheetOpen && BOMB_WTM) { const want = bombHot.dataset.hover || bombHot.matches(":focus-visible") ? .035 : BOMB_WTM.userData.curl; if (wtmCurl == null) wtmCurl = BOMB_WTM.userData.curl;
       if (Math.abs(want - wtmCurl) > .0005) { wtmCurl += (want - wtmCurl) * (REDUCED ? 1 : .25); wtmCurlT = .5 + (wtmCurl - BOMB_WTM.userData.curl) * 4; BOMB_WTM.userData.bend(wtmCurl, wtmCurlT); } }
     corner.classList.toggle("off", sheetOpen || pick.mode || !introOver); corner.inert = sheetOpen || pick.mode || !introOver;
-    if (tagHot) { const t = !sheetOpen && !pick.mode && !document.getElementById("leave").hidden ? meshRect(BOMB_TAG) : null; // the same for Leave your tag: a tap area over it, its corner lifts on hover
+    { const t = !sheetOpen && !pick.mode && !document.getElementById("leave").hidden ? meshRect(BOMB_TAG) : null; // the same for Leave your tag: a tap area over it, its corner lifts on hover
       if (t && t.w >= 16) { const w = Math.max(48, t.w), h = Math.max(48, t.h); Object.assign(tagHot.style, { display: "block", left: t.l + t.w / 2 - w / 2 + "px", top: t.t + t.h / 2 - h / 2 + "px", width: w + "px", height: h + "px" }); tagHot.tabIndex = 0; }
       else { tagHot.style.display = "none"; tagHot.tabIndex = -1; }
       const lift = tagHot.style.display === "block" && tagHot.matches(":hover, :focus-visible"); if (BOMB_TAG && lift !== !!BOMB_TAG.userData.lifted) { BOMB_TAG.userData.lifted = lift; BOMB_TAG.userData.bend(lift ? .035 : BOMB_TAG.userData.curl, lift ? .9 : .5); } } }
   const endS = { day: false, show: false }; let eOp = 0, eLast = 0, eFog = false;
   let endReady = false;
-  const DAY_CX = (POST.x - .8 + MURALS.wide.w / 2 + 1.2) / 2; // the morning's laptop view: from the sticker pole to the can past the mural's right end (no flyer, Tom 11-23)
+  const DAY_CX = (POST.x - .8 + MURALS.wide.w / 2 + 1.2) / 2; // the morning's laptop view: from the sticker pole to the mural's right end (no flyer, Tom 11-23)
   const endWide = () => [V(DAY_CX + .15, 2, 21.8), V(DAY_CX + .15, 1.9, 20.5), V(DAY_CX + .15, 1.3, 0)]; // the landing, a third wider (Tom 11-23): the tags round the mural and the flyer are in view
   function endWallState(now, show) { const dt = Math.min(.1, (now - eLast) / 1000); eLast = now;
     eOp = show ? 1 : Math.max(0, eOp - dt / .7 * (REDUCED ? 99 : 1)); for (const m of [eWall, eFloor]) m.visible = false; // the flyer is not on the wall any more (Tom 11-23): the sticker on the pole holds it
