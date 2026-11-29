@@ -11,8 +11,10 @@
     im.alt = ""; im.decoding = "async"; im.onload = () => { stripeLast = ""; }; /* its width places it: place again once it is in */ im.dataset.src = "assets/stripe/" + STRIPE_PIC[n][0] + ".webp"; im.width = STRIPE_PIC[n][1]; im.height = 96; s.append(im); stripeNav.append(s); return s; });
   let stripePics = false, stripeSeed = 7, stripeEdge = [], stripeDots = [], stripeRuns = [], stripeLast = "";
   const stripeTok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const stripeWhere = () => { const max = document.documentElement.scrollHeight - innerHeight, park = upPx(); if (max <= park) return { f: 0, area: 0, at: STRIPE_AREAS.map(() => 0) };
-    const fOf = sv => (svY(sv) - park) / (max - park), f = scrollY < park ? 0 : cl((scrollY - park) / (max - park), 0, 1), at = STRIPE_AREAS.map(a => fOf(a[1]));
+  // The fill counts the whole page (Tom 11-29): the stretch above the start (the stencil head, the lamp pole, the visitors' wall) is the walk's first part,
+  // so the bar is never empty while you walk; before, it counted from the start wall and stood at 0 over that whole stretch.
+  const stripeWhere = () => { const max = document.documentElement.scrollHeight - innerHeight; if (max <= 0) return { f: 0, area: 0, at: STRIPE_AREAS.map(() => 0) };
+    const fOf = sv => svY(sv) / max, f = cl(scrollY / max, 0, 1), at = STRIPE_AREAS.map(a => fOf(a[1]));
     let area = 0; at.forEach((s, i) => { if (f >= s - .002) area = i; }); return { f, area, at }; };
   // The line's edges, its overspray dots and its runs are laid out once per screen width along the whole screen, and each frame draws the ones the walk
   // has reached: so they stay where they are while the line grows.
@@ -25,15 +27,16 @@
     const key = [f.toFixed(4), W, H, area].join(); if (key === stripeLast) return; stripeLast = key;
     const g = c.getContext("2d"), x = f * W, t = parseFloat(stripeTok("--look-stripe-line")) || 12, cy = t / 2 + 6, wob = (i, a) => (stripeEdge[i] - .5) * a;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const soft = "filter" in g;
-    g.fillStyle = stripeTok("--look-stripe-band"); g.filter = "blur(4px)"; if (soft) g.fillRect(0, cy - t / 2 - 2, W, t + 4); else g.fillRect(0, cy - t / 2, W, t); // the way still to go: a faint dark mist the whole width
-    if (x >= 1) { const paint = g.createLinearGradient(0, 0, W, 0); // the colour says how far you are: blue at the start, the piece's purple, its pink at the end
-      paint.addColorStop(0, stripeTok("--look-stripe-edge")); paint.addColorStop(.55, stripeTok("--look-stripe-mid")); paint.addColorStop(1, stripeTok("--look-stripe-end"));
+    g.fillStyle = stripeTok("--look-stripe-band"); g.filter = "blur(4px)"; if (soft) g.fillRect(0, cy - t / 2 - 2, W, t + 4); else g.fillRect(0, cy - t / 2, W, t);
+    const paint = g.createLinearGradient(0, 0, W, 0); paint.addColorStop(0, stripeTok("--look-stripe-edge")); paint.addColorStop(.55, stripeTok("--look-stripe-mid")); paint.addColorStop(1, stripeTok("--look-stripe-end"));
+    g.filter = "none"; g.fillStyle = paint; g.globalAlpha = parseFloat(stripeTok("--look-stripe-ghost")) || .3; g.fillRect(0, cy - 1.5, W, 3); g.globalAlpha = 1; // and a thin faint line in the same colours, so the bar shows on a dark wall too (Tom 11-29: it looked gone) // the way still to go: a faint dark mist the whole width
+    if (x >= 1) { // the colour says how far you are: blue at the start, the piece's purple, its pink at the end
       g.fillStyle = paint; if (soft) { g.globalAlpha = .45; g.filter = "blur(5px)"; g.fillRect(0, cy - t / 2 - 3, x, t + 6); g.globalAlpha = 1; g.filter = "blur(1px)"; } // no canvas blur (Safari): no halo, a crisp core // the soft halo, then the core with a hand's wobble on both edges and a round end
       g.beginPath(); g.moveTo(0, cy - t / 2); for (let i = 0; i * 6 <= x; i++) g.lineTo(i * 6, cy - t / 2 + wob(i, 3)); g.lineTo(x, cy - t / 2 + 2);
       g.quadraticCurveTo(x + t * .4, cy, x, cy + t / 2 - 2); for (let i = Math.floor(x / 6); i >= 0; i--) g.lineTo(i * 6, cy + t / 2 + wob(i + 7, 3)); g.closePath(); g.fill(); g.filter = "none";
       for (const [px, dy, a] of stripeDots) { if (px > x) break; g.globalAlpha = a; g.beginPath(); g.arc(px, cy + dy * (t + 18), .8, 0, 7); g.fill(); } // round: square dots showed as pixels on a phone g.globalAlpha = 1;
       for (const [dx, L, w] of stripeRuns) { if (dx >= x - 8) break; const y = cy + t / 2 - 1; g.fillRect(dx - w / 2, y, w, L); g.beginPath(); g.arc(dx, y + L, w * .8, 0, 7); g.fill(); } }
     g.filter = "none"; const gap = parseFloat(stripeTok("--look-stripe-gap")) || 14;
-    if (f > 0 && !stripePics) { stripePics = true; stripeNames.forEach(n => { if (n) n.firstChild.src = n.firstChild.dataset.src; }); } // the name pictures load once the walk starts, not inside the intro's first look
+    if (!stripePics && Math.abs(scrollY - upPx()) > 2) { stripePics = true; stripeNames.forEach(n => { if (n) n.firstChild.src = n.firstChild.dataset.src; }); } // the name pictures load once you move off the start (the intro parks there), not inside the intro's first look
     stripeNames.forEach((n, i) => { if (!n) return; n.style.left = Math.min(W - n.offsetWidth - gap, Math.max(gap, at[i] * W + 8)) + "px"; n.classList.toggle("on", i === area); });
     stripeNav.setAttribute("aria-valuenow", String(Math.round(f * 100))); const said = STRIPE_AREAS[area][3] || STRIPE_AREAS[area][0]; stripeNav.setAttribute("aria-valuetext", said); window.stripeTest = () => ({ f, area, name: STRIPE_AREAS[area][0], said }); }
