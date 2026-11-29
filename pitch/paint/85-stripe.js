@@ -27,7 +27,7 @@
     const key = [f.toFixed(4), W, H, area].join(); if (key === stripeLast) return; stripeLast = key;
     const g = c.getContext("2d"), x = f * W, t = parseFloat(stripeTok("--look-stripe-line")) || 12, cy = t / 2 + 6, wob = (i, a) => (stripeEdge[i] - .5) * a;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); const soft = "filter" in g;
-    g.fillStyle = stripeTok("--look-stripe-band"); g.filter = "blur(4px)"; if (soft) g.fillRect(0, cy - t / 2 - 2, W, t + 4); else g.fillRect(0, cy - t / 2, W, t); // the way still to go: a dark mist the whole width,
+    g.fillStyle = stripeTok("--look-stripe-band"); g.filter = "blur(4px)"; if (soft) g.fillRect(0, cy - t / 2 - 2, W, t + 4); else g.fillRect(0, cy - t / 2, W, t);
     const paint = g.createLinearGradient(0, 0, W, 0); paint.addColorStop(0, stripeTok("--look-stripe-edge")); paint.addColorStop(.55, stripeTok("--look-stripe-mid")); paint.addColorStop(1, stripeTok("--look-stripe-end"));
     g.filter = "none"; g.fillStyle = paint; g.globalAlpha = parseFloat(stripeTok("--look-stripe-ghost")) || .3; g.fillRect(0, cy - 1.5, W, 3); g.globalAlpha = 1; // and a thin faint line in the same colours, so the bar shows on a dark wall too (Tom 11-29: it looked gone) // the way still to go: a faint dark mist the whole width
     if (x >= 1) { // the colour says how far you are: blue at the start, the piece's purple, its pink at the end
@@ -37,6 +37,6 @@
       for (const [px, dy, a] of stripeDots) { if (px > x) break; g.globalAlpha = a; g.beginPath(); g.arc(px, cy + dy * (t + 18), .8, 0, 7); g.fill(); } // round: square dots showed as pixels on a phone g.globalAlpha = 1;
       for (const [dx, L, w] of stripeRuns) { if (dx >= x - 8) break; const y = cy + t / 2 - 1; g.fillRect(dx - w / 2, y, w, L); g.beginPath(); g.arc(dx, y + L, w * .8, 0, 7); g.fill(); } }
     g.filter = "none"; const gap = parseFloat(stripeTok("--look-stripe-gap")) || 14;
-    if (f > 0 && !stripePics) { stripePics = true; stripeNames.forEach(n => { if (n) n.firstChild.src = n.firstChild.dataset.src; }); } // the name pictures load once the walk starts, not inside the intro's first look
+    if (!stripePics && Math.abs(scrollY - upPx()) > 2) { stripePics = true; stripeNames.forEach(n => { if (n) n.firstChild.src = n.firstChild.dataset.src; }); } // the name pictures load once you move off the start (the intro parks there), not inside the intro's first look
     stripeNames.forEach((n, i) => { if (!n) return; n.style.left = Math.min(W - n.offsetWidth - gap, Math.max(gap, at[i] * W + 8)) + "px"; n.classList.toggle("on", i === area); });
     stripeNav.setAttribute("aria-valuenow", String(Math.round(f * 100))); const said = STRIPE_AREAS[area][3] || STRIPE_AREAS[area][0]; stripeNav.setAttribute("aria-valuetext", said); window.stripeTest = () => ({ f, area, name: STRIPE_AREAS[area][0], said }); }
