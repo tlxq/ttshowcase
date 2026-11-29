@@ -1,7 +1,7 @@
 // Each wall paints once per visit: going back and forth shows the finished wall and its links at once.
 async page => { const errs = [], res = { errs, walls: ["epaRadar", "raddavarfruberga"] };
   page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('__URL__'); await page.waitForTimeout(3500); await page.keyboard.press('Enter'); await page.waitForTimeout(8000);
+  await page.goto('__URL__'); await page.waitForTimeout(3500); await bucketFull(page); await page.keyboard.press('Enter') /* Enter tips the bucket once it is full (wrap.mjs) */; await page.waitForTimeout(8000);
   const H2 = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), END = await page.evaluate(() => +document.documentElement.dataset.svEnd), epa = await page.evaluate(sv => Math.round(svY(sv)), 128), rvf = await page.evaluate(sv => Math.round(svY(sv)), 540);
   const shown = ids => page.evaluate(ids => ids.every(i => document.getElementById('hot' + i).style.display === 'block'), ids);
   await page.evaluate(y => scrollTo(0, y), epa); await page.waitForTimeout(13500);

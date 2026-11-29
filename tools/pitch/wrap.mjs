@@ -3,6 +3,9 @@
 //  - the page's pinned three.js files (pitch/paint.src.html) are answered from tools/pitch/vendor/three-0.147.0/, byte for byte what jsDelivr serves;
 //  - any other request that leaves this PC is stopped and fails the run: "a check made an outside request: <urls>".
 // The live site and the page itself are unchanged: the page still asks jsDelivr; only the checks' browser answers for it.
+// It also gives every check the one start step, tipBucket(page): wait until the bucket is full (dataset.readyAt: the intro fills
+// it at the end of its film; before that a click only skips the film), then click the bucket, not the middle: only it tips (11-25).
+// Reduced motion: no start screen, nothing to tip.
 // Usage: node tools/pitch/wrap.mjs <script.js> > wrapped.js   (the script is an `async page => {...}` function that returns a JSON string)
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,6 +23,8 @@ export function wrap(script, vendor = VENDOR) {
     if (url.startsWith(CDN) && FILES.includes(name)) return route.fulfill({ path: VENDOR + '/' + name, contentType: 'text/javascript' }); // a pinned file with no copy here is an outside request like any other
     outside.push(url); return route.abort('blockedbyclient');
   });
+  const bucketFull = p => p.waitForFunction(() => { const b = window.bucketAt && window.bucketAt(); return b && (b.x > 0 ? document.documentElement.dataset.readyAt && b : matchMedia("(prefers-reduced-motion: reduce)").matches && getComputedStyle(document.querySelector(".start")).display === "none" && b); }, null, { timeout: 40000 }).then(h => h.jsonValue());
+  const tipBucket = p => bucketFull(p).then(b => p.mouse.click(b.x, b.y));
   let out, thrown;
   try { out = await (
 ${script}

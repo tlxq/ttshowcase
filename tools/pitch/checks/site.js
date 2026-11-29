@@ -6,7 +6,7 @@
 async page => { const W = page.viewportSize().width, phone = W < 600, errs = [], res = { errs };
   const DOOR_FLOOR = 100, DOOR_PIECE = 85;
   page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  const open = async url => { await page.goto(url); await page.waitForTimeout(3500); await page.waitForFunction(() => { const b = window.bucketAt && window.bucketAt(); return b && (b.x > 0 ? b : matchMedia("(prefers-reduced-motion: reduce)").matches && getComputedStyle(document.querySelector(".start")).display === "none" && b); /* reduced motion: no start screen, nothing to tip */ }, null, { timeout: 20000 }).then(h => h.jsonValue()).then(b => page.mouse.click(b.x, b.y)) /* the bucket, not the middle: only it tips (11-25) */;
+  const open = async url => { await page.goto(url); await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
     for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250); };
   const go = sv => page.evaluate(sv => scrollTo(0, svY(sv)), sv);
   const state = async till => { let s = null; for (let i = 0; i < 60; i++) { s = await page.evaluate(() => siteTest()); if (till(s)) return s; await page.waitForTimeout(250); } return s; };

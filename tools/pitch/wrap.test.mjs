@@ -132,3 +132,26 @@ test("the runners use the wrapper and the one set of stand-in numbers", () => {
   assert.deepEqual(Object.keys(nums.epa), ["commits", "merged", "tests", "migrations"]);
   assert.deepEqual(Object.keys(nums.rvf), ["commits", "merged"]);
 });
+
+test("tipBucket waits for the full bucket (readyAt), not just a bucket on screen, then clicks it", async () => {
+  let waited, clicked;
+  const page = {
+    context: () => ({ route: async () => {} }),
+    waitForFunction: async (fn, arg, o) => (
+      (waited = { src: String(fn), timeout: o.timeout }),
+      { jsonValue: async () => ({ x: 5, y: 7 }) }
+    ),
+    mouse: { click: async (x, y) => (clicked = [x, y]) },
+  };
+  const out = await eval(
+    wrap("async page => { await tipBucket(page); return JSON.stringify({ errs: [] }); }"),
+  )(page);
+  assert.deepEqual(JSON.parse(out).errs, []);
+  assert.match(
+    waited.src,
+    /dataset\.readyAt/,
+    "before readyAt a click only skips the intro's film",
+  );
+  assert.ok(waited.timeout >= 30000, "the intro's film runs about 11 s before the bucket is full");
+  assert.deepEqual(clicked, [5, 7]);
+});
