@@ -226,6 +226,14 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .stripe span.on { opacity: 1; color: var(--look-text); }
 @media (max-aspect-ratio: 4/5) { .stripe span { font-size: var(--look-stripe-name-phone); top: 26px; } }
 @media (prefers-reduced-motion: reduce) { .stripe span { transition: none; } }
+/* PITCH step 9: the names as marker-tag pictures, the tlxq throw at the tip, the name spraying on (raw sizes while pitching) */
+.stripe.tagged span.pic { top: 22px; height: 40px; text-shadow: none; } .stripe.tagged span.pic img { height: 100%; width: auto; display: block; }
+@media (max-aspect-ratio: 4/5) { .stripe.tagged span.pic { top: 22px; height: 28px; } }
+.stripe img.throw { position: absolute; top: 0; height: 24px; transition: opacity 300ms var(--ease); }
+@media (max-aspect-ratio: 4/5) { .stripe img.throw { height: 18px; } }
+.stripe span.spray { animation: stripe-spray 520ms var(--ease) both; }
+@keyframes stripe-spray { from { clip-path: inset(0 100% 0 0); filter: blur(3px); } 70% { filter: blur(.5px); } to { clip-path: inset(0 0 0 0); filter: none; } }
+@media (prefers-reduced-motion: reduce) { .stripe span.spray { animation: none; } }
 
 /* The intro: the film and the earth over the start; the world is in the film's own pixels (1080 wide) and scaled to the screen by the script */
 .earth { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
