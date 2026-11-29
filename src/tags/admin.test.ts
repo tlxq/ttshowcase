@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { readParts } from "../../tools/pitch/paint-parts.mjs";
-import { ADMIN_Y_MIN, handlers, VISITOR_Y_MIN, WALL_GROUND, WALL_PATH } from "../../api/tags.ts";
+import { handlers, VISITOR_Y_MIN, WALL_BOUNDS, WALL_GROUND, WALL_PATH } from "../../api/tags.ts";
 import { admin, adminHash } from "../../api/admin.ts";
 import {
   ADMIN_COOKIE,
@@ -386,7 +386,7 @@ test("a restore from anyone but Tom is refused", async () => {
 
 test("a visitor's tag may sit as low as the visitor area goes, Tom's as low as the wall", async () => {
   const { api } = world();
-  let across = -30;
+  let across = -22.3; // the first middle is the visitor area's left edge plus half a frame
   const low = (y: number) =>
     visitorSends(api, "device-" + String(Math.random()).slice(2, 18), (across += 3), y);
   // the lowest middle the pitch allows a visitor: its AREA floor (ground + 0.4 m) plus half a frame
@@ -397,8 +397,9 @@ test("a visitor's tag may sit as low as the visitor area goes, Tom's as low as t
   assert.equal((await low(0)).status, 200);
   const tag = (y: number) => api.POST(tom(newTag({ spot: spot({ y }) })));
   assert.equal((await tag(-4)).status, 200, "Tom goes lower");
-  assert.equal((await tag(ADMIN_Y_MIN)).status, 200);
-  assert.equal((await tag(ADMIN_Y_MIN - 0.01)).status, 400);
+  const floor = WALL_BOUNDS.street.y0 + 1.35 / 2; // the middle of a frame standing on the street wall's foot
+  assert.equal((await tag(floor)).status, 200);
+  assert.equal((await tag(floor - 0.05)).status, 400);
 });
 
 test("the visitor floor follows the pitch's own wall", () => {
@@ -413,7 +414,7 @@ test("Tom's tag is held to the same rules as a visitor's", async () => {
   const bad = async (extra: Record<string, unknown>) => (await api.POST(tom(newTag(extra)))).status;
   assert.equal(await bad({ strokes: [] }), 400);
   assert.equal(await bad({ name: "x".repeat(25) }), 400);
-  assert.equal(await bad({ spot: spot({ x: 99 }) }), 400);
+  assert.equal(await bad({ spot: spot({ x: 99999 }) }), 400);
   assert.equal(await bad({ spot: spot({ w: 2.4, h: 4 }) }), 400, "squashed");
   assert.equal(rows.length, 0);
 });
@@ -453,8 +454,8 @@ test("Tom moves, sizes and turns a tag: the spot is checked like a new tag's", a
   );
   const kept = { ...rows[0]! };
   for (const bad of [
-    spot({ x: 51 }),
-    spot({ y: -6 }),
+    spot({ x: 105 }),
+    spot({ y: -7 }),
     spot({ y: 21 }),
     spot({ w: 7, h: 3.9 }),
     spot({ w: 0.1, h: 0.05 }),

@@ -109,6 +109,7 @@ async function seed(n) {
       w,
       h,
       turn: 0,
+      wall: "street",
       device: "seed-" + i + "-" + randomBytes(8).toString("hex"),
       status: "up",
     });

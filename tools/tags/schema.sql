@@ -17,6 +17,9 @@ create table if not exists tags (
   turn        real not null,
   device      text not null
 );
+-- The wall the tag hangs on (Tom 11-29): the street wall, or the workshop's back wall. Visitors' tags are always the street's; only Tom's own may be on the
+-- workshop wall (api/tags.ts checks it). Rows from before this column are the street's. Safe to run again: with the column there, this does nothing.
+alter table tags add column if not exists wall text not null default 'street' check (wall in ('street', 'workshop'));
 -- One tag per device, enforced by the database too (two sends at the same moment can't both get in).
 create unique index if not exists tags_one_per_device on tags (device);
 create index if not exists tags_up on tags (created_at) where status = 'up';

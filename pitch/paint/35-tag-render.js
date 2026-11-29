@@ -77,28 +77,30 @@
       x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(L.sw, Math.ceil(x1)); y1 = Math.min(L.sh, Math.ceil(y1));
       if (!(x1 > x0 && y1 > y0)) { x0 = y0 = 0; x1 = y1 = 1; } yield emit(i, c, [x0, y0, x1 - x0, y1 - y0], boxes); } } // every stretch reports, even one whose paint fell off it
   // One layer is a set of tags painted into the wall's stretches. The hand words (and ?tags=full) are one layer; visitors' approved tags are another, made once the store has answered.
-  const WLS = [], wallLayer = (tags, z, order = -1) => { const px = NARROW ? 96 : 128, n = 12, sw = Math.round(WW / n * px); // 12 stretches of 7.5 m, the wall's full height
-    const L = { px, sw, sh: Math.round(WH * px), x0: WX - WW / 2, y1: WALL_TOP, st: [...Array(n)].map(() => ({ tags: [] })) };
+  // G: where the layer's wall is (Tom 11-29: his tags go on every wall). The street's first wall by default: 12 stretches of 7.5 m, its full height. x0, span, n: the stretches along the
+  // wall; top, high: how far up the wall they reach and how tall; flat: a wall with no bumps (the workshop's blocks); mark: the page's data- name for the time its last stretch is up.
+  const WLS = [], wallLayer = (tags, z, order = -1, G = {}) => { const px = NARROW ? 96 : 128, n = G.n || 12, sw = Math.round((G.span || WW) / n * px);
+    const L = { px, sw, sh: Math.round((G.high || WH) * px), x0: G.x0 ?? WX - WW / 2, y1: G.top ?? WALL_TOP, st: [...Array(n)].map(() => ({ tags: [] })) };
     tags.forEach((T, ti) => { const r = T.w / 2 + .8, a = Math.floor(((T.x - r) - L.x0) * px / sw), b = Math.floor(((T.x + r) - L.x0) * px / sw);
       for (let i = Math.max(0, a); i <= Math.min(n - 1, b); i++) { L.st[i].tags.push(ti); T.st.push(i); } });
     L.order = L.st.map((_, i) => i).sort((i, j) => Math.abs(L.x0 + (i + .5) * sw / px) - Math.abs(L.x0 + (j + .5) * sw / px)); // the first screen's first
     // a mesh per stretch that has tags, with an empty picture until its own arrives: the shader is the same before and after, so warmUp builds it
     const meshes = L.st.map((S, i) => { if (!S.tags.length) return null;
-      const mat = wallBump(new THREE.MeshPhysicalMaterial({ map: wallEmpty, transparent: true, depthWrite: false, alphaTest: .004, roughness: .25, clearcoat: .8, clearcoatRoughness: .15, // alphaTest: bare wall stops before the light is worked out
-        normalMap: tex("assets/wall4_nor_gl.jpg", false, 1, 1), normalScale: new THREE.Vector2(.6, .6), polygonOffset: true, polygonOffsetFactor: -3 }));
+      const mp = { map: wallEmpty, transparent: true, depthWrite: false, alphaTest: .004, roughness: .25, clearcoat: .8, clearcoatRoughness: .15, polygonOffset: true, polygonOffsetFactor: -3 }; // alphaTest: bare wall stops before the light is worked out
+      const mat = G.flat ? new THREE.MeshPhysicalMaterial(mp) : wallBump(new THREE.MeshPhysicalMaterial({ ...mp, normalMap: tex("assets/wall4_nor_gl.jpg", false, 1, 1), normalScale: new THREE.Vector2(.6, .6) }));
       const me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); me.position.set(L.x0 + (i + .5) * sw / px, (WALL_TOP + GROUND) / 2, z); me.scale.set(.01, .01, 1);
       me.renderOrder = order; scene.add(me); return me; }); // its own place in the drawing order, never the same as the pour's (sorted by distance they swapped places as the camera moved: flicker, Tom 11-17): Tom's own old tags under everything (-1), the visitors' tags over the bucket's leftover paint (Tom 11-27)
-    const W = { L, tags, meshes, up: [], done: 0, want: L.st.filter(S => S.tags.length).length }; WLS.push(W); return W; };
+    const W = { L, tags, meshes, up: [], done: 0, want: L.st.filter(S => S.tags.length).length, mark: G.mark || "storeAt" }; WLS.push(W); return W; };
   const wallEmpty = new THREE.DataTexture(new Uint8Array(4), 1, 1); wallEmpty.encoding = THREE.sRGBEncoding; wallEmpty.needsUpdate = true;
-  const WL = wallLayer(WALL_TAGS.tags.map(([word, x, y, w, turn, k, col]) => ({ word, x, y, w, turn, k, col, st: [] })), .002);
+  const WL = wallLayer(WALL_TAGS.tags.map(([word, x, y, w, turn, k, col]) => ({ word, x, y, w, turn, k, col, st: [] })), .002, -1, { mark: "wallAt" });
   function wallGot(W, i, bmp, [x, y, w, h]) { // a finished stretch: its painted part goes on its mesh, sized and placed to match
     const t = new THREE.Texture(bmp); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; t.generateMipmaps = true; t.needsUpdate = true;
     W.up.push({ i, t, x, y, w, h }); }
   function wallUpload() { const W = WLS.find(W => W.up.length); if (!W) return; const u = W.up.shift(), { L } = W, me = W.meshes[u.i], m = me.material, ww = u.w / L.px, hh = u.h / L.px;
     const x0 = L.x0 + (L.sw * u.i + u.x) / L.px, y1 = L.y1 - u.y / L.px; me.scale.set(ww, hh, 1); me.position.set(x0 + ww / 2, y1 - hh / 2, me.position.z);
-    m.normalMap.repeat.set(ww / TILE, hh / TILE); m.normalMap.offset.set((x0 - L.x0) / TILE, (y1 - hh - GROUND) / TILE); m.normalMap.updateMatrix();
+    if (m.normalMap) { m.normalMap.repeat.set(ww / TILE, hh / TILE); m.normalMap.offset.set((x0 - L.x0) / TILE, (y1 - hh - GROUND) / TILE); m.normalMap.updateMatrix(); }
     m.map = u.t; renderer.initTexture(u.t); // sent now, on a frame with nothing else to send, not on the first frame it shows
-    if (++W.done === W.want) document.documentElement.dataset[W === WL ? "wallAt" : "storeAt"] = Math.round(performance.now() - t0); }
+    if (++W.done === W.want) document.documentElement.dataset[W.mark] = Math.round(performance.now() - t0); }
   // paints a layer: in a worker off the page's own thread when the browser has canvases there, else here a few ms a frame
   function wallRun(W, J, xfer) { const pic = (c, [x, y, w, h]) => createImageBitmap(c, x, y, w, h, { imageOrientation: "flipY", premultiplyAlpha: "none" });
     let wk = null; try { if (typeof OffscreenCanvas === "function" && new OffscreenCanvas(1, 1).getContext("2d")) {

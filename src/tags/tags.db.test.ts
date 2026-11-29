@@ -211,8 +211,9 @@ test(
       await empty();
       // two rows of spots exactly side by side and exactly on top of each other: touching is not overlapping
       const answers = await Promise.all(
-        Array.from({ length: SENDS }, (_, i) =>
-          send(-14.4 + (i % 12) * VISITOR_FRAME.w, 2 + (i < 12 ? 0 : VISITOR_FRAME.h)),
+        Array.from(
+          { length: SENDS },
+          (_, i) => send(-19.3 + (i % 12) * VISITOR_FRAME.w, 2 + (i < 12 ? 0 : VISITOR_FRAME.h)), // the visitor area, left edge to right
         ),
       );
       const got = tally(answers);
@@ -303,7 +304,9 @@ test("a real Postgres: one device racing for different spots gets one tag", { sk
   await empty();
   const device = newDevice();
   const answers = await Promise.all(
-    Array.from({ length: SENDS }, (_, i) => send(-20 + i * 3, 2, { device })),
+    Array.from({ length: SENDS }, (_, i) =>
+      send(-19.3 + (i % 11) * 2.5, 2 + Math.floor(i / 11) * 1.4, { device }),
+    ),
   );
   assert.equal(answers.filter((a) => a.status === 200).length, 1);
   assert.equal(answers.filter((a) => a.status === 409 && a.error === "one-tag").length, SENDS - 1);
@@ -318,7 +321,7 @@ test("a real Postgres: the public answer's taken list is what is stored", { skip
     send(0, 2),
     send(4.2, 5.555),
     send(0.4, 2.2),
-    send(11, 0),
+    send(6.9, 0),
   ]);
   assert.deepEqual(
     [sent[0], sent[2], sent[4]].map((s) => s!.status),

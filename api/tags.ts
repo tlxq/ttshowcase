@@ -12,6 +12,10 @@
  *   GET  /api/tags?review=<id>&sig=…    Tom's review page: the tag drawn, Approve and Remove
  *   POST /api/tags?review=<id>&sig=…&do=approve|remove
  *
+ * A tag sits on one wall (Tom 11-29): "street" (the long wall, z = 0) or "workshop" (the workshop's back wall). A visitor's tag is always the street
+ * wall's visitor area; only Tom's own tags (POST ?admin=1) may be on the workshop wall, or anywhere else on the street wall. Rows from before the
+ * column existed read as "street".
+ *
  *   GET  /api/tags?admin=1              with Tom's cookie (api/admin.ts): every tag, waiting ones too, with its status; else the public answer
  *   POST /api/tags?admin=1              with Tom's cookie, the header X-Admin: 1 and this site as Origin: { do: "approve" | "remove" | "update" | "create", ... }
  *
@@ -65,7 +69,35 @@ export const VISITOR_FRAME = { w: 2.4, h: 1.35 };
 const TAGS_LOCK = 71_128;
 export const WALL_GROUND = -2.2;
 export const VISITOR_Y_MIN = WALL_GROUND + 0.4 - 1.35 / 2 - 0.1;
-export const ADMIN_Y_MIN = -5;
+
+/** The walls a tag may hang on (the column `wall`, tools/tags/schema.sql). */
+export type Wall = "street" | "workshop";
+export const WALLS: readonly Wall[] = ["street", "workshop"];
+/**
+ * Where each wall has a surface, in metres (the pitch's numbers: pitch/paint/00-setup.js and 40-moments.js; src/tags/admin.test.ts checks them
+ * against the page). A tag's whole box (its middle, half its size each way) must lie on it. The street wall runs from the start (WX - WW / 2)
+ * to the end wall (END_X): down to the workshop floor (G3) minus the wall's foot, up to the wall's top (WALL_TOP) until x = lowFrom (where the
+ * first wall ends); past it the last wall is lower (lowTop). Where the workshop's two doors are open the wall has no surface (doors). The workshop's back wall stands at z = WZ
+ * between the room's ends, from its floor (G3) up to its ceiling.
+ */
+export const WALL_BOUNDS = {
+  street: { x0: -21, x1: 104, y0: -6.4, y1: 7.8, lowFrom: 69, lowTop: 4.2 },
+  workshop: { x0: 34.5, x1: 67.5, y0: -5.8, y1: -1.4 },
+};
+export const DOORS = {
+  x: [
+    [35.6, 40.6],
+    [62.7, 67.1],
+  ] as [number, number][],
+  top: -5.8 + 3.3,
+};
+/**
+ * The part of the street wall a visitor may tag: the pitch's AREA from its widest growth (the wall's left end plus 0.5 m) to its right edge, up to
+ * 1 m under the wall's top. The page grows the area step by step; the server allows the whole of it, so a tag from a page that grew it is never refused.
+ */
+export const VISITOR_AREA = { x0: -20.5, x1: 8.5, y1: 6.8 };
+/** A millimetre or so of slack for a box the page computed in floating point. */
+const EDGE = 0.01;
 
 export type Status = "waiting" | "up";
 /** Where the tag sits on the wall, in metres: its middle, its size, and how far it is turned. */
@@ -76,7 +108,11 @@ export type Spot = { x: number; y: number; w: number; h: number; turn: number };
  * with two decimals (the tool's own number; a mouse is 0.5). dr is the drips: [index into pts, length in mm, side offset in px].
  */
 export type Stroke = { tool: string; col: string; seed: number; pts: number[]; dr: number[][] };
-export type NewTag = { name: string; strokes: Stroke[] } & Spot;
+export type NewTag = { name: string; strokes: Stroke[]; wall: Wall } & Spot;
+/** A spot with the wall it is on; a row from before the wall column has none, which reads as the street's. */
+export type Placed = Spot & { wall?: Wall };
+export const wallOf = (t: { wall?: unknown }): Wall =>
+  t.wall === "workshop" ? "workshop" : "street";
 export type Tag = NewTag & { id: string; created_at: string };
 
 /** Everything the handlers need from the outside, so the tests can run them without a database or mail. */
@@ -88,9 +124,9 @@ export type Deps = {
     byAddress(ipHash: string): Promise<number>;
     waiting(): Promise<number>;
     /** Spots held by waiting tags: nobody may tag over them until Tom decides. The public list shows where they are, never the tags. */
-    held(): Promise<Spot[]>;
+    held(): Promise<Placed[]>;
     /** Every spot a tag has, waiting or approved: a visitor's new tag may overlap none of them (Tom 11-27). */
-    taken(): Promise<Spot[]>;
+    taken(): Promise<Placed[]>;
     /**
      * Stores the tag unless its spot overlaps another tag's, as ONE step: two sends for the same spot at the same moment
      * can't both get in. The new tag's id, "spot-taken", or "one-tag" when this device already has one.
@@ -141,9 +177,13 @@ export function signed(secret: string, id: string, sig: string | null): boolean 
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Two spots overlap when their boxes do (the small turn is left out: a tag's box already has air around it). */
-export function overlaps(a: Spot, b: Spot): boolean {
-  return Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+/** Two spots overlap when they are on the same wall and their boxes do (the small turn is left out: a tag's box already has air around it). */
+export function overlaps(a: Placed, b: Placed): boolean {
+  return (
+    wallOf(a) === wallOf(b) &&
+    Math.abs(a.x - b.x) < (a.w + b.w) / 2 &&
+    Math.abs(a.y - b.y) < (a.h + b.h) / 2
+  );
 }
 
 const num = (v: unknown, lo: number, hi: number) =>
@@ -206,19 +246,48 @@ export function readStrokes(raw: unknown): Stroke[] | null {
   return strokes;
 }
 
-/** A spot as the wall takes it, or null when a number is wrong. */
-export function readSpot(raw: unknown, admin = false): Spot | null {
+/** Whether a box (middle and size, metres) lies on the wall's surface: inside its edges, and where the street wall has doors, not in them. */
+export function onWall(wall: Wall, { x, y, w, h }: Spot): boolean {
+  const b = WALL_BOUNDS[wall],
+    [l, r, d, u] = [x - w / 2, x + w / 2, y - h / 2, y + h / 2];
+  if (l < b.x0 - EDGE || r > b.x1 + EDGE || d < b.y0 - EDGE || u > b.y1 + EDGE) return false;
+  if (wall === "workshop") return true;
+  const s = WALL_BOUNDS.street;
+  if (r > s.lowFrom + EDGE && u > s.lowTop + EDGE) return false; // past the first wall's end the wall is lower
+  return !DOORS.x.some(([a, c]) => l < c - EDGE && r > a + EDGE && d < DOORS.top - EDGE);
+}
+
+/** A visitor's box is the page's visitor area: the street wall's stretch the tool offers (VISITOR_AREA), the frame inside it. */
+export function inVisitorArea({ x, y, w, h }: Spot): boolean {
+  const a = VISITOR_AREA;
+  return (
+    x - w / 2 >= a.x0 - EDGE &&
+    x + w / 2 <= a.x1 + EDGE &&
+    y >= VISITOR_Y_MIN &&
+    y + h / 2 <= a.y1 + EDGE
+  );
+}
+
+/** A spot as the wall takes it, or null when a number is wrong. A visitor's is the street's visitor area; Tom's is anywhere on the wall he names. */
+export function readSpot(raw: unknown, admin = false, wall: Wall = "street"): Spot | null {
   const spot = raw as Record<string, unknown> | undefined;
   if (
     !spot ||
-    !num(spot.x, -50, 50) ||
-    !num(spot.y, admin ? ADMIN_Y_MIN : VISITOR_Y_MIN, 20) ||
+    !num(spot.x, -200, 200) ||
+    !num(spot.y, -50, 50) ||
     (admin && (!num(spot.w, 0.2, 6) || !num(spot.h, 0.2, 4))) ||
     !num(spot.turn, -45, 45)
   )
     return null;
   const { x, y, w, h, turn } = spot as Spot;
-  return admin ? { x, y, w, h, turn } : { x, y, ...VISITOR_FRAME, turn };
+  const made: Spot = admin ? { x, y, w, h, turn } : { x, y, ...VISITOR_FRAME, turn };
+  return (admin ? onWall(wall, made) : wall === "street" && inVisitorArea(made)) ? made : null;
+}
+
+/** A wall's name as sent: missing is the street's, anything but the two names is wrong (null). */
+export function readWall(raw: unknown): Wall | null {
+  if (raw === undefined) return "street";
+  return raw === "street" || raw === "workshop" ? raw : null;
 }
 
 /** A sent tag as it is stored, or the reason it isn't. */
@@ -226,11 +295,13 @@ export function readTag(body: Record<string, unknown>, admin = false): NewTag | 
   const name =
     typeof body.name === "string" ? body.name.replace(/[\p{Cc}\p{Cf}]/gu, "").trim() : "";
   if (name.length > TAG_LIMITS.name) return { error: "name" };
-  const spot = readSpot(body.spot, admin);
+  const wall = readWall(body.wall);
+  if (!wall) return { error: "wall" };
+  const spot = readSpot(body.spot, admin, wall);
   if (!spot) return { error: "spot" };
   const strokes = readStrokes(body.strokes);
   if (!strokes) return { error: "strokes" };
-  return { name, strokes, ...spot };
+  return { name, strokes, wall, ...spot };
 }
 
 function address(request: Request): string {
@@ -250,12 +321,13 @@ export function handlers(deps: () => Deps | null) {
     // Tom's cookie: every tag with its status. Anyone else gets the public answer below, as if the question was never asked.
     if (url.searchParams.has("admin") && isAdmin(request, d.adminKey)) {
       const all = (await d.db.everything(LIST_MOST)).map(
-        ({ id, created_at, name, strokes, status, ...spot }) => ({
+        ({ id, created_at, name, strokes, status, wall, ...spot }) => ({
           id,
           created_at,
           name,
           strokes,
           status,
+          wall: wallOf({ wall }),
           ...spotOf(spot),
         }),
       );
@@ -276,18 +348,24 @@ export function handlers(deps: () => Deps | null) {
       );
     }
     // Only these fields leave the server: never the device or the address hash. Held spots carry no tag.
-    const tags = (await d.db.up(LIST_MOST)).map(({ id, created_at, name, strokes, ...spot }) => ({
-      id,
-      created_at,
-      name,
-      strokes,
-      ...spotOf(spot),
-    }));
-    const held = (await d.db.held()).map(spotOf);
+    const tags = (await d.db.up(LIST_MOST)).map(
+      ({ id, created_at, name, strokes, wall, ...spot }) => ({
+        id,
+        created_at,
+        name,
+        strokes,
+        wall: wallOf({ wall }), // a row from before the column is the street's
+        ...spotOf(spot),
+      }),
+    );
+    // the spots the page keeps clear are the street's visitor area: a tag on the workshop wall holds none of it
+    const held = (await d.db.held()).filter((s) => wallOf(s) === "street").map(spotOf);
     // every tag's spot, waiting or approved, as [x, y, w, h] in centimetres' precision: the page offers no spot the store would refuse,
     // also when there are more approved tags than the list above carries (about 25 bytes a tag)
     const r2 = (v: number) => Math.round(v * 100) / 100;
-    const taken = (await d.db.taken()).map((s) => [r2(s.x), r2(s.y), r2(s.w), r2(s.h)]);
+    const taken = (await d.db.taken())
+      .filter((s) => wallOf(s) === "street")
+      .map((s) => [r2(s.x), r2(s.y), r2(s.w), r2(s.h)]);
     return Response.json(
       { tags, held, taken },
       {
@@ -428,7 +506,7 @@ async function adminDo(d: Deps, request: Request): Promise<Response> {
       row: { id, created_at: was.created_at, device: was.device, status: was.status },
     });
   } else {
-    const spot = readSpot(body.spot, true);
+    const spot = readSpot(body.spot, true, wallOf(was)); // a tag stays on its wall: only its place on it changes
     if (!spot || !shapeOk(spot)) return json({ error: "spot" }, 400);
     await d.db.update(id, spot);
   }
@@ -529,7 +607,7 @@ async function reviewDo(
  * Postgres on this PC (src/tags/tags.db.test.ts, `mise run tags:db`), with the same driver and the same text.
  */
 export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
-  const COLS = "id, created_at, name, strokes, x, y, w, h, turn";
+  const COLS = "id, created_at, name, strokes, wall, x, y, w, h, turn";
   return {
     async byDevice(device) {
       const r = await sql`select count(*)::int as n from tags where device = ${device}`;
@@ -545,12 +623,12 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
       return r[0]!.n as number;
     },
     async held() {
-      const r = await sql`select x, y, w, h, turn from tags where status = 'waiting'`;
-      return r as Spot[];
+      const r = await sql`select x, y, w, h, turn, wall from tags where status = 'waiting'`;
+      return r as Placed[];
     },
     async taken() {
-      const r = await sql`select x, y, w, h, turn from tags`;
-      return r as Spot[];
+      const r = await sql`select x, y, w, h, turn, wall from tags`;
+      return r as Placed[];
     },
     async insert(t) {
       // The address count lives in its own table, so a removed tag still counts for the day; rows older than
@@ -564,11 +642,11 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
           sql`select pg_advisory_xact_lock(${TAGS_LOCK}::bigint)`,
           sql`delete from sends where at < now() - interval '1 day'`,
           sql`with t as (
-              insert into tags (name, strokes, x, y, w, h, turn, device)
-              select ${t.name}::text, ${JSON.stringify(t.strokes)}::jsonb, ${t.x}::real, ${t.y}::real, ${t.w}::real, ${t.h}::real, ${t.turn}::real, ${t.device}::text
+              insert into tags (name, strokes, wall, x, y, w, h, turn, device)
+              select ${t.name}::text, ${JSON.stringify(t.strokes)}::jsonb, ${t.wall}::text, ${t.x}::real, ${t.y}::real, ${t.w}::real, ${t.h}::real, ${t.turn}::real, ${t.device}::text
               where not exists (
                 select 1 from tags o
-                where abs(o.x - ${t.x}::real) < (o.w + ${t.w}::real) / 2 - 0.001 and abs(o.y - ${t.y}::real) < (o.h + ${t.h}::real) / 2 - 0.001)
+                where o.wall = ${t.wall}::text and abs(o.x - ${t.x}::real) < (o.w + ${t.w}::real) / 2 - 0.001 and abs(o.y - ${t.y}::real) < (o.h + ${t.h}::real) / 2 - 0.001)
               returning id),
             s as (insert into sends (ip_hash) select ${t.ip_hash}::text from t)
             select id from t`,
@@ -604,8 +682,8 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
     },
     async insertUp(t) {
       const r =
-        await sql`insert into tags (id, created_at, name, strokes, x, y, w, h, turn, device, status)
-        values (coalesce(${t.id ?? null}::uuid, gen_random_uuid()), coalesce(${t.created_at ?? null}::timestamptz, now()), ${t.name}, ${JSON.stringify(t.strokes)}::jsonb, ${t.x}, ${t.y}, ${t.w}, ${t.h}, ${t.turn}, ${t.device}, ${t.status})
+        await sql`insert into tags (id, created_at, name, strokes, wall, x, y, w, h, turn, device, status)
+        values (coalesce(${t.id ?? null}::uuid, gen_random_uuid()), coalesce(${t.created_at ?? null}::timestamptz, now()), ${t.name}, ${JSON.stringify(t.strokes)}::jsonb, ${t.wall}::text, ${t.x}, ${t.y}, ${t.w}, ${t.h}, ${t.turn}, ${t.device}, ${t.status})
         returning id`;
       return r[0]!.id as string;
     },

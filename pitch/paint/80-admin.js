@@ -15,17 +15,17 @@
     t.strokes.forEach(s => (s.dr || []).forEach(d => tagDripDraw(g, s, d, 0, 1e9, true, admKit)));
     if (t.name) { g.font = `${Math.round(.07 * TPM)}px "Saira Stencil One", sans-serif`; g.textAlign = "right"; g.textBaseline = "top"; g.fillStyle = "rgba(236,230,216,.88)"; g.fillText(t.name, TW - 8, TFH + .05 * TPM); }
     A.tx.needsUpdate = true; A.drawn = true; }
-  function admPose(A) { const t = A.t, k = t.w / FRAME.w; A.grp.position.set(t.x, t.y, .003); A.grp.rotation.z = t.turn * Math.PI / 180; A.grp.scale.set(k, k, 1); }
+  function admPose(A) { const t = A.t, k = t.w / FRAME.w; A.grp.position.set(t.x, t.y, (t.wall === "workshop" ? WZ : 0) + .003); A.grp.rotation.z = t.turn * Math.PI / 180; A.grp.scale.set(k, k, 1); }
   function admDispose(A) { scene.remove(A.grp); A.tx.dispose(); A.mesh.material.dispose(); if (A.f) A.f.remove(); adm.map.delete(A.t.id); adm.queue = adm.queue.filter(q => q !== A); }
   function admSet(list) { const keep = new Set();
-    list.filter(admOkT).forEach((t, i) => { keep.add(t.id); let A = adm.map.get(t.id); t = { ...t, h: t.w * FRAME.h / FRAME.w }; if (!A) A = admBuild(t); else A.t = t; A.order = i; A.mesh.renderOrder = -1 + i * 1e-3; admPose(A); });
+    list.filter(admOkT).forEach((t, i) => { keep.add(t.id); let A = adm.map.get(t.id); t = { ...t, wall: t.wall === "workshop" ? "workshop" : "street", h: t.w * FRAME.h / FRAME.w }; if (!A) A = admBuild(t); else A.t = t; A.order = i; A.mesh.renderOrder = .5 + i * 1e-3; admPose(A); });
     for (const A of [...adm.map.values()]) if (!keep.has(A.t.id)) { if (adm.sel === A.t.id) adm.sel = null; admDispose(A); }
     adm.listed = true; admFrames(); admSelect(adm.sel && adm.map.has(adm.sel) ? adm.sel : null, true); }
   function admFrames() { for (const A of adm.map.values()) { const w = A.t.status === "waiting";
       if (w && !A.f) { const f = document.createElement("div"); f.className = "wrap"; f.dataset.id = A.t.id; f.innerHTML = '<div class="wf"></div><div class="wb"><button type="button" data-do="approve">Approve</button><button type="button" data-do="remove">Remove</button></div>'; admFramesEl.appendChild(f); A.f = f; }
       else if (!w && A.f) { A.f.remove(); A.f = null; } } }
   function admPlace() { const on = adm.view && pick.mode === 1 && pick.ui; admFramesEl.hidden = !on; if (!on) return; camera.updateMatrixWorld();
-    for (const A of adm.map.values()) { if (!A.f) continue; A.f.style.display = adm.sel === A.t.id ? "none" : ""; /* the picked one has its own frame and bar */ if (adm.sel === A.t.id) continue; const t = A.t, [cx, cy] = proj(V(t.x, t.y, 0)), [ax, ay] = proj(V(t.x - t.w / 2, t.y + t.h / 2, 0)), [bx, by] = proj(V(t.x + t.w / 2, t.y - t.h / 2, 0)), w = bx - ax, h = by - ay, f = A.f.firstChild;
+    for (const A of adm.map.values()) { if (!A.f) continue; const here = (A.t.wall === "workshop") === !!pick.wall; /* a frame shows only on the wall the wide shot is of */ A.f.style.display = adm.sel === A.t.id || !here ? "none" : ""; /* the picked one has its own frame and bar */ if (adm.sel === A.t.id || !here) continue; const t = A.t, wz = pickZ(), [cx, cy] = proj(V(t.x, t.y, wz)), [ax, ay] = proj(V(t.x - t.w / 2, t.y + t.h / 2, wz)), [bx, by] = proj(V(t.x + t.w / 2, t.y - t.h / 2, wz)), w = bx - ax, h = by - ay, f = A.f.firstChild;
       f.style.width = w + "px"; f.style.height = h + "px"; f.style.transform = `translate(${cx - w / 2}px, ${cy - h / 2}px) rotate(${-t.turn}deg)`; A.f.lastChild.style.transform = `translate(${cx - 4}px, ${cy + h / 2 + 6}px)`; } }
   function admEnter() { adm.on = true; const own = tagSaved();
     if (own && own.id && adm.map.has(own.id)) { tag.strokes = []; tagMesh.visible = false; } // his own tag comes from the store like the rest, so it can be picked up
@@ -41,9 +41,28 @@
     pickFrame.style.display = v && !A ? "none" : ""; admSizeH.hidden = admTurnH.hidden = !(v && A); pickFrame.setAttribute("aria-label", v ? "The tag you picked. Move it with the arrow keys" : frameLabel);
     if (v) { pickFrame.classList.toggle("taken", !!A && A.t.status === "waiting"); pickFrame.classList.remove("locked");
       pickHint.textContent = adm.fail ? "Couldn't save the change. Try again." : adm.note || (A ? (admOver(A) ? "Over another tag. " : "") + (A.t.status === "waiting" ? "Waiting for you. " : "On the wall. ") + "Drag to move. The corner sizes it, the dot turns it." : "Tap a tag to change it, or a bare part of the wall to tag."); }
-    else if (adm.make) { if (adm.fail) pickHint.textContent = "Couldn't put your tag on the wall. Try again."; else if (tag.stage === "draw" && !tag.full && kept(pick.x, pick.y)) pickHint.textContent = "Visitors can't tag here. You can."; } }
-  function admOpen() { if (pick.mode || !adm.on) return; CLEAR = clearBoxes(); adm.view = true; adm.make = false; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0];
-    [pick.x, pick.y] = [(AREA.x0 + AREA.x1) / 2, (AREA.y0 + AREA.y1) / 2]; pick.ox = ovX(NARROW ? pick.x : 0); pick.locked = false; pick.nope = false; pickGo(1, 1.4); tagStore(false);
+    else if (adm.make) { if (adm.fail) pickHint.textContent = "Couldn't put your tag on the wall. Try again."; else if (tag.stage === "draw" && !tag.full && (kept(pick.x, pick.y) || admOutside())) pickHint.textContent = "Visitors can't tag here. You can."; } }
+  // not on the visitors' part of the street wall: the workshop's wall, or past the area's edges
+  const admOutside = () => !!pick.wall || pick.x - FRAME.w / 2 < AREA.x0 - .001 || pick.x + FRAME.w / 2 > AREA.x1 + .001 || pick.y - FRAME.h / 2 < AREA.y0 - .001 || pick.y + FRAME.h / 2 > AREA.y1 + .001;
+  // Where Tom's tags may go (Tom 11-29): every wall, as the server's WALL_BOUNDS and DOORS allow (api/tags.ts): the whole box on the wall, the street's last wall lower, not in a doorway, not under the ground
+  function admFit(wall, x, y, w, h) { const b = wall === "workshop" ? VIEWS.shop : VIEWS.street; x = cl(x, b.x0 + w / 2, b.x1 - w / 2); let lo = b.y0 + h / 2, hi = b.y1 - h / 2;
+    if (wall !== "workshop") { lo = Math.max(lo, groundAt(x - w / 2) - .1 + h / 2); if (x + w / 2 > WX + WW / 2) hi = Math.min(hi, G3 + WH - h / 2); y = cl(y, lo, Math.max(lo, hi));
+      for (const [a, c] of [DOOR_A, DOOR_B]) if (x - w / 2 < c && x + w / 2 > a && y - h / 2 < G3 + DOOR_H) x = cl(x < (a + c) / 2 ? a - w / 2 : c + w / 2, b.x0 + w / 2, b.x1 - w / 2); // the doorway has no wall: beside it
+      return [x, y]; }
+    return [x, cl(y, lo, Math.max(lo, hi))]; }
+  // the wall the camera faces: the workshop's back wall from inside the room (or through an open door), else the street wall; and the spot in the middle of the view
+  function admFace() { camera.updateMatrixWorld(); const d = camera.getWorldDirection(V()), c = camera.position, hit = z => { const k = (z - c.z) / d.z; return d.z < -.05 && k > 0 ? [c.x + d.x * k, c.y + d.y * k] : null; };
+    const inRoom = (x, y) => x > HX0 && x < CX1 && y > G3 && y < G3 + RH, inDoor = (x, y) => [DOOR_A, DOOR_B].some(([a, e]) => x > a && x < e && y < G3 + DOOR_H), b = hit(WZ), s = hit(0);
+    if (c.z < -.4 && c.x > HX0 && c.x < CX1) return { shop: true, x: b ? cl(b[0], HX0, CX1) : c.x, y: b && inRoom(b[0], b[1]) ? b[1] : G3 + 1.6 };
+    if (s && !inDoor(s[0], s[1])) return { shop: false, x: s[0], y: s[1] };
+    if (s && b && inRoom(b[0], b[1])) return { shop: true, x: b[0], y: b[1] }; // through a door: the room's back wall
+    return { shop: false, x: s ? s[0] : c.x, y: s ? s[1] : 2 }; }
+  // the wide shot of the wall a tag is on: the visitors' area, or (Tom's, past it) the whole street wall, or the workshop's wall
+  function admFocus(A) { if (!A) return; const t = A.t; pick.wall = t.wall === "workshop" ? 1 : 0; pick.full = !pick.wall && (t.x < AREA.x0 || t.x > AREA.x1 || t.y < AREA.y0 || t.y > AREA.y1); pick.ox = ovX(t.x); }
+  function admOpen() { if (pick.mode || !adm.on) return; CLEAR = clearBoxes(); const f = admFace(); adm.view = true; adm.make = false; adm.here = false; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0];
+    pick.wall = f.shop ? 1 : 0; pick.full = !f.shop && !(f.x > AREA.x0 - 3 && f.x < AREA.x1 + 3); // the wall in view: the visitors' part of the street wall as before; further along it, or in the workshop, that wall whole
+    if (pick.wall || pick.full) { [pick.x, pick.y] = admFit(pick.wall ? "workshop" : "street", f.x, f.y, FRAME.w, FRAME.h); pick.ox = ovX(pick.x); } else { [pick.x, pick.y] = [(AREA.x0 + AREA.x1) / 2, (AREA.y0 + AREA.y1) / 2]; pick.ox = ovX(NARROW ? pick.x : 0); }
+    pick.locked = false; pick.nope = false; pickGo(1, 1.4); tagStore(false);
     root.style.overflow = "hidden"; root.style.touchAction = "none"; document.activeElement?.blur?.(); }
   let admLit = false, admSaved = null;
   function admTick() { const show = introOver && !pick.mode; if (admChip.hidden === show) admChip.hidden = !show;
@@ -51,16 +70,21 @@
     if (adm.view !== admLit) { admLit = adm.view; document.querySelector(".hud").style.visibility = admLit ? "hidden" : ""; if (admLit) admSaved = [sky.color.clone(), sky.intensity]; else if (admSaved) { sky.color.copy(admSaved[0]); sky.intensity = admSaved[1]; } }
     if (admLit) { sky.color.set(0xc8ccd6); sky.groundColor.set(0xc8ccd6); sky.intensity = Math.max(sky.intensity, .9); }
     if (adm.ready && adm.queue.length) { const A = adm.queue.shift(); if (adm.map.get(A.t.id) === A) admDraw(A); }
-    if (adm.link && adm.listed && introOver && !pick.mode) { const id = adm.link; adm.link = null; if (adm.map.has(id)) { admOpen(); admSelect(id); pick.ox = ovX(pick.x); } } } // the mail's link: walk to that tag and pick it
+    if (adm.link && adm.listed && introOver && !pick.mode) { const id = adm.link; adm.link = null; if (adm.map.has(id)) { admOpen(); admSelect(id); admFocus(adm.map.get(id)); } } } // the mail's link: walk to that tag and pick it
   document.getElementById("admOpen").addEventListener("click", admOpen);
+  // Tag here (Tom 11-29): at any stop of the walk, a frame on the wall the camera faces, and the tag tool as for any tag; Put it on the wall opens that wall's wide shot with the new tag picked
+  function admHere() { if (pick.mode || !adm.on) return; const f = admFace(); CLEAR = clearBoxes(); adm.view = false; adm.make = true; adm.here = true; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false;
+    pick.wall = f.shop ? 1 : 0; pick.full = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; pick.nope = false; [pick.x, pick.y] = admFit(f.shop ? "workshop" : "street", f.x, f.y, FRAME.w, FRAME.h);
+    root.style.overflow = "hidden"; root.style.touchAction = "none"; document.activeElement?.blur?.(); tagStore(false); pickChoose(); }
+  document.getElementById("admHere").addEventListener("click", admHere);
   // the hit: the newest tag under the point (the frame, turned back to square)
   function admIn(A, x, y) { const t = A.t, r = t.turn * Math.PI / 180, dx = x - t.x, dy = y - t.y, u = dx * Math.cos(r) + dy * Math.sin(r), v = -dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(u) <= t.w / 2 && Math.abs(v) <= t.h / 2; }
   function admHit(x, y) { let best = null; for (const A of adm.map.values()) if (admIn(A, x, y) && (!best || A.order > best.order)) best = A; return best; }
-  function admMove(A, patch) { Object.assign(A.t, patch); A.t.h = A.t.w * FRAME.h / FRAME.w; admPose(A); if (adm.sel === A.t.id) [pick.x, pick.y, pick.fw, pick.fh, pick.rot] = [A.t.x, A.t.y, A.t.w, A.t.h, A.t.turn]; }
+  function admMove(A, patch) { Object.assign(A.t, patch); A.t.h = A.t.w * FRAME.h / FRAME.w; [A.t.x, A.t.y] = admFit(A.t.wall, A.t.x, A.t.y, A.t.w, A.t.h); admPose(A); if (adm.sel === A.t.id) [pick.x, pick.y, pick.fw, pick.fh, pick.rot] = [A.t.x, A.t.y, A.t.w, A.t.h, A.t.turn]; }
   async function admPost(body) { try { const r = await fetch("/api/tags?admin=1", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin": "1" }, body: JSON.stringify(body) }); return { ok: r.ok, status: r.status, j: await r.json().catch(() => null) }; } catch (_) { return { ok: false, status: 0, j: null }; } }
   async function admSave(A, was) { adm.undo = null; const sp = admSpot(A.t); admMove(A, sp); const r = await admPost({ do: "update", id: A.t.id, spot: sp });
     if (!r.ok) { admMove(A, was); adm.fail = true; } else { adm.fail = false; adm.note = ""; } pickShow(); }
-  async function admAct(what, id) { const A = adm.map.get(id); if (!A || adm.busy) return; adm.busy = true; adm.fail = false; const t = A.t, snap = { name: t.name, spot: admSpot(t), strokes: t.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr: dr || [] })) };
+  async function admAct(what, id) { const A = adm.map.get(id); if (!A || adm.busy) return; adm.busy = true; adm.fail = false; const t = A.t, snap = { name: t.name, wall: t.wall, spot: admSpot(t), strokes: t.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr: dr || [] })) };
     const r = await admPost({ do: what, id }); adm.busy = false;
     if (!r.ok) { adm.fail = true; pickShow(); return; }
     if (what === "approve") { t.status = "up"; adm.note = "Approved."; admFrames(); }
@@ -74,11 +98,11 @@
   document.getElementById("admDone").addEventListener("click", () => admSelect(null));
   admFramesEl.addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (b) admAct(b.dataset.do, b.closest(".wrap").dataset.id); });
   // Tom's own tag: the tag tool as it is, no limits. Put it on the wall goes up at once, and the camera steps back to the wide shot with it picked
-  function admMake(x, y) { adm.view = false; adm.make = true; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; pick.nope = false; [pick.x, pick.y] = inArea(x, y); pickChoose(); }
+  function admMake(x, y) { adm.view = false; adm.make = true; adm.here = false; adm.sel = null; adm.undo = null; adm.note = ""; adm.fail = false; [pick.fw, pick.fh, pick.rot] = [FRAME.w, FRAME.h, 0]; pick.nope = false; [pick.x, pick.y] = pick.wall || pick.full ? admFit(pick.wall ? "workshop" : "street", x, y, FRAME.w, FRAME.h) : inArea(x, y); pickChoose(); }
   async function admPut() { if (tag.stage !== "send" || tag.play || adm.busy) return; adm.busy = true; adm.fail = false; const name = tagName.value.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, 24);
-    const r = await admPost({ do: "create", name, spot: { x: tag.x, y: tag.y, w: FRAME.w, h: FRAME.h, turn: 0 }, strokes: tag.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr })) }); adm.busy = false;
+    const r = await admPost({ do: "create", name, wall: pick.wall ? "workshop" : "street", spot: { x: tag.x, y: tag.y, w: FRAME.w, h: FRAME.h, turn: 0 }, strokes: tag.strokes.map(({ tool, col, seed, pts, dr }) => ({ tool, col, seed, pts, dr })) }); adm.busy = false;
     if (!r.ok) { adm.fail = true; pickShow(); return; }
-    tagName.value = ""; tagStop(); adm.make = false; adm.view = true; await admRefresh(); admSelect(r.j.id); pickWideGo(); }
+    tagName.value = ""; tagStop(); adm.make = false; adm.here = false; adm.view = true; await admRefresh(); admSelect(r.j.id); admFocus(adm.map.get(r.j.id)); pickWideGo(); }
   // gestures in the wide shot: drag a picked tag, pull its corner (size), turn its dot, or pinch it; a tap picks the tag under it, or tags a bare part; a swipe on a phone moves along the wall
   const admPtr = new Map();
   pickEl.addEventListener("pointerdown", e => { if (!adm.view || pick.mode !== 1 || !pick.ui || e.button > 0 || e.target.closest(".bar, .top, #admFrames button")) return;
@@ -94,7 +118,7 @@
     if (g.k === "pinch") { if (admPtr.size < 2) return; const [p, q] = [...admPtr.values()]; g.moved = true; admMove(g.A, { w: cl(g.w0 * Math.hypot(p[0] - q[0], p[1] - q[1]) / g.d0, .6, 6) }); return; }
     if (g.k === "pan") { const dx = e.clientX - g.px; if (Math.hypot(dx, e.clientY - g.py) > 8) g.moved = true; if (g.moved) pick.ox = ovX(g.ox - dx * ovHalf() * 2 / innerWidth); return; }
     if (g.k === "none") return; const w = wallAt(e.clientX, e.clientY); if (!w) return;
-    if (g.k === "move") { if (!g.moved && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 5) return; g.moved = true; admMove(g.A, { x: cl(w[0] + g.dx, AREA.x0, AREA.x1), y: cl(w[1] + g.dy, GROUND + .2, WALL_TOP) }); }
+    if (g.k === "move") { if (!g.moved && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 5) return; g.moved = true; admMove(g.A, { x: w[0] + g.dx, y: w[1] + g.dy }); }
     else if (g.k === "size") { g.moved = true; admMove(g.A, { w: cl(g.w0 * Math.hypot(w[0] - g.A.t.x, w[1] - g.A.t.y) / g.d0, .6, 6) }); }
     else if (g.k === "turn") { g.moved = true; let d = (Math.atan2(w[1] - g.A.t.y, w[0] - g.A.t.x) - g.a0) * 180 / Math.PI; d = ((d + 540) % 360) - 180; let tr = cl(g.t0 + d, -45, 45); if (Math.abs(tr) < 2) tr = 0; admMove(g.A, { turn: tr }); } });
   const admUp = e => { if (!admPtr.delete(e.pointerId)) return; const g = adm.g; if (!g) return;
@@ -105,17 +129,17 @@
     if (g.moved) admSave(g.A, g.was); };
   pickEl.addEventListener("pointerup", admUp); pickEl.addEventListener("pointercancel", admUp);
   function admTap(e) { const w = wallAt(e.clientX, e.clientY); if (!w) return; const A = admHit(w[0], w[1]); if (A) { admSelect(A.t.id); return; } if (adm.sel || adm.undo) { admSelect(null); return; }
-    if (w[0] < AREA.x0 || w[0] > AREA.x1 || w[1] < AREA.y0 || w[1] > AREA.y1) return; admMake(w[0], w[1]); }
+    const b = pick.wall || pick.full ? pickView() : AREA; if (w[0] < b.x0 || w[0] > b.x1 || w[1] < b.y0 || w[1] > b.y1) return; admMake(w[0], w[1]); }
   let admKeyT = 0, admWas = null;
   function admKey(e) { const A = adm.sel && adm.map.get(adm.sel), a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!A || !a) return; e.preventDefault(); const st = e.shiftKey ? .5 : .1;
-    admWas = admWas || admSpot(A.t); admMove(A, { x: cl(A.t.x + a[0] * st, AREA.x0, AREA.x1), y: cl(A.t.y + a[1] * st, GROUND + .2, WALL_TOP) }); clearTimeout(admKeyT); admKeyT = setTimeout(() => { const was = admWas; admWas = null; admSave(A, was); }, 600); }
+    admWas = admWas || admSpot(A.t); admMove(A, { x: A.t.x + a[0] * st, y: A.t.y + a[1] * st }); clearTimeout(admKeyT); admKeyT = setTimeout(() => { const was = admWas; admWas = null; admSave(A, was); }, 600); }
   window.admTest = { // for the admin check
-    state: () => ({ on: adm.on, view: adm.view, make: adm.make, sel: adm.sel, chip: !admChip.hidden, chipNote: admNote.textContent, bar: !admSelBar.hidden, buttons: [...admSelBar.querySelectorAll("button")].filter(b => !b.hidden).map(b => b.textContent), hint: pickHint.textContent, mode: pick.mode, ui: pick.ui, fail: adm.fail,
-      frames: admFramesEl.children.length, cancel: pickCancel.textContent, handles: !admSizeH.hidden && !admTurnH.hidden, own: tagMesh.visible, tags: [...adm.map.values()].map(A => ({ id: A.t.id, status: A.t.status, name: A.t.name, x: A.t.x, y: A.t.y, w: A.t.w, turn: A.t.turn, drawn: A.drawn, framed: !!A.f })) }),
+    state: () => ({ on: adm.on, view: adm.view, make: adm.make, here: adm.here, wall: pick.wall ? "workshop" : "street", full: pick.full, sel: adm.sel, chip: !admChip.hidden, chipNote: admNote.textContent, bar: !admSelBar.hidden, buttons: [...admSelBar.querySelectorAll("button")].filter(b => !b.hidden).map(b => b.textContent), hint: pickHint.textContent, mode: pick.mode, ui: pick.ui, fail: adm.fail,
+      frames: admFramesEl.children.length, cancel: pickCancel.textContent, handles: !admSizeH.hidden && !admTurnH.hidden, own: tagMesh.visible, tags: [...adm.map.values()].map(A => ({ id: A.t.id, status: A.t.status, name: A.t.name, wall: A.t.wall, x: A.t.x, y: A.t.y, w: A.t.w, turn: A.t.turn, drawn: A.drawn, framed: !!A.f })) }),
     at: id => { const A = adm.map.get(id); camera.updateMatrixWorld(); const [x, y] = proj(V(A.t.x, A.t.y, 0)); return { x, y }; },
     bare: () => { camera.updateMatrixWorld(); for (let y = AREA.y1 - 1; y > AREA.y0 + 1; y -= .4) for (let x = AREA.x0 + 1; x < AREA.x1 - 1; x += .4) { if (admHit(x, y) || kept(...inArea(x, y))) continue; const [px, py] = proj(V(x, y, 0)); if (px > 80 && px < innerWidth - 80 && py > 140 && py < innerHeight - 140) return { x: px, y: py }; } return null; },
     handle: which => { const r = (which === "size" ? admSizeH : admTurnH).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
-    look: id => { pick.ox = ovX(adm.map.get(id).t.x); }, open: admOpen, kept: () => kept(pick.x, pick.y), scene: () => scene.children.filter(c => c.type === "Group").length };
+    look: id => { pick.ox = ovX(adm.map.get(id).t.x); }, open: admOpen, here: admHere, face: () => { const f = admFace(); return { shop: f.shop, x: +f.x.toFixed(2), y: +f.y.toFixed(2) }; }, fit: (wall, x, y, w, h) => admFit(wall, x, y, w, h), at3: id => { const A = adm.map.get(id); camera.updateMatrixWorld(); const [x, y] = proj(V(A.t.x, A.t.y, A.t.wall === "workshop" ? WZ : 0)); return { x, y }; }, frame: () => ({ x: tag.x, y: tag.y, z: tagMesh.position.z }), kept: () => kept(pick.x, pick.y), scene: () => scene.children.filter(c => c.type === "Group").length };
   tagStore(true);
   window.tagTest = { // for the tagit check
     frameBox: () => { const r = pickFrame.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; },

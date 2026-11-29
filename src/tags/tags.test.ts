@@ -269,10 +269,10 @@ test(`${PER_ADDRESS} sends a day per address, removed ones included`, async () =
 test(`sending stops at ${MOST_WAITING} waiting tags`, async () => {
   const { api } = world();
   for (let i = 0; i < MOST_WAITING; i++) {
-    const spot = spotAt(-40 + (i % 10) * 3, 1 + Math.floor(i / 10) * 2);
+    const spot = spotAt(-19.2 + (i % 11) * 2.5, -2.5 + Math.floor(i / 11) * 1.4); // the visitor area, frames side by side
     assert.equal((await api.POST(send(tag({ spot }), `10.0.0.${i}`))).status, 200);
   }
-  assert.equal((await api.POST(send(tag({ spot: spotAt(40, 15) }), "9.9.9.9"))).status, 503);
+  assert.equal((await api.POST(send(tag({ spot: spotAt(5, 5) }), "9.9.9.9"))).status, 503);
 });
 
 test("the review link only works with its own signature", async () => {
@@ -402,17 +402,21 @@ test("a visitor's tag is always the frame's size, whatever was sent", async () =
 });
 
 test("the public list carries every tag's spot, small enough at 200 tags", async () => {
-  const { api, mails } = world();
-  for (let i = 0; i < 200; i++) {
-    const r = await api.POST(
-      send(
-        tag({ spot: spotAt(-40 + (i % 20) * 2.5, -1 + Math.floor(i / 20) * 1.5) }),
-        `9.9.${i}.1`,
-      ),
-    );
-    assert.equal(r.status, 200, "tag " + i);
-    if (i < 150) await decide(api, mails[mails.length - 1]!, "approve");
-  }
+  // 200 tags don't fit the visitor area (nothing overlaps), so they go in as Tom's own do: along the whole street wall
+  const { api, deps } = world();
+  for (let i = 0; i < 200; i++)
+    await deps.db.insertUp({
+      name: "",
+      strokes: [stroke()] as never,
+      wall: "street",
+      x: -19 + (i % 20) * 2.5,
+      y: -1 + Math.floor(i / 20) * 1.5,
+      w: 2.4,
+      h: 1.35,
+      turn: 0,
+      device: `tom:${String(i).padStart(16, "0")}`,
+      status: i < 150 ? "up" : "waiting",
+    });
   const now = (await wall(api)) as unknown as { tags: unknown[]; taken: number[][] };
   assert.equal(now.taken.length, 200, "150 approved and 50 waiting, past the list's 60");
   assert.ok(now.tags.length <= 60);
