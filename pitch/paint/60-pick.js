@@ -56,7 +56,7 @@
   // the visitor stretch left of the opening and the opening wall itself, where the bucket pours, so the tags greet everyone who arrives.
   // Lit = may be tagged; dark = kept clear (the title, the line's run to the drain, the bucket's ledge). Tap a lit part: that is the spot (Tom 11-18:
   // tap = your spot, draw at once); the camera flies in close, the wall dims round a work light on it (one dark sheet with a hole, no extra light:
-  // every light costs a frame on the T14s) and the drawing starts. Move it goes back to the wide shot, the paint kept. One frame size for everyone,
+  // every light costs a frame on a weak laptop) and the drawing starts. Move it goes back to the wide shot, the paint kept. One frame size for everyone,
   // a real tag's size (Tom 11-18: 2.4 x 1.35 m, filling most of the screen close in). Tags are never removed and never covered (Tom 11-27): kept-clear areas, the spots waiting tags hold
   // and the spots approved tags have (both from the store) turn the frame yellow. When no spot is left the area grows along the wall to the left (areaGrow), a step at a time, to the wall's end.
   const FRAME = { w: 2.4, h: 1.35 }, AREA = { x0: VISITOR_WALL.x0, x1: 8.5, y0: GROUND + .4, y1: WALL_TOP - 1 }; // x1: short of the step down to the epaRadar wall

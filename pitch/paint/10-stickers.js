@@ -40,7 +40,7 @@
     return { x, y: h1 + 2.4 }; });
   const stairLight = new THREE.SpotLight(0xffd9a8, 0, 7, .95, .8, 1.4); scene.add(stairLight, stairLight.target);
   // two more wall lamps over the ramp (the street's way down to the wall: the ramp has 8 m of dark wall to walk along). Each throws a warm pool on the wall, like the street's own lamps (a soft glow, not a light: every
-  // light costs a frame on the T14s); the one real light follows the camera along the steps and the ramp, then hands over to the street light at the wall. At the start (camera x under 3) it is the flight's own
+  // light costs a frame on a weak laptop); the one real light follows the camera along the steps and the ramp, then hands over to the street light at the wall. At the start (camera x under 3) it is the flight's own
   // lamp as it always was, so the start's frame is the one it was; by day the lamps and pools are off.
   // (Tom 11-27, "soft blobs") a wall lamp's pool as a lamp throws it: a hot spot at the fixture, a cone of light widening down the wall and ending in a soft arc, a short cone up, and a faint lift
   // over the whole tall strip, so the wall above the fixture is not black. 256 x 256 px for a POOL_W x POOL_H m plane; the fixture sits POOL_F down from the top of it.
