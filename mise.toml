@@ -49,6 +49,10 @@ run = "tools/write/write.sh"
 description = "Run tools/tags/schema.sql (or a .sql file you name) against the live tag store; safe to run again"
 run = "tools/tags/sql.sh"
 
+[tasks."tags:health"]
+description = "What the tag store and Vercel hold in a few lines (tags, waiting, blocks, leftovers, size, roles and grants, deployments and the storage policy) and what needs Tom; read-only, exit 1 when something does"
+run = "tools/tags/health.sh"
+
 [tasks."tags:db"]
 description = "Prove the tag save on a real Postgres: a throwaway database in a container on this PC, the table from tools/tags/schema.sql, sends racing for one spot (src/tags/tags.db.test.ts); about 10 s, nothing live is touched"
 depends = ["install"]
