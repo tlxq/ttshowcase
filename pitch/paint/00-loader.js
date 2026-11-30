@@ -49,15 +49,26 @@
         const line = R.shown < 1 || !R.fullAt ? S.line("film") : "ready"; if (line && line !== code.textContent) code.textContent = line;
         requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
-      // THE REVEAL: one function, swappable (Tom 11-30: the plain circle is a placeholder until the reveal is picked anew). Given k, how far the reveal is (0 to 1), and the stage (the veil that hides the film, with a mask hole;
-      // the ring's parts; where the ring stands, its radius g.r, the radius that clears the screen far, its line width lw), it sets what the visitor sees. At k = 1 the veil and the ring are left to be removed. The film plays under the veil all the while.
-      const reveal = (k, st) => { const e = ease(k), r = st.g.r + (st.far - st.g.r) * e; // the placeholder: the full ring is a round window onto the film and opens until it fills the screen; the ring's line gets wider and fades as it goes
-        st.veil.style.setProperty("--hole", r + "px"); st.svg.style.width = st.svg.style.height = 2.2 * r + "px"; st.arc.style.strokeWidth = st.lw * (1 + st.grow * e) + "px"; st.svg.style.opacity = 1 - e; st.pct.style.opacity = st.code.style.opacity = Math.max(0, 1 - k * 8); };
-      R.reveal = ms => new Promise(ok => { stop = true; const g = geom(), W = innerWidth, H = innerHeight, t1 = performance.now(),
-          st = { veil, svg, arc, pct, code, g, far: Math.hypot(Math.max(g.x, W - g.x), Math.max(g.y, H - g.y)) + 4, lw: parseFloat(getComputedStyle(arc).strokeWidth) || 2, grow: tk("--front-intro-reveal-grow") };
-        arc.removeAttribute("stroke-dasharray"); veil.style.setProperty("--rx", g.x + "px"); veil.style.setProperty("--ry", g.y + "px"); R.revealed = true;
-        const f = now => { const k = Math.min(1, (now - t1) / ms); reveal(k, st);
-          if (k < 1) requestAnimationFrame(f); else { veil.remove(); ring.remove(); doc.dataset.revealEnd = Math.round(now); ok(); } };
+      // THE REVEAL (Tom's pick 11-30, "water edge"): one function, swappable. Given k, how far the reveal is (0 to 1), and the stage st, it sets what the visitor sees. The film plays under the veil all the while; the veil is
+      // one full-screen svg path (the screen's rectangle with a hole, filled with the ground), so the hole covers the whole film layer, whatever it holds (the laptop's live sides come in slice b). The hole's edge is a circle whose
+      // radius wobbles like water (two sine waves, a few percent wide, calming to none as it opens) and grows from the ring to past the screen's corners. The ring's blue line follows that edge and fades; a few blue drips start on
+      // the lower half of it and run down, each ending in a bead, and fade. Cost per frame: one path of 141 points rebuilt (a few tenths of a ms of script), one full-screen fill and one stroke to paint (no layout, no filter).
+      const reveal = (k, st) => { const t1 = performance.now(), e = ease(k), N = 140, base = st.g.r + (st.far * st.reach - st.g.r) * e, amp = st.amp * (1 - k), tt = st.t * st.speed; let d = "";
+        for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, rr = base * (1 + amp * (Math.sin(a * 5 + tt) * .6 + Math.sin(a * 9 - tt * 1.3) * .4)); d += (i ? "L" : "M") + (st.g.x + Math.cos(a) * rr).toFixed(1) + " " + (st.g.y + Math.sin(a) * rr).toFixed(1); }
+        d += "Z"; st.hole.setAttribute("d", "M0 0H" + st.W + "V" + st.H + "H0Z" + d); st.edge.setAttribute("d", d); st.edge.style.opacity = 1 - e; st.pct.style.opacity = st.code.style.opacity = Math.max(0, 1 - k * 8);
+        st.drips.forEach((p, i) => { const L = st.g.r * (.4 + 1.6 * p.l) * ease(Math.min(1, Math.max(0, k * 1.6 - p.d * .4))), on = L > 1 && k < .92; p.line.style.display = p.bead.style.display = on ? "" : "none"; if (!on) return;
+          const sx = st.g.x + Math.cos(p.a) * base * (1 + amp), sy = st.g.y + Math.sin(p.a) * base * (1 + amp), w = st.lw * (1.6 - p.w);
+          p.line.setAttribute("x1", sx); p.line.setAttribute("x2", sx); p.line.setAttribute("y1", sy); p.line.setAttribute("y2", sy + L); p.line.style.strokeWidth = w + "px"; p.line.style.opacity = p.bead.style.opacity = 1 - e;
+          p.bead.setAttribute("cx", sx); p.bead.setAttribute("cy", sy + L); p.bead.setAttribute("r", w * 1.1); });
+        st.cost += performance.now() - t1; st.n++; };
+      R.reveal = ms => new Promise(ok => { stop = true; const g = geom(), W = innerWidth, H = innerHeight, t1 = performance.now(), NS = "http://www.w3.org/2000/svg", mk = (tag, cls, par) => { const n = document.createElementNS(NS, tag); if (cls) n.setAttribute("class", cls); par.appendChild(n); return n; },
+          hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, sv = mk("svg", "eHole", veil), hole = mk("path", "hole", sv), grp = mk("g", "drips", sv), edge = mk("path", "edge", sv), n = tk("--front-intro-reveal-drips");
+        sv.setAttribute("viewBox", "0 0 " + W + " " + H); hole.setAttribute("fill-rule", "evenodd"); veil.style.background = "transparent"; veil.style.webkitMaskImage = veil.style.maskImage = "none"; svg.style.opacity = 0; arc.removeAttribute("stroke-dasharray"); R.revealed = true;
+        const lw = parseFloat(getComputedStyle(arc).strokeWidth) || 2, st = { g, W, H, lw: lw * tk("--front-intro-reveal-stroke"), far: Math.hypot(Math.max(g.x, W - g.x), Math.max(g.y, H - g.y)) + 4, reach: tk("--front-intro-reveal-reach"), amp: tk("--front-intro-reveal-wobble"), speed: tk("--front-intro-reveal-wave"), pct, code, hole, edge, t: 0, cost: 0, n: 0,
+          drips: [...Array(Math.round(n))].map((_, i) => ({ a: Math.PI * (.15 + .7 * hash(i, 2)), l: hash(i, 5), d: hash(i, 8), w: hash(i, 4), line: mk("line", "drip", grp), bead: mk("circle", "bead", grp) })) };
+        edge.style.strokeWidth = st.lw + "px";
+        const f = now => { const k = Math.min(1, (now - t1) / ms); st.t = (now - t1) / 1000; reveal(k, st);
+          if (k < 1) requestAnimationFrame(f); else { doc.dataset.revealCost = (st.cost / st.n).toFixed(2); veil.remove(); ring.remove(); doc.dataset.revealEnd = Math.round(now); ok(); } };
         requestAnimationFrame(f); });
       // no film to open into (reduced motion, ?intro=old, a failed film): a plain fade
       R.dismiss = () => { stop = true; if (!veil.isConnected) return; const ms = tk("--front-intro-reveal-fade") * 1000; ring.style.transition = veil.style.transition = "opacity " + ms + "ms"; veil.style.opacity = ring.style.opacity = 0; setTimeout(() => { veil.remove(); ring.remove(); }, ms + 50); };

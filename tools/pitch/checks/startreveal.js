@@ -4,7 +4,7 @@
 // Also: the ring (dataset.ringAt, the page's clock) is on screen before the opening starts (the sampler's first open frame, the same clock); the film's clock moves within 200 ms after the opening ends (dataset.revealEnd); the ring is on screen at least ring-min seconds.
 async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.push(String(e)));
   await page.addInitScript(() => { const S = window.__samp = { frames: 0, bad: 0, badAt: -1, drawn: 0, hooked: false, firstOpen: -1, moveAtOpen: -1, veilFirst: null, last: 0, gaps: [] };
-    const hole = v => v ? parseFloat(v.style.getPropertyValue('--hole')) || 0 : 1e9; // no veil = fully open
+    const hole = v => v ? (v.querySelector('.eHole') ? 1 : parseFloat(v.style.getPropertyValue('--hole')) || 0) : 1e9; // no veil = fully open
     const tick = now => { const v = document.getElementById('eVeil'), earth = document.getElementById('earth'), vid = document.getElementById('eVid'); S.frames++; if (S.last && now - S.last > 60 && S.gaps.length < 40) S.gaps.push([Math.round(S.last), Math.round(now - S.last)]); S.last = now;
       if (S.veilFirst === null && document.body && document.getElementById('c')) S.veilFirst = !!v;
       if (vid && !S.hooked && vid.requestVideoFrameCallback) { S.hooked = true; const f = () => { S.drawn = S.drawn || Math.round(performance.now()); vid.requestVideoFrameCallback(f); }; vid.requestVideoFrameCallback(f); }
@@ -16,9 +16,9 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
   await page.goto('__URL__');
   const W = page.viewportSize().width < 800 ? 'phone' : 'desktop', shot = {}; // pictures to look at: the ring, then the opening half way
   for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.revealEnd)); i++) { await page.waitForTimeout(50);
-    const st = await page.evaluate(() => ({ ring: !!document.getElementById('eRing'), hole: parseFloat((document.getElementById('eVeil') || { style: { getPropertyValue: () => 0 } }).style.getPropertyValue('--hole')) || 0, shown: document.querySelector('#eRing .pct') ? document.querySelector('#eRing .pct').textContent : '' }));
+    const st = await page.evaluate(() => ({ ring: !!document.getElementById('eRing'), hole: document.querySelector('.eHole') ? 1 : 0, shown: document.querySelector('#eRing .pct') ? document.querySelector('#eRing .pct').textContent : '' }));
     if (!shot.ring && parseInt(st.shown) >= 15) { shot.ring = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring.png' }); }
-    if (!shot.open && st.hole > Math.min(page.viewportSize().width, page.viewportSize().height) * 0.3) { shot.open = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring-open.png' }); } }
+    if (!shot.open && st.hole) { shot.open = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring-open.png' }); } }
   const end = await page.evaluate(() => +document.documentElement.dataset.revealEnd || 0);
   res.t = await page.evaluate(() => { const d = document.documentElement.dataset, p = performance.getEntriesByType('paint').find(x => x.name === 'first-contentful-paint'); return { fcp: p ? Math.round(p.startTime) : 0, ring: +d.ringAt || 0, reveal: +d.introAt || 0, revealEnd: +d.revealEnd || 0, ready: +d.readyAt || 0 }; });
   if (end) { const c0 = await page.evaluate(() => document.getElementById('eVid').currentTime); await page.waitForTimeout(200); const c1 = await page.evaluate(() => document.getElementById('eVid').currentTime); res.film = [c0, c1]; if (!(c1 > c0)) errs.push('the film was not moving 200 ms after the ring had opened: ' + c0 + ' -> ' + c1); }

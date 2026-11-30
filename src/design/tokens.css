@@ -70,8 +70,12 @@
   --front-intro-ring-pct: 0.42; /* the percent in its middle: its size, of the ring's radius */
   --front-intro-ring-line: 0.15; /* the code line under it, of the ring's radius */
   --front-intro-ring-min: 0.8; /* s: the ring is on screen at least this long, so it never just blinks (the percent stays the real one) */
-  --front-intro-reveal: 1; /* s: the ring opens until the film fills the screen */
-  --front-intro-reveal-grow: 2; /* how much wider the ring's line gets while it opens, as it fades */
+  --front-intro-reveal: 1.4; /* s: the ring opens into the film, its edge wobbling like water */
+  --front-intro-reveal-wobble: 0.09; /* how much the edge wobbles at first, of its radius; it calms to none as it opens */
+  --front-intro-reveal-wave: 3; /* how fast the wobble moves (radians a second) */
+  --front-intro-reveal-reach: 1.15; /* the edge ends this far past the screen's farthest corner */
+  --front-intro-reveal-stroke: 1.4; /* the blue line on the edge, as wide as the ring's line times this */
+  --front-intro-reveal-drips: 9; /* blue drips that run down from the lower half of the edge */
   --front-intro-reveal-fade: 0.3; /* s: the plain fade of the reduced-motion start, and of a start without the film */
   --front-intro-phone-rest: 1.2; /* a phone's camera rest before the glide (m) */
   --front-intro-phone-turn: 0.72; /* a phone's start shift to the left (m, camera and its aim) */

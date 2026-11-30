@@ -245,6 +245,10 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 /* loading 1 (Tom 11-30): in the page itself, so it is the first thing drawn. The veil is the dark ground; the earth (the film) plays under it and shows through a round hole that opens from the ring (--hole, set by 00-loader.js). */
 .eVeil { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: var(--look-ground); --rx: 50%; --ry: calc(100% * var(--front-intro-ring-y)); --hole: 0px;
   -webkit-mask-image: radial-gradient(circle at var(--rx) var(--ry), transparent calc(var(--hole) - .5px), #000 calc(var(--hole) + .5px)); mask-image: radial-gradient(circle at var(--rx) var(--ry), transparent calc(var(--hole) - .5px), #000 calc(var(--hole) + .5px)); }
+.eVeil .eHole { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } /* the opening: the screen with a wobbling round hole in it (00-loader.js, reveal) */
+.eHole .hole { fill: var(--look-ground); }
+.eHole .edge, .eHole .drip { fill: none; stroke: var(--front-spray); stroke-linecap: round; stroke-linejoin: round; }
+.eHole .bead { fill: var(--front-spray); }
 .eRing { position: fixed; z-index: 9; left: 50%; top: calc(100% * var(--front-intro-ring-y)); width: 0; height: 0; pointer-events: none; --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r)); color: var(--look-text); font-family: var(--front-code); }
 .eRing svg { position: absolute; left: 0; top: 0; width: calc(var(--rr) * 2.2); height: calc(var(--rr) * 2.2); transform: translate(-50%, -50%); overflow: visible; fill: none; }
 .eRing .track, .eRing .arc { fill: none; vector-effect: non-scaling-stroke; stroke-width: calc(var(--rr) * var(--front-intro-ring-stroke)); }
