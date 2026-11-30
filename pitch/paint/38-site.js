@@ -1,6 +1,6 @@
   // ---- moment 4: the building site (Tom 11-27): the back door opens onto ONE off-white site container, 8 m x 2.6 m, straight across the street from it (its painted face turned to the door,
   // the camera looks up the street at it from the pavement). The Edge piece is painted on it (CREDITS.txt): late-loaded, one picture over the whole side for laptop and phone (Tom 11-29), the three links
-  // sprayed in a row along its foot; a phone pans along it (80-admin.js sitePan). One site floodlight with two heads on a bracket from its roof lights it (off by day; Tom 11-30, the tripod lamps went 11-29); a steel mesh fence on concrete feet runs from both ends of the container along the
+  // sprayed in a row along its foot; a phone pans along it (80-admin.js sitePan). Two small site floodlights clamped to its roof rail light it (off by day; Tom 11-30, the tripod lamps went 11-29); a steel mesh fence on concrete feet runs from both ends of the container along the
   // street to the end wall; behind the fence, what the mesh shows: a dark concrete building frame with a few work lights and, far off, one crane with its red light.
   // The container's ribs are shallow and wide (a site office's panel: 12 mm deep, 287 mm to a rib), so a thin link tag laid across them stays one line from any angle the walk looks from; the paint is
   // laid FLAT over the crests, and the ribs reach it as light (its normals lean over each flank like the metal's), so it can never slide or break across them (the rib test, 11-27).
@@ -61,19 +61,18 @@
         const sh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .6, fog: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.add(sh); }
       return { m, at, w, h, k, ready: () => texReady(file), protect: (name, [x0, y0, x1, y1]) => PROT.push([name, at(x0, y0), at(x1, y1)]), zw: 0 }; };
     const B = painted("assets/site_laptop.webp", NR * P, YF0, [1920, 576]); // the edgeflow piece IS the side (Tom 11-29): its letters span it, its clouds reach every edge; one picture for laptop and phone (a phone needn't see it all at once)
-    // ---- the container's light (Tom 11-30: the light needs a lamp in view; the tripods had gone 11-29, they looked off): ONE site floodlight on a steel bracket
-    // from the middle of the roof's front edge, reaching out over the street, with two heads turned to the two halves of the piece (one head can't light 8 m
-    // evenly). The heads' backs face the camera, so no bright lamp face competes with the piece; their glass glows only from below and the side.
-    const lamps = [], heads = [], AY = Y0 + H + .45, AZ = ZF - 2.3, faceM = new THREE.MeshBasicMaterial({ color: 0x3b3e43 });
-    { const tube = (len, r = .025) => new THREE.CylinderGeometry(r, r, len, 8);
-      add(tube(.45), grey, CX, Y0 + H + .225, ZF + .1); // the post, clamped to the roof's front rail
-      const arm = add(tube(ZF + .1 - AZ), grey, CX, AY, (ZF + .1 + AZ) / 2); arm.rotation.x = Math.PI / 2; // the arm out over the street
-      const bar = add(tube(.7, .02), grey, CX, AY, AZ); bar.rotation.z = Math.PI / 2; } // the bar the two heads hang from
-    for (const sx of [-1, 1]) { const hx = CX + sx * .3, aim = V(CX + sx * 1.3, Y0 + .9, ZF);
-      const head = new THREE.Group(); head.position.set(hx, AY - .1, AZ); group.add(head); head.lookAt(aim);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(.24, .17, .07), grey); head.add(box); // the housing
+    // ---- the container's light (Tom 11-30: the light needs a lamp in view; the tripods had gone 11-29, they looked off): two small site floodlights clamped
+    // low on the roof's front rail, each on a short bracket, turned down to its half of the piece; they sit just above the roof line, so they never read as a
+    // street lamp. Each beam is worked out from a point out over the street (a head this close to the wall can't light 8 m evenly from where it hangs).
+    const lamps = [], heads = [], faceM = new THREE.MeshBasicMaterial({ color: 0x3b3e43 });
+    for (const sx of [-1, 1]) { const hx = CX + sx * 1.6, hy = Y0 + H + .22, hz = ZF - .32, aim = V(CX + sx * 1.3, Y0 + .9, ZF);
+      const post = add(new THREE.CylinderGeometry(.02, .02, .22, 8), grey, hx, Y0 + H + .11, ZF + .04); // the clamp's short post on the roof rail
+      const arm = add(new THREE.CylinderGeometry(.018, .018, .36, 8), grey, hx, hy, (ZF + .04 + hz) / 2); arm.rotation.x = Math.PI / 2; // and its short arm out
+      const head = new THREE.Group(); head.position.set(hx, hy, hz); group.add(head); head.lookAt(aim);
+      head.add(new THREE.Mesh(new THREE.BoxGeometry(.24, .17, .07), grey)); // the housing
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(.2, .13), faceM); glass.position.z = .036; head.add(glass); heads.push(head);
-      const sp = new THREE.SpotLight(0xffe0bc, 0, 17, 1.0, 1, 1.4); sp.position.copy(head.localToWorld(V(0, 0, .12))); sp.target.position.copy(aim); scene.add(sp, sp.target);
+      const from = V(CX + sx * .3, Y0 + H + .35, ZF - 2.3); // where the beam is worked out from: out over the street (it lit the piece evenly in round 1)
+      const sp = new THREE.SpotLight(0xffe0bc, 0, 17, 1.0, 1, 1.4); sp.position.copy(from); sp.target.position.copy(aim); scene.add(sp, sp.target);
       lamps.push(sp); }
     // ---- the fence: steel mesh panels (3.5 m x 2 m) on concrete feet, from both ends of the container along the street to the end wall (x 104); see-through, so what stands behind it is built
     const FZ = ZF + .3, FW = 3.5, FH = 2, fence = [[X0, -1, 3], [X1, 1, 10]]; // [start x, direction, panels]
@@ -113,8 +112,8 @@
       // the plane is turned to face the camera, so its picture is mirrored: the jib's tip (picture x 500 of 512, y 20 of 512 from the top) is at the world's x below the plane's middle
       halo(CRANE.x + (500 / 512 - .5) * CRANE.s, Y0 + CRANE.s / 2 - 1 + (.5 - 70 / 512) * CRANE.s, CRANE.z - .1, 1.8, 0xff2a1a); }
     const hz = new THREE.Mesh(new THREE.PlaneGeometry(240, 40), new THREE.MeshBasicMaterial({ map: glow, color: 0x4a6490, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 })); hz.position.set(CX, Y0 + 4, 80); hz.rotation.y = Math.PI; group.add(hz);
-    // the floodlight's glow, just in front of each head's glass: from the street the heads are seen from behind, and this is what says they are lit
-    const lampGlow = heads.map(h => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffe0bc, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.scale.set(.7, .7, 1); sp.position.copy(h.localToWorld(V(0, 0, .1))); group.add(sp); return sp; });
+    // the floodlights' glow, a small warm rim at each head's lower front edge: from the street the heads are seen from behind, and this is what says they are lit
+    const lampGlow = heads.map(h => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffe0bc, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 })); sp.scale.set(.25, .25, 1); sp.position.copy(h.localToWorld(V(0, -.07, .06))); group.add(sp); return sp; });
     return { L, H, D, CX, ZF, X0, X1, Y0, B, bodyM, dayRibs, lamps, heads, faceM, lampGlow, work, workM, workL, halos, craneM, hz, group };
   })();
   const siteLamps = SITE.lamps;
@@ -128,7 +127,7 @@
   function siteActive(on) { if (on === siteWas) return; siteWas = on; SITE.group.visible = on; }
   siteActive(false);
   const FACE_OFF = new THREE.Color(0x3b3e43), FACE_ON = new THREE.Color(0xffe0bc); // the floodlight's glass: the housing's grey when off, the light's own colour when on
-  function siteOn(k) { siteLamps.forEach(l => l.intensity = LAMP_I * k); SITE.faceM.color.copy(FACE_OFF).lerp(FACE_ON, k); SITE.lampGlow.forEach(g => g.material.opacity = .6 * k); SITE.workM.emissiveIntensity = 2 * k; SITE.workL.forEach(l => l.intensity = 6 * k); SITE.halos.forEach((h, i) => h.sp.material.opacity = k * (i === SITE.halos.length - 1 ? .9 : .35));
+  function siteOn(k) { siteLamps.forEach(l => l.intensity = LAMP_I * k); SITE.faceM.color.copy(FACE_OFF).lerp(FACE_ON, k); SITE.lampGlow.forEach(g => g.material.opacity = .35 * k); SITE.workM.emissiveIntensity = 2 * k; SITE.workL.forEach(l => l.intensity = 6 * k); SITE.halos.forEach((h, i) => h.sp.material.opacity = k * (i === SITE.halos.length - 1 ? .9 : .35));
     SITE.craneM.color.setHex(0x07080b); SITE.hz.material.opacity = k * .9; SITE.dayRibs.material.opacity = 0; SITE.bodyM.color.setHex(0xffffff); }
-  function siteLights(n) { SITE.faceM.color.copy(FACE_OFF).lerp(SITE.faceM.color, n); SITE.lampGlow.forEach(g => g.material.opacity *= n); SITE.workL.forEach(l => l.intensity *= n); SITE.workM.emissiveIntensity *= n; SITE.halos.forEach(h => h.sp.material.opacity *= n); SITE.hz.material.opacity *= n; SITE.craneM.color.setHex(0x5b6370); SITE.dayRibs.material.opacity = 1 - n; SITE.bodyM.color.setHex(0xffffff).lerp(DAY_BODY, 1 - n); } // by day: a greyer, more worn off-white (f2) and ribs that read
+  function siteLights(n) { SITE.faceM.color.lerp(FACE_OFF, 1 - n); SITE.lampGlow.forEach(g => g.material.opacity *= n); SITE.workL.forEach(l => l.intensity *= n); SITE.workM.emissiveIntensity *= n; SITE.halos.forEach(h => h.sp.material.opacity *= n); SITE.hz.material.opacity *= n; SITE.craneM.color.setHex(0x5b6370); SITE.dayRibs.material.opacity = 1 - n; SITE.bodyM.color.setHex(0xffffff).lerp(DAY_BODY, 1 - n); } // by day: a greyer, more worn off-white (f2) and ribs that read
   const DAY_BODY = new THREE.Color(0xb9b6aa);
