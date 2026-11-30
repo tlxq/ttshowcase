@@ -174,3 +174,77 @@ test("every page script that taps the bucket waits for it to be full first (F-SH
   }
   assert.match(readFileSync(join(dir, "sheet.js"), "utf8"), /await bucketFull\(page\)/);
 });
+
+// A check that is not about the start may skip the film (tipBucket(page, { film: false })). Only on the page's own ?intro=old start, and only after the
+// state the film's seconds give a visitor: every file in, every shader built.
+test("tipBucket(page, { film: false }) needs the no-film page, then waits for the files and the shaders before the full bucket", async () => {
+  const waits = [];
+  const mk = (url) => ({
+    context: () => ({ route: async () => {} }),
+    url: () => url,
+    waitForFunction: async (fn) => (
+      waits.push(String(fn)),
+      { jsonValue: async () => ({ x: 1, y: 2 }) }
+    ),
+    mouse: { click: async () => {} },
+  });
+  const script =
+    "async page => { await tipBucket(page, { film: false }); return JSON.stringify({ errs: [] }); }";
+  await assert.rejects(
+    eval(wrap(script))(mk("http://127.0.0.1:1/paint.html?hour=23")),
+    /needs the page opened with noFilm\(url\)/,
+  );
+  assert.equal(waits.length, 0, "it must not wait on a page that still plays the film");
+  const ok = JSON.parse(
+    await eval(wrap(script))(mk("http://127.0.0.1:1/paint.html?hour=23&intro=old")),
+  );
+  assert.deepEqual(ok.errs, []);
+  assert.match(waits[0], /complete\("start"\)[\s\S]*complete\("walk"\)[\s\S]*warmDrained/);
+  assert.match(waits[1], /dataset\.readyAt/, "then the same full-bucket wait as with the film");
+});
+
+test("noFilm adds the page's own ?intro=old to a url with or without a query", async () => {
+  const f = fake(
+    "async page => JSON.stringify({ errs: [], a: noFilm('http://x/paint.html'), b: noFilm('http://x/paint.html?hour=23') })",
+  );
+  const res = JSON.parse(await f.run());
+  assert.equal(res.a, "http://x/paint.html?intro=old");
+  assert.equal(res.b, "http://x/paint.html?hour=23&intro=old");
+});
+
+test("a check skips the film on every page it opens, and the checks about the start keep it", () => {
+  const dir = join(root, "tools/pitch/checks");
+  const skipping = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".js"))) {
+    const src = readFileSync(join(dir, f), "utf8");
+    if (!/film: false/.test(src)) continue;
+    skipping.push(f.replace(".js", ""));
+    const bare = src.match(/(goto|open)\('__URL__[^']*'/g) || [];
+    assert.deepEqual(bare, [], `${f} skips the film for the bucket but opens a page with the film`);
+  }
+  for (const keep of [
+    "startbytes",
+    "startreveal",
+    "startslow",
+    "startfail",
+    "startfilm",
+    "startclick",
+    "startkey",
+    "startload",
+    "streetup",
+    "lateload",
+    "lateabort",
+    "fall",
+    "waits",
+    "endwaits",
+    "tagsfull",
+    "contrast",
+    "reduced",
+  ]) {
+    assert.ok(
+      !skipping.includes(keep),
+      `${keep} is about the start, the loading or the frame speed: it keeps the film`,
+    );
+  }
+  assert.ok(skipping.length >= 10, "the checks that skip the film were not found");
+});

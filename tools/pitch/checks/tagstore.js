@@ -14,7 +14,7 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
     { tool: 'chisel', col: '#d42a2a', seed: 22, pts: [100, 300, 300, .5, 400, 300, 340, .5], dr: [[4, 200, 0]] }] })), [x, y]);
   const load = async () => { await page.reload(); await page.waitForTimeout(600); };
   const posts = async () => (await api('/api/tags-local/stats')).posts;
-  await page.goto('__URL__'); await fresh(); await api('/api/tags-local/reset', 'POST'); await page.goto('__URL__');
+  await page.goto(noFilm('__URL__')); await fresh(); await api('/api/tags-local/reset', 'POST'); await page.goto(noFilm('__URL__'));
 
   // 1. the first send fails (502): nothing shows, it stays unsent; the next load sends it again
   await seedTag(-12, 3); await api('/api/tags-local/fail?times=1&status=502', 'POST'); await load();
@@ -70,8 +70,8 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   if (res.own.tags || res.own.at || !res.own.shown) errs.push('the maker sees the tag twice (once from the store), or not from their own browser: ' + JSON.stringify(res.own));
 
   // 4. a waiting tag's spot: the frame turns yellow with its own words
-  await fresh(); await page.goto('__URL__');
-  await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  await fresh(); await page.goto(noFilm('__URL__'));
+  await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   await page.evaluate(() => scrollTo(0, Math.round(visitY() + (svY(0) - visitY()) * .55))); await page.waitForTimeout(2500); // Leave your tag is the sticker on the street light's pole (the pole is in view here)
   let on = false; for (let i = 0; i < 60 && !on; i++) { on = await page.evaluate(() => document.getElementById('tagHot').style.display === 'block'); if (!on) await page.waitForTimeout(200); }
@@ -99,8 +99,7 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   await fresh(); await seedTag(-11.5, 3); await load(); res.lost = await settle(s => s.sent === 'taken', 50); const lostPosts = await posts();
   if (res.lost.sent !== 'taken' || !res.lost.lost || !res.lost.leave || res.lost.shown) errs.push('a tag whose spot was taken first must not show as up, and Leave your tag must be back: ' + JSON.stringify(res.lost));
   await load(); await page.waitForTimeout(800); if ((await posts()) !== lostPosts) errs.push('a tag whose spot was taken was sent again without a new spot');
-  for (let i = 0; i < 80 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(250);
-  { const b = await page.evaluate(() => window.bucketAt()); await page.mouse.click(b.x, b.y); }
+  await tipBucket(page, { film: false });
   await page.waitForFunction(() => !!window.pickTest && document.documentElement.style.overflow === '', null, { timeout: 40000 });
   await page.evaluate(() => document.getElementById('leave').click()); await page.waitForTimeout(2500);
   res.lostPick = { ...(await state()), hint: await page.evaluate(() => document.getElementById('pickHint').textContent) };
@@ -111,7 +110,7 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
 
   // 6. names are no part of the wall pictures: a laptop pointer over a tag (a tap on a phone) opens a label with the name; the visitor's own tag also offers Take it down, asked first;
   // the link that takes the tag down later is shown once after the send, and works; taking down frees the device
-  await api('/api/tags-local/reset', 'POST'); await fresh(); await seedTag(-12, 3); await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page);
+  await api('/api/tags-local/reset', 'POST'); await fresh(); await seedTag(-12, 3); await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false });
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   res.sent6 = await settle(s => s.sent === 'yes', 50); const ownId = res.sent6.id;
   res.link = await page.evaluate(() => window.nameTest.link());
@@ -120,7 +119,7 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   await page.evaluate(() => document.getElementById('downClose').click());
   // a full wall: 30 more tags (named Seed n), then the page starts again; the own tag is the newest, so it is the one under the pointer
   await api('/api/tags-local/seed?n=30', 'POST'); const n0 = (await api('/api/tags-local/rows')).length;
-  await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page); for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
+  await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }); for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   await settle(s => s.shown, 30);
   await page.evaluate(() => scrollTo(0, Math.round(visitY() + (svY(0) - visitY()) * .55))); await page.waitForTimeout(2500);
   let c = await page.evaluate(id => window.nameTest.center(id), ownId);
