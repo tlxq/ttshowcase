@@ -13,7 +13,8 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   const at = () => page.evaluate(() => ({ ready: +document.documentElement.dataset.readyAt || null, wall: +document.documentElement.dataset.wallAt || null }));
   const run = async (q, early, store) => {
     await page.goto('__URL__' + q);
-    for (let i = 0; i < 60 && !(await page.evaluate(([early, store]) => document.documentElement.dataset.readyAt && (early || document.documentElement.dataset.wallAt && (!store || document.documentElement.dataset.storeAt)), [early, store])); i++) await page.waitForTimeout(early ? 20 : 250);
+    // the bucket fills in ~12 s since the start film (11-30): wait for it, not a fixed 1.2 s, or the early run measured the film's own work as "after the tap"
+    await page.waitForFunction(([early, store]) => document.documentElement.dataset.readyAt && (early || document.documentElement.dataset.wallAt && (!store || document.documentElement.dataset.storeAt)), [early, store], { polling: early ? 20 : 250, timeout: 30000 }).catch(() => {});
     const before = await at();
     await page.evaluate(() => { const F = window.__F = [], L = window.__L = []; new PerformanceObserver(l => { for (const e of l.getEntries()) { for (const x of e.scripts) if (x.invokerType !== 'user-callback' && x.duration > 30) L.push(Math.round(x.duration) + ' ms (' + x.invoker + ')'); } }).observe({ type: 'long-animation-frame' }); let last = 0; (function f(now) { if (last) F.push(now - last); last = now; requestAnimationFrame(f); })(); });
     await tipBucket(page) /* wrap.mjs: once the bucket is full */;
