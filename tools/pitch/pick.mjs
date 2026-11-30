@@ -2,6 +2,7 @@
 //   node tools/pitch/pick.mjs <check name>...   reads the changed files from git (against master's merge-base, plus
 //   uncommitted and new files) and prints four lines: the mode (all, some or none), the picked checks, one sentence,
 //   and the name a pass is saved under.
+// PITCH_BASE=<ref> compares against that ref instead of master (to try the picker on a branch that already holds the change).
 // A file the map does not know, or one that is shared, picks every check. Nothing changed that the pitch uses: none.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -85,7 +86,9 @@ export function say(r, names, nFiles) {
 export function changedFiles(cwd) {
   const git = (...a) => spawnSync("git", a, { cwd, encoding: "utf8" });
   let base = "";
-  for (const ref of ["master", "origin/master"]) {
+  for (const ref of process.env.PITCH_BASE
+    ? [process.env.PITCH_BASE]
+    : ["master", "origin/master"]) {
     const r = git("merge-base", "HEAD", ref);
     if (r.status === 0) {
       base = r.stdout.trim();
