@@ -255,12 +255,13 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .eRing .track { stroke: var(--look-plate-edge); }
 .eRing .arc { stroke: var(--front-spray); stroke-linecap: round; }
 .eRing .pct { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-pct)); line-height: 1; white-space: nowrap; }
-.eRing .code { position: absolute; left: 0; top: calc(var(--rr) * 1.5); transform: translate(-50%, -50%); font-weight: 500; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: nowrap; color: var(--look-soft); }
-@media (max-aspect-ratio: 4/5) { .eVeil { --ry: calc(100% * var(--front-intro-ring-y-phone)); } .eRing { top: calc(100% * var(--front-intro-ring-y-phone)); --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r-phone)); } }
+.eRing .code { position: absolute; left: 0; top: calc(var(--rr) * 1.5); transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: pre; color: var(--look-soft); }
+@media (max-aspect-ratio: 4/5) { .eRing .code { font-size: var(--front-intro-ring-line-phone); } .eVeil { --ry: calc(100% * var(--front-intro-ring-y-phone)); } .eRing { top: calc(100% * var(--front-intro-ring-y-phone)); --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r-phone)); } }
 @media (prefers-reduced-motion: reduce) { .eRing { display: none; } } /* no ring and no opening: the ground, then a plain fade (00-loader.js, dismiss) */
 .eLoad { position: fixed; right: var(--gutter); bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: 4px; padding: var(--s2) var(--s2); background: var(--look-plate); border: 1px solid var(--look-plate-edge); font: 500 var(--look-label-phone)/1 "JetBrains Mono", ui-monospace, monospace; color: var(--look-cream); white-space: nowrap; transition: opacity .5s; }
 .eLoad .l { display: flex; align-items: center; }
-.eLoad:not(.go) .l { display: none; } /* the plate says only the go line; the start's steps are the ring's (loading 1) */
+.eLoad #eBar { display: block; height: 2px; background: linear-gradient(var(--front-spray) 0 0) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--look-plate-edge); } /* the start's real progress (loading 2), under its line */
+.eLoad.go #eBar { display: none; }
 .eLoad.go .l::before { content: ">"; color: var(--front-spray); margin-right: 1ch; }
 .eLoad.go .l::after { content: ""; width: .55em; height: 1.35em; margin: -.2em 0 -.2em .25em; background: var(--front-spray); animation: eCur 1.04s steps(1) infinite; }
 @keyframes eCur { 50% { opacity: 0; } }

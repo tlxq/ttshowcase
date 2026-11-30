@@ -15,11 +15,17 @@
     // as the view glides down, it comes closer until the soil is as wide as the screen. zoomCam: film px of glide over which it comes closer; backW, blur, dark: the still copy's width in px, its blur in its own px, how much of its light is kept;
     // calmDt, calmN, calmMax: the film starts after calmN frames in a row shorter than calmDt s (the 3D scene's build and its first, long frames are over), or calmMax ms after the first frame
     // warmMs, warmMax: the shaders' warm-up draws for at most warmMs ms a frame; the film starts warmMax ms after the first frame even if it is not done
-    const FW = { zoomCam: T_("film-zoom"), backW: T_("side-width"), blur: T_("side-blur"), dark: T_("side-dark"), warmMs: T_("warm-frame"), warmMsReveal: T_("warm-frame-reveal"), revealMs: T_("reveal") * 1000 }, back = document.getElementById("eBack"); let backKey = "", warmGo = false, warmStepL = null, warmN = 0, revealAt = 0, opening = false, faceWant = false, filmReady = false;
-    function drawBack() { const W = innerWidth, H = innerHeight, key = W + "x" + H, im = drawBack.im; if (!back || !im || !im.naturalWidth || key === backKey) return; backKey = key;
-      if (W / H <= FILM_W / FILM_H) { back.style.display = "none"; return; } const w = FW.backW, h = Math.max(8, Math.round(w * H / W)), x = back.getContext("2d"), m = FW.blur * 3; back.width = w; back.height = h;
-      if ("filter" in x) x.filter = `blur(${FW.blur}px)`; x.drawImage(im, -m, 0, w + 2 * m, h); x.filter = "none"; // the whole picture, pulled out to the screen's width: its sky and its ground stand at the film's own heights, so the sides carry on from the film's edges. Without canvas filters the small picture's own enlargement is the blur
-      const d = x.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { a[i] = a[i + 1] = a[i + 2] = (.299 * a[i] + .587 * a[i + 1] + .114 * a[i + 2]) * FW.dark; a[i + 3] = 255; } x.putImageData(d, 0, 0); back.style.display = ""; }
+    const FW = { zoomCam: T_("film-zoom"), backW: T_("side-width"), blur: T_("side-blur"), dark: T_("side-dark"), warmMs: T_("warm-frame"), warmMsReveal: T_("warm-frame-reveal"), revealMs: T_("reveal") * 1000, quiet: T_("quiet") * 1000 }, back = document.getElementById("eBack"); let lastLine = "", shownP = 0, backKey = "", warmGo = false, warmStepL = null, warmN = 0, revealAt = 0, revealEndAt = 0, opening = false, faceWant = false, warmDone = false, filmReady = false;
+    // the sides of a wide screen (Tom 11-30): the same film, live, in grey and soft and about 0.42 as bright, behind the upright film. One decode: the film's own; each new picture of it is drawn small (FW.backW wide, the whole portrait picture pulled
+    // out to the screen's width: its sky and its ground stand at the film's own heights, so the sides carry on from the film's edges) into a canvas, and the grey and the dark are the browser's filter on that canvas.
+    // Cost: one drawImage of the film into a 160 x ~100 canvas per film picture (30 a second), with the blur on that small size: under half a millisecond (html.dataset.sideMs is the measured average). Before the film's first picture: its still poster.
+    let backLive = false, sideT = 0, sideN = 0;
+    function drawBack() { if (!back) return; const W = innerWidth, H = innerHeight, key = W + "x" + H, w = FW.backW, x = back.getContext("2d");
+      if (key !== backKey) { backKey = key; if (W / H <= FILM_W / FILM_H) { back.style.display = "none"; backLive = false; return; } back.width = w; back.height = Math.max(8, Math.round(w * H / W)); back.style.display = ""; backLive = true;
+        back.style.filter = "grayscale(1) brightness(" + FW.dark + ")" + ("filter" in x ? "" : " blur(" + FW.blur * W / w + "px)"); } // without canvas filters the small picture's own enlargement is most of the blur
+      const im = vid.readyState >= 2 && vid.videoWidth ? vid : drawBack.im; if (!backLive || !im || back.style.visibility === "hidden" || im === drawBack.im && !im.naturalWidth) return; const t1 = performance.now(), m = FW.blur * 3;
+      if ("filter" in x) x.filter = `blur(${FW.blur}px)`; x.drawImage(im, -m, 0, w + 2 * m, back.height); if ("filter" in x) x.filter = "none";
+      if (++sideN % 60 === 0) document.documentElement.dataset.sideMs = ((sideT += performance.now() - t1) / 60).toFixed(2), sideT = 0; else sideT += performance.now() - t1; }
     const poster = new Image(); poster.onload = () => { drawBack.im = poster; drawBack(); }; poster.src = vid.getAttribute("poster"); // also: the intro shows once its poster is in (E.tick)
     let stripH = 2370, started = false, et = 0, lt = 0, rate = 1, skipping = false, Tj = 0, shapeKey = "", glide = null, veinX = -1, veins = null, drawn = null, outS = null, streamT = -1, lastRip = -9, tx = "", dyV = 0, O = null, yEdge3 = 0, cam1 = 0, stainK = 0, mouthK = 0;
     // a phone draws the 3D scene at 2 device pixels per pixel at most during the intro (the walk starts at up to 3: 00-setup.js); the walk's own size comes back when the bucket is full and stands still
@@ -45,14 +51,15 @@
         scan: for (; r < h; r++) for (let i = 0; i < w; i++) if (d[(r * w + i) * 4 + 3] < 250) break scan; opaqueH = Math.max(0, (r - 2) / h * stripH); }
       for (const c of [cvTop, cvT, cvSoak]) if (window.createImageBitmap) createImageBitmap(c, 0, 0, 1, 1).then(b => b.close(), () => {}); // the drawing is carried out now, while the film holds on the can, not when the picture first comes into view
       baked = true; veinX = -1; if (et < J0) shapeKey = ""; }
-    Promise.all([strip, soakSrc].map(im => im.decode().catch(() => {}))).then(bake); // both pictures are decoded before anything moves
+    Promise.all([[strip, "earth.webp"], [soakSrc, "soak.webp"]].map(([im, f]) => { const st = LOADER.step("start", "decoding " + f, 30000); return LOADER.url("assets/intro/" + f, { group: "start", prio: 1 }).then(u => { im.src = u; return im.decode().catch(() => {}); }, () => {}).then(() => st.done()); })).then(bake); // both pictures are fetched through the queue and decoded before anything moves
     const fail = () => { E.on = false; E.rest = E.rx = E.rz = E.dy = 0; setPR(PR_WALK); faceEnd(); box.remove(); if (loadEl) loadEl.remove(); document.documentElement.classList.remove("earth-on"); if (LOADER.ring) LOADER.ring.dismiss(); };
     vid.addEventListener("error", fail); strip.addEventListener("error", fail);
     // the film comes through the loader (its real bytes are the ring's percent) and plays from the blob it made: one request, nothing left to stall, and the ring's "film is whole" is true (267 KB: no need to play while it arrives)
     LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0 }).then(b => { vid.src = URL.createObjectURL(b); vid.load(); filmReady = true; }, fail);
     // the ring opens into the film once its first picture is really drawn (requestVideoFrameCallback; the 'playing' event where there is none, and at the latest a second and a half on)
     const beginReveal = () => { if (revealAt || !E.on) return; revealAt = performance.now(); opening = true; document.documentElement.dataset.introAt = Math.round(revealAt - t0); performance.mark("intro");
-      if (LOADER.ring) LOADER.ring.reveal(FW.revealMs).then(() => { opening = false; faceWant = true; }); else { opening = false; faceWant = true; } }; // his face frames are decoded a moment after the opening is over (E.tick): a long frame in it would be seen
+      if (LOADER.ring) LOADER.ring.reveal(FW.revealMs).then(() => { opening = false; revealEndAt = performance.now(); faceWant = true; }); else { opening = false; revealEndAt = performance.now(); faceWant = true; }
+      if (back && vid.requestVideoFrameCallback) { const f = () => { if (!E.on || !box.isConnected) return; drawBack(); vid.requestVideoFrameCallback(f); }; vid.requestVideoFrameCallback(f); } }; // his face frames are decoded a moment after the opening is over (E.tick): a long frame in it would be seen
     E.on = true; document.documentElement.classList.add("earth-on"); if (NARROW) Object.assign(E, { rest: REST_M, rx: RX, rz: RZ }); // a phone starts leant (the camera the film's rest needs); only a running intro sets it
     // ---- soft round sprites in the paint's blue (the last stretch of the soak, below the root picture): they lift the soil (screened in)
     const sprite = (r, g, b) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.5)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c; };
@@ -120,7 +127,7 @@
     const lipW = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, -.5, 0), lipMat); lipW.position.set(0, -.11, .012); lipW.visible = false; outlet.add(lipW);
     let nameIn = false, nameRO = .2;
     // the name's picture: letters of the Don Graffiti font rendered into a picture (its licence allows that; the font file itself is never in the repo or served).
-    { const im = new Image(), use = () => { const t = new THREE.Texture(im); t.anisotropy = maxAniso; t.needsUpdate = true; nameD.material.map = t; nameD.material.needsUpdate = true; nameIn = true; placeName(); try { renderer.initTexture(t); } catch (e) {} }; im.onload = () => im.decode().then(use, use); im.src = NAME.src; } // decoded off the page's own thread and sent to the graphics card at once, behind the film: its first drawing, as the wall arrives, was one long frame (the picture was decoded there) // read as plain numbers (no colour decoding): its grey is a moment, not a colour
+    { const im = new Image(), use = () => { const t = new THREE.Texture(im); t.anisotropy = maxAniso; t.needsUpdate = true; nameD.material.map = t; nameD.material.needsUpdate = true; nameIn = true; placeName(); try { renderer.initTexture(t); } catch (e) {} }; im.onload = () => im.decode().then(use, use); LOADER.url(NAME.src, { group: "start", prio: 3 }).then(u => { im.src = u; }, () => {}); } // decoded off the page's own thread and sent to the graphics card at once, behind the film: its first drawing, as the wall arrives, was one long frame (the picture was decoded there) // read as plain numbers (no colour decoding): its grey is a moment, not a colour
     // where it lies: the O's centre on the outlet's, a metre of wall is PXM picture px, as large as NAME.max allows with its outermost points inside the frame
     function placeName() { if (!O) return; camera.updateMatrixWorld();
       const W = innerWidth, cx = outlet.position.x, cy = outlet.position.y, zU = -.52, m = NAME.margin, fits = s => NAME.pts.every(([x, y]) => { const [sx, sy] = proj0(cx + (x - NAME.ox) * s / PXM, cy + (NAME.oy - y) * s / PXM, zU); return sx >= m && sx <= W - m && sy >= m; });
@@ -248,9 +255,11 @@
     E.skip = () => { if (started && !E.streamOn && !skipping && et > .3) { skipping = true; rate = 5; vid.playbackRate = 5; } };
     addEventListener("pointerdown", E.skip); addEventListener("keydown", E.skip);
     // the story's clock (not a load count: the real count is the ring's, loading 1): 0 at the first frame, 60 % at the end of the glide and still creeping while the bead waits, the rest as the bucket fills. It drives the stream and the bucket's level.
-    let cNow = 0;
+    let cNow = 0; warmStepL = LOADER.step("start", "compiling shaders", 300000); // registered now, so the start is not whole before the shaders are
+
     const counter = () => { const fa = J0 + Tj + 1.1, jp = glide ? camAt(et - J0) / glide.cam1 : 0; return et < fa ? COUNT_JOURNEY * jp + .03 * clamp((et - J0 - Tj) / 1.1) + .02 * clamp(et) : COUNT_JOURNEY + .03 + (1 - COUNT_JOURNEY - .03) * (1 - (1 - clamp((et - fa) / FILL_FAST)) ** 2); };
-    E.target = () => E.streamOn ? clamp((cNow - COUNT_JOURNEY) / (1 - COUNT_JOURNEY)) : 0;
+    // the bucket's level is the lesser of the story's clock and the start's real progress (the queue's "start" group): never ahead of either; it is full, and "ready", only when everything the start waits for is in
+    E.target = () => E.streamOn ? Math.min(clamp((cNow - COUNT_JOURNEY) / (1 - COUNT_JOURNEY)), LOADER.progress("start")) : 0; E.loaded = () => LOADER.complete("start");
     const plumb = cy => { const X0 = proj(O)[0], p0 = proj(V(O.x, cy, O.z))[0], p1 = proj(V(O.x + 1, cy, O.z))[0]; return O.x + (X0 - p0) / (p1 - p0); };
     E.column = (column, mesh, top, r) => { if (!O || !E.streamOn) return; mesh.visible = false; const t = et, fp = ease(clamp((et - streamT) / .5)), x = O.x, z = O.z, X0 = proj(O)[0], yTop = O.y, yBot = Math.max(top.y, yTop - (yTop - top.y) * fp), R = Math.max(.006, r * .8 * (.45 + .55 * clamp((et - streamT) / .9)));
       for (let i = 0; i <= TQ; i++) { const q = i / TQ, wob = .004 * q * Math.sin(q * 9 + t * 6), cy = yTop + (yBot - yTop) * q, px = plumb(cy);
@@ -265,9 +274,11 @@
       if (!started && filmReady && (!LOADER.ring || LOADER.ring.fullAt) && vid.readyState >= 3) { started = true; vid.play().catch(() => {}); if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(beginReveal); else vid.addEventListener("playing", beginReveal, { once: true }); setTimeout(beginReveal, 1500); }
       // every material's shader is built while the film holds on the can (its first J0 seconds), once the sky's light is in (it is part of each shader): one draw per object into the warm-up's tiny image, FW.warmMs of them per frame,
       // a few ms while the ring opens (the opening is smooth) and once the glide has begun (what is left goes on quietly). Built later, one shader a frame cost 70-180 ms on the S23 while the bucket filled (step 4b, 11-28)
-      if (faceWant && et > 1.4) { faceWant = false; loadFace(); }
-      if (started) { if (scene.environment && !warmGo) { warmGo = true; warmUp(); warmN = warmQ.length; warmStepL = LOADER.step("start", "compiling shaders", 300000, Math.max(1, warmN)); }
-        if (warmGo && warmQ.length) { const t1 = performance.now(), ms = opening || et > J0 ? FW.warmMsReveal : FW.warmMs; while (warmQ.length && performance.now() - t1 < ms) warmStep(); warmStepL.set(warmN - warmQ.length); if (!warmQ.length) warmStepL.done(); } }
+      // heavy work keeps clear of the opening: no shader building from the film's start to FW.quiet after the opening ends (the long frames there were seen, on a cold phone); then the shaders, and after them his face frames
+      const busy = !revealAt || opening || performance.now() - revealEndAt < FW.quiet;
+      if (started) { if (scene.environment && !warmGo) { warmGo = true; warmUp(); warmN = warmQ.length; }
+        if (warmGo && !warmDone) { const t1 = performance.now(), ms = busy ? 0 : et > J0 ? FW.warmMsReveal : FW.warmMs; while (warmQ.length && performance.now() - t1 < ms) warmStep(); warmStepL.set(warmN ? (warmN - warmQ.length) / warmN : 1); if (!warmQ.length) { warmDone = true; warmStepL.done(); document.documentElement.dataset.warmDone = Math.round(et * 1000); } } }
+      if (faceWant && !busy && warmDone) { faceWant = false; document.documentElement.dataset.faceAt = Math.round(performance.now()); loadFace(); }
       if (started) { et += rdt * rate; lt += rdt; }
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
@@ -300,9 +311,13 @@
       if (E.streamOn && !readyAt && et - lastRip > .42) { lastRip = et; const A = proj(V(O.x, bucket.localToWorld(V(.1, Math.max(.02, level * FULL), .06)).y, O.z)); ripple(A[0], A[1], 1); }
       // the name is painted in as the wall arrives, the O last, before the blue runs
       startEl.style.setProperty("--kin", 1); paintName(fa, !!(readyAt || goAt));
-      // the plate: only the go line once the bucket is full (the start's real steps are the ring's, loading 1); "Tap to skip" after a second until the thread starts
-      const ready2 = readyAt && (now - readyAt) > 300; if (ready2 && !prBack) { prBack = true; if (renderer.getPixelRatio() === PR_INTRO) setPR(PR_WALK); } const txt = ready2 ? "Tip the bucket to enter" : ""; if (txt !== loadT.textContent) { loadT.textContent = txt; loadEl.classList.toggle("go", !!ready2); }
-      loadEl.style.opacity = goAt || !(revealAt && !opening) ? 0 : 1; skipEl.style.opacity = lt > 1 && !E.streamOn && !skipping ? .8 : 0;
+      // the bottom line (Tom 11-30): the start's real step and percent from the opening on, through the film and the glide and the bucket's filling, a thin bar under it; it never ends before the bucket is full. When the start is in before the view lands,
+      // it holds its last real state (the last step, 100 %) until the bucket is full: "bucket ready", then "Tip the bucket to enter". "Tap to skip" after a second until the thread starts.
+      { const real = LOADER.progress("start"), whole = LOADER.complete("start"), line = LOADER.line("start"); if (line) lastLine = line; shownP = Math.max(shownP, whole ? 1 : Math.min(.99, real));
+        const ready2 = readyAt && (now - readyAt) > 600; if (ready2 && !prBack) { prBack = true; if (renderer.getPixelRatio() === PR_INTRO) setPR(PR_WALK); }
+        const pc = Math.round(shownP * 100), txt = ready2 ? "Tip the bucket to enter" : readyAt ? "bucket ready" : revealAt ? (lastLine ? lastLine + " \u00b7 " : "") + pc + " %" : "";
+        if (txt !== loadT.textContent) { loadT.textContent = txt; loadEl.classList.toggle("go", !!ready2); } loadEl.style.setProperty("--p", readyAt ? 1 : shownP.toFixed(3));
+        loadEl.style.opacity = goAt || !revealAt ? 0 : 1; skipEl.style.opacity = lt > 1 && !E.streamOn && !skipping ? .8 : 0; }
       if (goAt) { if (!E.gone) E.gone = performance.now(); else if (performance.now() - E.gone > 1500) { box.remove(); loadEl.remove(); thread.visible = false; beads.forEach(b => b.visible = false); dropM.visible = false; startEl.style.clipPath = ""; startEl.style.transform = ""; E.on = false; E.dy = 0; E.rest = 0; E.rx = 0; E.rz = 0; document.documentElement.classList.remove("earth-on"); } }
     };
     // ---- the 3D scene behind the film and the soil: it is drawn for the first frames (shaders, pictures), then not at all while they hide it; it is drawn again RESUME screens before the soil's open edge reaches the frame.

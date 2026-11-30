@@ -20,10 +20,16 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
     if (!shot.ring && parseInt(st.shown) >= 15) { shot.ring = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring.png' }); }
     if (!shot.open && st.hole) { shot.open = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring-open.png' }); } }
   const end = await page.evaluate(() => +document.documentElement.dataset.revealEnd || 0);
-  res.t = await page.evaluate(() => { const d = document.documentElement.dataset, p = performance.getEntriesByType('paint').find(x => x.name === 'first-contentful-paint'); return { fcp: p ? Math.round(p.startTime) : 0, ring: +d.ringAt || 0, reveal: +d.introAt || 0, revealEnd: +d.revealEnd || 0, ready: +d.readyAt || 0 }; });
+  res.t = await page.evaluate(() => { const d = document.documentElement.dataset, p = performance.getEntriesByType('paint').find(x => x.name === 'first-contentful-paint'); return { fcp: p ? Math.round(p.startTime) : 0, ring: +d.ringAt || 0, reveal: +d.introAt || 0, revealEnd: +d.revealEnd || 0, ready: +d.readyAt || 0, warmDone: +d.warmDone || 0, sideMs: d.sideMs || '', revealCost: d.revealCost || '', faceAt: +d.faceAt || 0 }; });
   if (end) { const c0 = await page.evaluate(() => document.getElementById('eVid').currentTime); await page.waitForTimeout(200); const c1 = await page.evaluate(() => document.getElementById('eVid').currentTime); res.film = [c0, c1]; if (!(c1 > c0)) errs.push('the film was not moving 200 ms after the ring had opened: ' + c0 + ' -> ' + c1); }
+  // the bottom line stays from the opening until the bucket is really full (Tom 11-30: it must not end early): never blank, never "ready" before readyAt, holding its last real state (100 %) when the loading is done first
+  const plate = { blank: 0, early: 0, last: '', n: 0 };
+  for (let i = 0; i < 400; i++) { const p = await page.evaluate(() => ({ ready: !!document.documentElement.dataset.readyAt, t: (document.getElementById('eLoadT') || {}).textContent || '', o: +getComputedStyle(document.getElementById('eLoad') || document.body).opacity }));
+    if (p.ready) break; if (plate.n === 12) await page.screenshot({ path: '__SHOTS__pitch-' + W + '-bottom.png' }); plate.n++; if (!p.t || p.o < 0.5) plate.blank++; if (/bucket ready|Tip the bucket/.test(p.t)) plate.early++; if (p.t) plate.last = p.t; await page.waitForTimeout(50); }
+  res.plate = plate; if (plate.blank > 3) errs.push('the bottom line was blank for ' + plate.blank + ' of ' + plate.n + ' looks between the opening and the full bucket'); if (plate.early) errs.push('the bottom line said the bucket was ready before it was full');
+  if (!/100 %$/.test(plate.last)) errs.push('the bottom line did not hold 100 % until the bucket was full: ' + plate.last);
   for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(50); // the bucket full: reported, not judged here (startbytes holds its time)
-  res.t.ready = await page.evaluate(() => +document.documentElement.dataset.readyAt || 0);
+  Object.assign(res.t, await page.evaluate(() => { const d = document.documentElement.dataset; return { ready: +d.readyAt || 0, warmDone: +d.warmDone || 0, sideMs: d.sideMs || '', revealCost: d.revealCost || '', faceAt: +d.faceAt || 0 }; }));
   const S = await page.evaluate(() => window.__samp); res.s = S;
   if (!S.veilFirst) errs.push('there was no dark layer in the page at its first frame');
   if (S.bad) errs.push('the film\'s still poster was on screen for ' + S.bad + ' frames, from ' + S.badAt + ' ms, before the film had drawn a picture');

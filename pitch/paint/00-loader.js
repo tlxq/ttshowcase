@@ -11,7 +11,8 @@
     const G = {}, Qd = [], cache = new Map(), MAX = 6; let running = 0, seq = 0;
     const grp = name => G[name] || (G[name] = { items: [], steps: [] }), S = { groups: G };
     const kb = n => Math.round(n / 1000);
-    function pump() { while (running < MAX && Qd.length) { Qd.sort((a, b) => a.prio - b.prio || a.n - b.n); run(Qd.shift()); } }
+    const settled = it => it.state === "done" || it.state === "failed", filmOpen = () => !G.film || G.film.items.every(settled); // loading 1 loads only the film: nothing else is asked for until it is in
+    function pump() { Qd.sort((a, b) => a.prio - b.prio || a.n - b.n); while (running < MAX) { const at = Qd.findIndex(it => it.group === "film" || filmOpen()); if (at < 0) return; run(Qd.splice(at, 1)[0]); } }
     async function run(it) { it.state = "run"; running++;
       try { const res = await fetch(it.url); if (!res.ok) throw new Error(it.url + " " + res.status); it.total = +res.headers.get("content-length") || it.size;
         let blob; if (res.body) { const rd = res.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); it.got += value.length; if (it.got > it.total) it.total = it.got; } blob = new Blob(parts, { type: res.headers.get("content-type") || "" }); }
@@ -22,17 +23,22 @@
     // one file once: asking again for the same address gives the same answer (the first script's film is the page's film)
     S.fetch = (url, o = {}) => { if (cache.has(url)) return cache.get(url).p;
       const it = { url, name: url.split("/").pop().split("?")[0], group: o.group || "start", prio: o.prio ?? 5, size: o.size || 0, as: o.as || "blob", verb: o.verb || "fetching", got: 0, total: 0, state: "wait", n: ++seq };
-      it.p = new Promise((ok, no) => { it.ok = ok; it.no = no; }); cache.set(url, it); grp(it.group).items.push(it); Qd.push(it); pump(); return it.p; };
+      it.label = o.label || ""; it.p = new Promise((ok, no) => { it.ok = ok; it.no = no; }); cache.set(url, it); grp(it.group).items.push(it); Qd.push(it); queueMicrotask(pump); /* after the script that asked for them all has run, so the order is the priority's */ return it.p; };
+    // the same file as an address a picture loader can take (an object URL); the bytes are the queue's
+    const urls = new Map(); S.url = (url, o) => urls.get(url) || (urls.set(url, S.fetch(url, o).then(b => URL.createObjectURL(b))), urls.get(url));
     S.step = (group, text, weight = 100000, total = 1) => { const st = { text, weight, total, got: 0, state: "run" }; grp(group).steps.push(st);
       return { set(n) { st.got = Math.min(total, n); }, done() { st.got = total; st.state = "done"; } }; };
     S.progress = name => { const g = G[name]; if (!g) return 0; let w = 0, f = 0;
       for (const it of g.items) { const x = it.total || it.size || 50000; w += x; f += x * (it.state === "done" ? 1 : it.total ? Math.min(1, it.got / it.total) : 0); }
       for (const st of g.steps) { w += st.weight; f += st.weight * st.got / st.total; }
-      return w ? f / w : 0; };
-    S.complete = name => { const g = G[name]; return !!g && g.items.length + g.steps.length > 0 && g.items.every(i => i.state === "done") && g.steps.every(s => s.state === "done"); };
+      return g.hi = Math.max(g.hi || 0, w ? f / w : 0); }; // only ever up: a file's size, known when it answers, can change the sum
+    S.complete = name => { const g = G[name]; return !!g && g.items.length + g.steps.length > 0 && g.items.every(settled) && g.steps.every(s => s.state === "done"); };
     S.failed = name => !!G[name] && G[name].items.some(i => i.state === "failed");
-    S.line = name => { const g = G[name]; if (!g) return ""; const it = g.items.find(i => i.state === "run") || g.items.find(i => i.state === "wait");
-      if (it) return it.verb + " " + it.name + (it.total ? "  " + kb(it.got) + " / " + kb(it.total) + " KB" : ""); const st = g.steps.find(s => s.state === "run"); return st ? st.text : ""; };
+    const NB = "\u00a0\u00a0"; // two spaces that stay two
+    S.line = (name, frac) => { const g = G[name]; if (!g) return ""; const it = g.items.find(i => i.state === "run") || g.items.find(i => i.state === "wait");
+      if (it) return it.label || it.verb + " " + it.name + (it.total ? NB + kb(it.got) + " / " + kb(it.total) + " KB" : ""); const st = g.steps.find(s => s.state === "run"); return st ? st.text : ""; };
+    // the ring's line: its KB follow the percent the ring shows, so the two agree (the film is often whole before the ring is)
+    S.ringLine = (name, frac) => { const it = G[name] && G[name].items[0]; if (!it) return ""; const tot = it.total || it.size; return "fetching " + it.name + (tot ? NB + kb(Math.min(tot, Math.round(frac * tot))) + " / " + kb(tot) + " KB" : ""); };
 
     // the first loading's ring: its real percent, the step under it, and the opening into the film (the ring's own markup is in the page, so it shows before any script)
     const veil = document.getElementById("eVeil"), ring = document.getElementById("eRing");
@@ -46,7 +52,7 @@
         const real = S.progress("film"), floor = reduced ? 1 : ease(Math.min(1, (now - t0) / MIN)); R.shown = Math.max(R.shown, Math.min(real, floor)); // only ever up, never ahead of the real count: the time only sets how soon it may show a full ring
         if (R.shown >= 1 && S.complete("film") && !R.fullAt) R.fullAt = now;
         const n = Math.round(R.shown * 100); const C = 2 * Math.PI * geom().r; arc.setAttribute("stroke-dasharray", R.shown * C + " " + (C + 20)); /* a non-scaling stroke dashes in screen px, so the circumference is measured */ pct.textContent = String(n).padStart(2, "0") + "%"; ring.setAttribute("aria-valuenow", n);
-        const line = R.shown < 1 || !R.fullAt ? S.line("film") : "ready"; if (line && line !== code.textContent) code.textContent = line;
+        const line = R.shown < 1 || !R.fullAt ? S.ringLine("film", R.shown) : "ready"; if (line && line !== code.textContent) code.textContent = line;
         requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
       // THE REVEAL (Tom's pick 11-30, "water edge"): one function, swappable. Given k, how far the reveal is (0 to 1), and the stage st, it sets what the visitor sees. The film plays under the veil all the while; the veil is
@@ -55,13 +61,13 @@
       // the lower half of it and run down, each ending in a bead, and fade. Cost per frame: one path of 141 points rebuilt (a few tenths of a ms of script), one full-screen fill and one stroke to paint (no layout, no filter).
       const reveal = (k, st) => { const t1 = performance.now(), e = ease(k), N = 140, base = st.g.r + (st.far * st.reach - st.g.r) * e, amp = st.amp * (1 - k), tt = st.t * st.speed; let d = "";
         for (let i = 0; i <= N; i++) { const a = i / N * 6.2832, rr = base * (1 + amp * (Math.sin(a * 5 + tt) * .6 + Math.sin(a * 9 - tt * 1.3) * .4)); d += (i ? "L" : "M") + (st.g.x + Math.cos(a) * rr).toFixed(1) + " " + (st.g.y + Math.sin(a) * rr).toFixed(1); }
-        d += "Z"; st.hole.setAttribute("d", "M0 0H" + st.W + "V" + st.H + "H0Z" + d); st.edge.setAttribute("d", d); st.edge.style.opacity = 1 - e; st.pct.style.opacity = st.code.style.opacity = Math.max(0, 1 - k * 8);
+        d += "Z"; st.hole.setAttribute("d", "M0 0H" + st.W + "V" + st.H + "H0Z" + d); st.edge.setAttribute("d", d); st.edge.style.opacity = 1 - e; 
         st.drips.forEach((p, i) => { const L = st.g.r * (.4 + 1.6 * p.l) * ease(Math.min(1, Math.max(0, k * 1.6 - p.d * .4))), on = L > 1 && k < .92; p.line.style.display = p.bead.style.display = on ? "" : "none"; if (!on) return;
           const sx = st.g.x + Math.cos(p.a) * base * (1 + amp), sy = st.g.y + Math.sin(p.a) * base * (1 + amp), w = st.lw * (1.6 - p.w);
           p.line.setAttribute("x1", sx); p.line.setAttribute("x2", sx); p.line.setAttribute("y1", sy); p.line.setAttribute("y2", sy + L); p.line.style.strokeWidth = w + "px"; p.line.style.opacity = p.bead.style.opacity = 1 - e;
           p.bead.setAttribute("cx", sx); p.bead.setAttribute("cy", sy + L); p.bead.setAttribute("r", w * 1.1); });
         st.cost += performance.now() - t1; st.n++; };
-      R.reveal = ms => new Promise(ok => { stop = true; const g = geom(), W = innerWidth, H = innerHeight, t1 = performance.now(), NS = "http://www.w3.org/2000/svg", mk = (tag, cls, par) => { const n = document.createElementNS(NS, tag); if (cls) n.setAttribute("class", cls); par.appendChild(n); return n; },
+      R.reveal = ms => new Promise(ok => { stop = true; pct.style.opacity = code.style.opacity = 0; /* the ring's words go at once: over the film they would be a ghost */ const g = geom(), W = innerWidth, H = innerHeight, t1 = performance.now(), NS = "http://www.w3.org/2000/svg", mk = (tag, cls, par) => { const n = document.createElementNS(NS, tag); if (cls) n.setAttribute("class", cls); par.appendChild(n); return n; },
           hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, sv = mk("svg", "eHole", veil), hole = mk("path", "hole", sv), grp = mk("g", "drips", sv), edge = mk("path", "edge", sv), n = tk("--front-intro-reveal-drips");
         sv.setAttribute("viewBox", "0 0 " + W + " " + H); hole.setAttribute("fill-rule", "evenodd"); veil.style.background = "transparent"; veil.style.webkitMaskImage = veil.style.maskImage = "none"; svg.style.opacity = 0; arc.removeAttribute("stroke-dasharray"); R.revealed = true;
         const lw = parseFloat(getComputedStyle(arc).strokeWidth) || 2, st = { g, W, H, lw: lw * tk("--front-intro-reveal-stroke"), far: Math.hypot(Math.max(g.x, W - g.x), Math.max(g.y, H - g.y)) + 4, reach: tk("--front-intro-reveal-reach"), amp: tk("--front-intro-reveal-wobble"), speed: tk("--front-intro-reveal-wave"), pct, code, hole, edge, t: 0, cost: 0, n: 0,

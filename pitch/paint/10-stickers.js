@@ -223,7 +223,7 @@
   topMat.toneMapped = false; // the painter's colours as painted: the film curve turned the bright blue faces white and the pinks to candy (11-29 review)
   const topMesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), topMat); topMesh.position.set(PCX, PCY, .0035); topMesh.renderOrder = 1; topMesh.visible = false; scene.add(topMesh);
   let plateAt = 1e9; // on the pour clock: the name is whole (the paint has reached the last of its letters), (the name keeps the plate's old word; no plate since 11-29)
-  new THREE.ImageLoader().load("assets/start/piece/" + MU.set + "-mould.webp", buildPour); // the start set: it goes through the default loading manager, so the bucket waits for it like for the walls' pictures
+  LOADER.url("assets/start/piece/" + MU.set + "-mould.webp", { group: "start", prio: 1 }).then(u => new THREE.ImageLoader().load(u, buildPour)); // the start set: it goes through the queue, so the bucket waits for it like for the walls' pictures
 
   function buildPour(mould) {
     const W = pc.width, H = pc.height, mk = document.createElement("canvas"); mk.width = W; mk.height = H; const m = mk.getContext("2d", { willReadFrequently: true });
