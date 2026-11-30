@@ -21,7 +21,7 @@
   // to its bare concrete, and out at the visitors' wall, where the walk began (Tom 11-23: no flash, no landing).
   // Words from src/content/look.ts and the repos' own descriptions. Signs are drawn once and shown by time (reveal).
   const conc = (w, h, x0, y0, col) => new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, w / TILE, h / TILE, (x0 + 21) / TILE, (y0 - GROUND) / TILE),
-    normalMap: tex("assets/wall4_nor_gl.jpg", false, w / TILE, h / TILE, (x0 + 21) / TILE, (y0 - GROUND) / TILE), color: col, roughness: .92, envMapIntensity: .2 });
+    normalMap: tex("assets/wall4_nor_gl.jpg", false, w / TILE, h / TILE, (x0 + 21) / TILE, (y0 - GROUND) / TILE), color: col, roughness: .92, envMap: ENVT, envMapIntensity: .2 });
   const slab = (x0, x1, y0, y1, z0, z1, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(b); return b; };
   // the room's material (Tom 11-26): a PAINTED BLOCK GARAGE. Concrete blocks painted off-white long ago, scuffed, a few small tags, the paint worn at knee height; a grey painted
   // floor with a few oil stains. Pale and painted inside, raw grey concrete outside. Drawn once on canvases (256 px a metre); wallMat/floorMat/ceilMat are the swap points.
@@ -36,7 +36,7 @@
     for (let i = 0; i < 90; i++) { const y = fl(.1 + rnd() * rnd() * 1.6), x = rnd() * W; g.fillStyle = `rgba(112,114,112,${.35 + rnd() * .35})`; g.beginPath(); g.ellipse(x, y, 2 + rnd() * 7, 1.5 + rnd() * 4, rnd() * 3, 0, 6.3); g.fill(); }
     for (let i = 0; i < 9; i++) { const x = rnd() * W, w = 6 + rnd() * 14; g.fillStyle = `rgba(80,66,48,${.06 + rnd() * .08})`; g.fillRect(x, 0, w, H * (.4 + rnd() * .6)); } // old water runs
     // (no loose scribbles: Tom 11-26, they read as stray marks round the Toolbox production)
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t; };
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t; };
   // the floor (Tom 11-26, cause D: it read as a road): grey painted concrete, 6 m a tile. Soft mottling in the paint, worn patches where the bare concrete
   // shows through, fine grit and scuffs, one saw cut, and only two oil stains a tile, each a soft puddle with a darker heart. No tyre marks, no hard blocks.
   const floorTex = () => { const W = 1024, c = document.createElement("canvas"); c.width = c.height = W; const g = c.getContext("2d"), rnd = rngOf(5), PXM = W / 6;
@@ -52,10 +52,10 @@
     for (let i = 0; i < 2; i++) { const x = (.2 + .6 * rnd()) * W, y = (.2 + .6 * rnd()) * W, r = (.25 + rnd() * .35) * PXM; // oil: a soft puddle of a few drops, a darker heart, a faint brown edge
       for (let k = 0; k < 7; k++) blob(x + (rnd() - .5) * r * 1.4, y + (rnd() - .5) * r * .5, r * (.25 + rnd() * .45), "30,26,20", .08 + rnd() * .08);
       blob(x, y, r * .3, "14,12,10", .14); blob(x + r * .3, y - r * .1, r * 1.3, "60,48,32", .04); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t; };
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t; };
   const BLOCK_T = blockTex(), FLOOR_T = floorTex(), cloneT = (t, rx, ry) => { const q = t.clone(); q.needsUpdate = true; q.repeat.set(rx, ry); return q; };
-  const wallMat = (w, h) => new THREE.MeshStandardMaterial({ map: cloneT(BLOCK_T, w / 6.25, h / 4.5), roughness: .9, envMapIntensity: .1 });
-  const floorMat = (w, d) => new THREE.MeshStandardMaterial({ map: cloneT(FLOOR_T, w / 6, d / 6), roughness: .55, envMapIntensity: .35 });
+  const wallMat = (w, h) => new THREE.MeshStandardMaterial({ map: cloneT(BLOCK_T, w / 6.25, h / 4.5), roughness: .9, envMap: ENVT, envMapIntensity: .1 });
+  const floorMat = (w, d) => new THREE.MeshStandardMaterial({ map: cloneT(FLOOR_T, w / 6, d / 6), roughness: .55, envMap: ENVT, envMapIntensity: .35 });
   const ceilMat = new THREE.MeshStandardMaterial({ color: 0xb9b5ab, roughness: .95 });
   const plank = (w, h, horiz) => horiz ? floorMat(w, h) : wallMat(w, h); // (the old name: every caller says wall, or floor when horiz)
   const RW = CX1 - HX0, CEIL = G3 + RH, DOORS = [DOOR_A, DOOR_B], SHOP_WARM = 0xf3f1ff;
@@ -75,14 +75,14 @@
     [[0, 1], [2, 3], [4, 5]].forEach(([a, b]) => wallPiece(edges[a], edges[b], G3 - .01, CEIL));
     [[1, 2], [3, 4]].forEach(([a, b]) => wallPiece(edges[a], edges[b], G3 + DOOR_H, CEIL));
     const ribs = (() => { const c = document.createElement("canvas"); c.width = 16; c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#8a8f94"; g.fillRect(0, 0, 16, 64); g.fillStyle = "#4b4f54"; g.fillRect(0, 0, 16, 7); g.fillStyle = "#a7acb1"; g.fillRect(0, 7, 16, 3);
-      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; t.repeat.set(1, DOOR_H / .1); return t; })();
-    const steel = new THREE.MeshStandardMaterial({ color: 0x7d8288, metalness: .7, roughness: .5, envMapIntensity: .6 });
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.repeat.set(1, DOOR_H / .1); return t; })();
+    const steel = new THREE.MeshStandardMaterial({ color: 0x7d8288, metalness: .7, roughness: .5, envMap: ENVT, envMapIntensity: .6 });
     DOORS.forEach(([a, b], i) => { const w = b - a, xc = (a + b) / 2; // each door: its guide rails, the drum the shutter rolls into above it, and (door A) the shutter itself
       for (const x of [a - .05, b + .05]) slab(x - .06, x + .06, G3, G3 + DOOR_H + .1, .005, .1, metalM);
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, w + .5, 28), steel); drum.rotation.z = Math.PI / 2; drum.position.set(xc, G3 + DOOR_H + .42, .36); scene.add(drum);
       for (const x of [a - .2, b + .2]) slab(x - .04, x + .04, G3 + DOOR_H + .1, G3 + DOOR_H + .75, .005, .36, metalM);
       if (i) return;
-      const pm = new THREE.MeshStandardMaterial({ color: 0xc4c9ce, map: ribs, bumpMap: ribs, bumpScale: 1.4, metalness: .55, roughness: .5, envMapIntensity: .5 });
+      const pm = new THREE.MeshStandardMaterial({ color: 0xc4c9ce, map: ribs, bumpMap: ribs, bumpScale: 1.4, metalness: .55, roughness: .5, envMap: ENVT, envMapIntensity: .5 });
       shop.panel = new THREE.Mesh(new THREE.BoxGeometry(w + .04, DOOR_H, .05), pm); shop.panel.position.set(xc, G3 + DOOR_H / 2, -.12); scene.add(shop.panel);
       const handle = new THREE.Mesh(new THREE.BoxGeometry(.5, .06, .06), metalM); handle.position.set(0, -DOOR_H / 2 + .12, .05); shop.panel.add(handle); }); }
   // the lights: long fluorescent tubes in two rows under steel beams (one at the far end flickers), a conduit; the lamps' parts are shared
@@ -103,7 +103,7 @@
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .7 }), box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
   // these canvases are drawn, not fetched, and only after the tip: they are not a step of the walk's loading (a step that waits for the tip would hold the bottom line short of whole until after the bar is gone)
   LATE.run(() => { const lateT = [], canv = (w, h, draw, rep) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c);
-      t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; lateT.push(t); return t; };
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; lateT.push(t); return t; };
     // a box with rounded edges (three's RoundedBoxGeometry, r147, without its UV tweak: each face keeps 0..1, so the wear map's grime sits in every face's corners)
     const rgeo = (w, h, d, r = .012) => { const s = 3, g = new THREE.BoxGeometry(1, 1, 1, s, s, s).toNonIndexed(), p = g.attributes.position.array, n = g.attributes.normal.array, hs = .5 / s;
       r = Math.min(r, w / 2, h / 2, d / 2); const b = V(w, h, d).divideScalar(2).subScalar(r), q = V(), k = V();
@@ -120,7 +120,7 @@
       for (const [x0, y0, x1, y1] of [[0, 0, 0, 1], [0, 0, 1, 0], [W, 0, W - 1, 0], [0, W, 0, W - 1]]) { const gr = g.createLinearGradient(x0, y0, x0 + (x1 - x0) * 34, y0 + (y1 - y0) * 34); gr.addColorStop(0, "rgba(40,34,28,.55)"); gr.addColorStop(1, "rgba(40,34,28,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, W); }
       g.lineCap = "round"; for (let i = 0; i < 40; i++) { const x = rnd() * W, y = rnd() * W, l = 6 + rnd() * 40, a = rnd() * 3; g.strokeStyle = `rgba(${rnd() < .6 ? "70,64,58" : "255,255,250"},${.15 + rnd() * .25})`; g.lineWidth = .6 + rnd() * 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
       for (let i = 0; i < 26; i++) { const e = rnd() < .7, x = e ? (rnd() < .5 ? rnd() * 14 : W - rnd() * 14) : rnd() * W, y = rnd() * W; g.fillStyle = rnd() < .4 ? "rgba(120,74,40,.55)" : "rgba(70,70,72,.6)"; g.beginPath(); g.ellipse(x, y, 1.5 + rnd() * 5, 1 + rnd() * 3, rnd() * 3, 0, 6.3); g.fill(); } }, true);
-    const worn = (c, metal = 0, rough = .65) => new THREE.MeshStandardMaterial({ color: c, map: WEAR, metalness: metal, roughness: rough, envMapIntensity: .3 });
+    const worn = (c, metal = 0, rough = .65) => new THREE.MeshStandardMaterial({ color: c, map: WEAR, metalness: metal, roughness: rough, envMap: ENVT, envMapIntensity: .3 });
     const kraft = new THREE.MeshStandardMaterial({ roughness: .9, map: canv(128, 128, (g, W) => { const rnd = rngOf(9); g.fillStyle = "#8f6d42"; g.fillRect(0, 0, W, W);
       for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${rnd() < .5 ? "255,240,210" : "70,50,25"},${.04 + rnd() * .07})`; g.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 4, 1 + rnd() * 4); }
       g.fillStyle = "rgba(205,180,130,.75)"; g.fillRect(W * .42, 0, W * .16, W); g.strokeStyle = "rgba(60,40,20,.35)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, W - 3);
@@ -283,7 +283,7 @@
       if (Math.random() < .18) g.fillRect(x + w * (.2 + Math.random() * .6), y - 30 - Math.random() * 30, 1.5, 60); // a mast
       for (let wy = y + 6; wy < c.height - 5; wy += 7) for (let wx = x + 3; wx < x + w - 4; wx += 5) if (Math.random() < lit) { g.fillStyle = Math.random() < .8 ? "#ffcf8a" : "#cfe2ff"; g.fillRect(wx, wy, 2, 3); g.fillStyle = col; }
       x += w + (Math.random() < .25 ? Math.random() * 20 : 0); }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t; };
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t; };
   const cityFar = new THREE.Mesh(new THREE.PlaneGeometry(170, 34), new THREE.MeshBasicMaterial({ map: roofs("#3a3044", 60, 230, .01), transparent: true, depthWrite: false, fog: false }));
   cityFar.position.set(103, G3 - 2 + 17, -70); scene.add(cityFar);
   const city = new THREE.Mesh(new THREE.PlaneGeometry(130, 26), new THREE.MeshBasicMaterial({ map: roofs("#0a0c11", 40, 300, .035), transparent: true, depthWrite: false, fog: false }));

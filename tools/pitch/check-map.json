@@ -191,8 +191,8 @@
       "why": "this map; a wrong map must be tried on everything"
     },
     {
-      "match": "tools/pitch/vendor/",
-      "why": "three.js, answered to every page"
+      "match": "tools/pitch/three-bundle.mjs",
+      "why": "makes the three.js file every page loads"
     },
     {
       "match": "tools/walk/graphics.sh",

@@ -60,7 +60,7 @@ export function layoutOfBuild(page, dir) {
     .map((l) => l.trim())
     .filter(Boolean);
   const parts = order.map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }));
-  for (const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+  for (const m of page.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)) {
     const l = layout(m[1], parts);
     if (l) return l;
   }

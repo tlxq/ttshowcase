@@ -1,25 +1,26 @@
-// tools/pitch/wrap.mjs: the checks need no network (S-flake, 11-27). Fails if a three.js file the page asks jsDelivr for has no
-// local copy, if the wrapper stops answering them, lets another outside request through, or stops failing the check for it.
+// tools/pitch/wrap.mjs: the checks need no network (S-flake, 11-27). Fails if the page asks for a script from outside, or if the wrapper lets an
+// outside request through or stops failing the check for it.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { CDN, VENDOR, wrap } from "./wrap.mjs";
+import { wrap } from "./wrap.mjs";
 
 const root = join(import.meta.dirname, "..", "..");
 
-test("every three.js file the pitch page loads has its copy in tools/pitch/vendor", () => {
+test("the pitch page loads no script from outside: three.js is its own file, a module beside it, and the script rule names nothing else", () => {
   const html = readFileSync(join(root, "pitch/paint.src.html"), "utf8");
-  const urls = [...html.matchAll(/<script src="(https:\/\/[^"]+)"/g)].map((m) => m[1]);
-  assert.ok(urls.length >= 8, "the page's CDN scripts were not found");
-  for (const u of urls) {
-    assert.ok(
-      u.startsWith(CDN),
-      `${u} is not from the pinned three.js folder the checks answer for`,
-    );
-    assert.ok(existsSync(join(VENDOR, u.split("/").pop())), `no local copy of ${u}`);
-  }
+  assert.deepEqual(
+    [...html.matchAll(/<script[^>]*\ssrc="(https?:[^"]+)"/g)],
+    [],
+    "a script from outside",
+  );
+  assert.match(html, /import \* as THREE from "__THREE__";/);
+  assert.match(
+    readFileSync(join(root, "tools/pitch/build.mjs"), "utf8"),
+    /script-src \$\{hashes\.join\(" "\)\} 'self'`/,
+  );
 });
 
 // a fake page: collects the context route, then lets the test send requests through it
@@ -42,39 +43,25 @@ function fake(script) {
   return { run, request };
 }
 
-test("the wrapper answers three.js from disk, stops any other outside request and fails the run for it", async () => {
+test("the wrapper stops any outside request and fails the run for it", async () => {
   const f = fake("async page => { await globalThis.__go(); return JSON.stringify({ errs: [] }); }");
   let seen = {};
   globalThis.__go = async () => {
-    seen.three = await f.request(CDN + "build/three.min.js");
-    seen.bloom = await f.request(CDN + "examples/js/postprocessing/UnrealBloomPass.js?x=1");
-    seen.local = await f.request("http://127.0.0.1:8000/paint.html");
+    seen.local = await f.request("http://127.0.0.1:8000/three.0123456789.js");
     seen.data = await f.request("data:text/plain,hi");
     seen.other = await f.request("https://fonts.googleapis.com/css");
-    seen.pin = await f.request("https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js");
+    seen.cdn = await f.request("https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js");
   };
   const res = JSON.parse(await f.run());
-  assert.equal(seen.three.fulfilled.path, join(VENDOR, "three.min.js"));
-  assert.ok(existsSync(seen.three.fulfilled.path));
-  assert.equal(seen.bloom.fulfilled.path, join(VENDOR, "UnrealBloomPass.js"));
   assert.ok(seen.local.passed && seen.data.passed, "this PC's own pages are left alone");
   assert.equal(seen.other.aborted, "blockedbyclient");
-  assert.equal(seen.pin.aborted, "blockedbyclient", "another version is not the pinned one");
+  assert.equal(
+    seen.cdn.aborted,
+    "blockedbyclient",
+    "three.js is not answered from outside any more",
+  );
   assert.deepEqual(res.errs, [
-    "a check made an outside request: https://fonts.googleapis.com/css https://cdn.jsdelivr.net/npm/three@0.150.0/build/three.min.js",
-  ]);
-});
-
-test("a pinned three.js file with no copy here is an outside request, named in the result, and does not throw", async () => {
-  const f = fake("async page => { await globalThis.__go(); return JSON.stringify({ errs: [] }); }");
-  let seen;
-  globalThis.__go = async () => {
-    seen = await f.request(CDN + "examples/js/postprocessing/NoSuchPass.js");
-  };
-  const res = JSON.parse(await f.run());
-  assert.equal(seen.aborted, "blockedbyclient");
-  assert.deepEqual(res.errs, [
-    "a check made an outside request: " + CDN + "examples/js/postprocessing/NoSuchPass.js",
+    "a check made an outside request: https://fonts.googleapis.com/css https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
   ]);
 });
 

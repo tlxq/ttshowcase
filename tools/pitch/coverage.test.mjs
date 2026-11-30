@@ -138,8 +138,8 @@ test("the result line comes back without its coverage", () => {
 
 test("a covering wrap is valid, and a plain wrap carries no coverage", () => {
   const body = "async page => JSON.stringify({ errs: [] })";
-  assert.doesNotThrow(() => new Function(`return (${wrap(body, undefined, true)})`));
-  assert.ok(wrap(body, undefined, true).includes("startPreciseCoverage"));
+  assert.doesNotThrow(() => new Function(`return (${wrap(body, true)})`));
+  assert.ok(wrap(body, true).includes("startPreciseCoverage"));
   assert.ok(!wrap(body).includes("Profiler"));
 });
 

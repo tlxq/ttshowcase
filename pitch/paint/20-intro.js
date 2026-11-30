@@ -1,6 +1,6 @@
   // ---- the intro: a dark wall, a bucket filling like a progress bar, then the paint goes onto the wall (plays once, by itself)
-  const metal = new THREE.MeshPhysicalMaterial({ color: 0x8b9197, metalness: .85, roughness: .36, clearcoat: .3, envMapIntensity: 1.2, side: THREE.DoubleSide });
-  const paintIn = new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: .1, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1 });
+  const metal = new THREE.MeshPhysicalMaterial({ color: 0x8b9197, metalness: .85, roughness: .36, clearcoat: .3, envMap: ENVT, envMapIntensity: 1.2, side: THREE.DoubleSide });
+  const paintIn = new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: .1, clearcoat: 1, clearcoatRoughness: .04, envMap: ENVT, envMapIntensity: 1.1 });
   const paintCoat = paintIn.clone(); paintCoat.side = THREE.DoubleSide; paintCoat.color = PAINT.clone().multiplyScalar(.4); paintCoat.envMapIntensity = .3; const coatCut = new THREE.Plane(); paintCoat.clippingPlanes = [coatCut]; renderer.localClippingEnabled = true; // the top you see is this coat lit as level under the lamp: at full strength the light blue washed out to milky, like water (11-22)
   // the paint in the bucket is a body of liquid: its inside cut by a level plane (world up), and the inside faces you see through the cut lit as a
   // flat surface, so the top always lies level whatever the bucket does (Tom 11-16: the old disc tilted with the bucket and left a straight line)
@@ -94,7 +94,7 @@
   const column = (m, a, b, r) => { const d = b.clone().sub(a), L = d.length(); m.position.copy(a); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); m.scale.set(r, L, r); };
   // the wall's cap: the bucket stands on it (ledge), the paint floods along it
   const capNor = tex("assets/wall4_nor_gl.jpg", false, WW / TILE, .5 / TILE);
-  const cap2 = new THREE.Mesh(new THREE.BoxGeometry(WW, .14, .46), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: .85, normalMap: capNor, envMapIntensity: .3 }));
+  const cap2 = new THREE.Mesh(new THREE.BoxGeometry(WW, .14, .46), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: .85, normalMap: capNor, envMap: ENVT, envMapIntensity: .3 }));
   cap2.position.set(WX, WALL_TOP - .02, -.17); scene.add(cap2);
   // the start's dark (Tom 11-25): until the tap only the work light's pool on the cap shows; then the wall appears where the paint has run,
   // a soft curtain that follows the pour's own clock (ledgeArrive), and all of it once the camera follows the paint down
@@ -347,8 +347,8 @@
   // the can: modelled from its profile, painted black metal, a cap in the paint's colour
   const can = new THREE.Group();
   const prof = [[0, 0], [.27, 0], [.3, .02], [.3, 1.02], [.285, 1.1], [.2, 1.2], [.115, 1.25], [.115, 1.29], [0, 1.29]].map(([r, y]) => new THREE.Vector2(r, y));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, metalness: .55, roughness: .32, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.2 }));
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(.302, .302, .32, 72, 1, true), new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: .4, clearcoat: .6, envMapIntensity: .8 })); band.position.y = .82;
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, metalness: .55, roughness: .32, clearcoat: 1, clearcoatRoughness: .08, envMap: ENVT, envMapIntensity: 1.2 }));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(.302, .302, .32, 72, 1, true), new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: .4, clearcoat: .6, envMap: ENVT, envMapIntensity: .8 })); band.position.y = .82;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(.115, .012, 12, 48), new THREE.MeshStandardMaterial({ color: 0xd8d8dc, metalness: 1, roughness: .22 })); rim.rotation.x = Math.PI / 2; rim.position.y = 1.29;
   const capMat = new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: .35, clearcoat: .5 });
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(.06, .066, .1, 32), capMat); cap.position.y = 1.34;
@@ -393,7 +393,7 @@
         col *= 1. - e * 1.25;
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
         gl_FragColor.rgb += (hash(vUv * uRes + fract(uTime) * 91.) - .5) * .045;
       }` });
   composer.addPass(lens);

@@ -10,7 +10,7 @@
     const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7919);
     const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
     const rib = s => s < .27 ? 1 : s < .5 ? 1 - (s - .27) / .23 : s < .77 ? 0 : (s - .77) / .23; // 1 in a valley, 0 on a crest, along one rib (s: 0..1)
-    const tex2 = (c, rep) => { const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+    const tex2 = (c, rep) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
     // the container's paint: off-white, a little dirty and warm (Tom: worn, not clean white), rain streaks from the top rail, splash dirt low down, scuffs, a few rust specks at the edges
     const bodyCanvas = (w, h, seed) => { const c = mk(w, h), g = c.getContext("2d"); g.fillStyle = "#e0dccf"; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 520; i++) { const x = rnd() * w, y = rnd() * h * .85, l = 30 + rnd() * h * .55; g.fillStyle = `rgba(${rnd() < .5 ? "92,84,66" : "245,240,226"},${.02 + rnd() * .05})`; g.fillRect(x, y, 1 + rnd() * 3, l); }
@@ -23,8 +23,8 @@
     const bodyRibs = c => { const t = ribShade(mk(64, 4), 0, 64, .05, .05), g = c.getContext('2d'); for (let r = 0; r < NR; r++) g.drawImage(t, .12 / L * 2048 + r * P / L * 2048, 0, P / L * 2048, c.height); return c; }; // the rib wave is made once on a tiny picture and laid once a rib: a pixel loop over the whole 2048 x 1024 body held the start back (startbytes, round 4)
     const bodyT = tex2(bodyRibs(bodyCanvas(2048, 1024)), false), endT = tex2((() => { const c = bodyCanvas(512, 1024), g = c.getContext("2d"); g.strokeStyle = "rgba(60,54,42,.55)"; g.lineWidth = 3; g.strokeRect(24, 40, 464, 940); g.beginPath(); g.moveTo(256, 40); g.lineTo(256, 980); g.stroke();
       for (const x of [88, 168, 344, 424]) { g.fillStyle = "rgba(70,64,52,.5)"; g.fillRect(x - 5, 80, 10, 860); g.fillStyle = "rgba(60,56,46,.7)"; g.fillRect(x - 14, 480, 28, 40); } return c; })(), false);
-    const bodyM = new THREE.MeshStandardMaterial({ map: bodyT, roughness: .66, metalness: .08, envMapIntensity: .25 }), endM = new THREE.MeshStandardMaterial({ map: endT, roughness: .66, metalness: .08, envMapIntensity: .25 });
-    const steel = new THREE.MeshStandardMaterial({ color: 0xb3ae9e, roughness: .55, metalness: .15, envMapIntensity: .25 }), grey = new THREE.MeshStandardMaterial({ color: 0x3b3e43, roughness: .6, metalness: .5 }), cast = new THREE.MeshStandardMaterial({ color: 0x9d9889, roughness: .6, metalness: .25, envMapIntensity: .25 });
+    const bodyM = new THREE.MeshStandardMaterial({ map: bodyT, roughness: .66, metalness: .08, envMap: ENVT, envMapIntensity: .25 }), endM = new THREE.MeshStandardMaterial({ map: endT, roughness: .66, metalness: .08, envMap: ENVT, envMapIntensity: .25 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb3ae9e, roughness: .55, metalness: .15, envMap: ENVT, envMapIntensity: .25 }), grey = new THREE.MeshStandardMaterial({ color: 0x3b3e43, roughness: .6, metalness: .5 }), cast = new THREE.MeshStandardMaterial({ color: 0x9d9889, roughness: .6, metalness: .25, envMap: ENVT, envMapIntensity: .25 });
     const group = new THREE.Group(); group.name = "building-site"; scene.add(group);
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); group.add(m); return m; };
     // the ribbed front: a strip of flat quads, each with the normal of its slope (non-indexed: every quad its own)
@@ -54,7 +54,7 @@
       for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
       const map = tex(file, true, 1, 1, 0, 0, true); map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, color: new THREE.Color(tok("--front-site-paint")), transparent: true, depthWrite: false, roughness: .7, envMapIntensity: .1, polygonOffset: true, polygonOffsetFactor: -2 })); m.visible = false; group.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, color: new THREE.Color(tok("--front-site-paint")), transparent: true, depthWrite: false, roughness: .7, envMap: ENVT, envMapIntensity: .1, polygonOffset: true, polygonOffsetFactor: -2 })); m.visible = false; group.add(m);
       // picture pixel (px, py) in the world: the picture's top is at y0 + h, its left at the world's right
       const at = (px, py) => V(xb - px * k, y0 + h - py * k, z);
       { const c = mk(256, 8); ribShade(c, 0, 256, .06, .03); const t = tex2(c, true); t.repeat.set(-w / P, 1); t.offset.set((((xb - XR0) / P) % 1 + 1) % 1, 0);
@@ -76,8 +76,8 @@
       lamps.push(sp); }
     // ---- the fence: steel mesh panels (3.5 m x 2 m) on concrete feet, from both ends of the container along the street to the end wall (x 104); see-through, so what stands behind it is built
     const FZ = ZF + .3, FW = 3.5, FH = 2, fence = [[X0, -1, 3], [X1, 1, 10]]; // [start x, direction, panels]
-    const meshT = (() => { const c = mk(64, 64), g = c.getContext("2d"); g.strokeStyle = "#b9bdc2"; g.lineWidth = 6; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(FW / .1, FH / .1); t.anisotropy = maxAniso; t.encoding = THREE.sRGBEncoding; return t; })();
-    const meshM = new THREE.MeshStandardMaterial({ map: meshT, transparent: true, alphaTest: .35, side: THREE.DoubleSide, roughness: .5, metalness: .6, envMapIntensity: .3 }), concM = new THREE.MeshStandardMaterial({ color: 0x74767a, roughness: .95 });
+    const meshT = (() => { const c = mk(64, 64), g = c.getContext("2d"); g.strokeStyle = "#b9bdc2"; g.lineWidth = 6; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(FW / .1, FH / .1); t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const meshM = new THREE.MeshStandardMaterial({ map: meshT, transparent: true, alphaTest: .35, side: THREE.DoubleSide, roughness: .5, metalness: .6, envMap: ENVT, envMapIntensity: .3 }), concM = new THREE.MeshStandardMaterial({ color: 0x74767a, roughness: .95 });
     const T4 = (x, y, z, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion(), V(sx, sy, sz));
     const inst = (geo, mat, ms) => { const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; group.add(im); return im; };
     { const panels = [], posts = [], feet = [], rails = [];
@@ -86,9 +86,9 @@
         for (const x of i ? [xb] : [xa, xb]) { posts.push(T4(x, Y0 + .1 + FH / 2, FZ)); feet.push(T4(x, Y0 + .11, FZ)); } }
       inst(new THREE.PlaneGeometry(FW, FH), meshM, panels); inst(new THREE.BoxGeometry(FW, .04, .04), grey, rails); inst(new THREE.CylinderGeometry(.02, .02, FH + .1, 6), grey, posts); inst(new THREE.BoxGeometry(.7, .22, .25), concM, feet); }
     // ---- behind the fence: the ground goes on (dark), a concrete building frame at each side of the container's view with its work lights, and one far crane
-    const darkM = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .95, envMapIntensity: .15 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .95, envMap: ENVT, envMapIntensity: .15 });
     { const gr = new THREE.Mesh(new THREE.PlaneGeometry(160, 90), darkM); gr.rotation.x = -Math.PI / 2; gr.position.set(80, Y0 - .02, 64); group.add(gr); }
-    const conc = new THREE.MeshStandardMaterial({ color: 0x4b4e54, roughness: .95, envMapIntensity: .15 }), FL = 3.4, NF = 2;
+    const conc = new THREE.MeshStandardMaterial({ color: 0x4b4e54, roughness: .95, envMap: ENVT, envMapIntensity: .15 }), FL = 3.4, NF = 2;
     const work = [], workM = new THREE.MeshStandardMaterial({ color: 0x2a1c0e, emissive: 0xffb060, emissiveIntensity: 0 });
     { const cols = [], slabs = [], bars = [];
       for (const [xa, xb, za, zb] of [[42, 60, 25, 37], [70, 96, 25, 37]]) { const nx = Math.round((xb - xa) / 4), nz = Math.round((zb - za) / 6);

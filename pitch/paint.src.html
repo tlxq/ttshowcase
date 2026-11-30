@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<link rel="modulepreload" href="__THREE__">
 <title>Tom Larsson, product engineer</title>
 <!-- the same page info as the front (app/page.tsx), so the walk can take its place at release -->
 <meta name="description" content="Tom Larsson, product engineer from Sweden. I believe in AI and build with it every day. Arch Linux, btw.">
@@ -44,14 +45,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]intro=old/.
 <div class="head" id="head"><h1>Tom Larsson</h1><p>Product engineer</p><p>I build and run things myself.</p></div>
 
 <div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askL" hidden><b id="askT"></b><p id="askL"></p><p id="askE" role="alert" hidden></p><button type="button" id="askNo">Cancel</button><button type="button" id="askGo" class="bad"></button></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script>
+<script type="module">
+import * as THREE from "__THREE__";
 /* __PAINT_JS__ */
 </script>

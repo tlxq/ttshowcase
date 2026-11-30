@@ -11,11 +11,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const SCRIPTS = "https://cdn.jsdelivr.net/npm/three@0.147.0/";
-
 /** The policy for a page whose inline scripts have these hashes. */
 export function policy(hashes) {
-  const scripts = ["'self'", ...hashes.map((h) => `'${h}'`), SCRIPTS].join(" ");
+  const scripts = ["'self'", ...hashes.map((h) => `'${h}'`)].join(" ");
   return [
     "default-src 'self'",
     `script-src ${scripts}`,

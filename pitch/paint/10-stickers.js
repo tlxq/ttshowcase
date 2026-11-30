@@ -13,7 +13,7 @@
     bend(curl, .5); for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) uv.push(i / N, j / N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: tex("assets/stickers/" + name + ".webp", true, 1, 1), alphaTest: .5, roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .15, envMapIntensity: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - layer, polygonOffsetUnits: -1 - layer }));
+    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: tex("assets/stickers/" + name + ".webp", true, 1, 1), alphaTest: .5, roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .15, envMap: ENVT, envMapIntensity: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 - layer, polygonOffsetUnits: -1 - layer }));
     m.userData = { curl, bend: (c, R) => { bend(c, R); g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingBox(); } }; // the Write to me sticker lifts on hover and peels on a tap
     if (name === "writetome") BOMB_WTM = m; if (name.startsWith("tag-")) BOMB_TAG = m;
     scene.add(m); BOMBMESH.push(m); return m; }
@@ -51,7 +51,7 @@
       let b = Math.exp(-Math.pow(dx / w, 2) * 1.3) * (y >= fy ? Math.pow(1 - dn, 1.8) : .7 * Math.pow(1 - up, 2.2));
       b += .5 * Math.exp(-(dx * dx * 60 + ((y - fy - 6) / N) ** 2 * 300)) + .16 * Math.exp(-(dx * dx * 2.2)) * (1 - ss(.55, 1, Math.abs(y - N * .5) / (N * .5))); // the hot spot at the lens, and a faint lift
       const o = (y * N + x) * 4; img.data[o] = 255; img.data[o + 1] = 205; img.data[o + 2] = 140; img.data[o + 3] = Math.min(255, 255 * b); }
-    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })(); // built the first time a pool shows (night, on the ramp), not at load
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // built the first time a pool shows (night, on the ramp), not at load
   const RAMP_POOLS = [11.6, 15].map(x => { const m = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(.32, .18, .12), postM), lens = new THREE.Mesh(new THREE.BoxGeometry(.26, .04, .1), new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffd9a8, emissiveIntensity: 2 }));
     lens.position.set(0, -.1, 0); m.add(box, lens); m.position.set(x, groundAt(x) + 2.5, .07); scene.add(m);
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(POOL_W, POOL_H), new THREE.MeshBasicMaterial({ map: null, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false, toneMapped: false }));
@@ -79,9 +79,9 @@
     narrow: { w: 6.9, h: 6.9 * 966 / 1011, cx: 0, cy: 5.4 - 6.9 * 966 / 1011 / 2, mould: [1011, 966], set: "phone", row1: .7, ledge: 2.5 } };
   const MU = NARROW ? MURALS.narrow : MURALS.wide, PW = MU.w, PH = MU.h, PCX = MU.cx, PCY = MU.cy, PX = MU.mould[0] / PW; // PX: the mould's pixels to a metre
   const pc = document.createElement("canvas"); pc.width = MU.mould[0]; pc.height = MU.mould[1]; const g = pc.getContext("2d", { willReadFrequently: true });
-  const paintTex = new THREE.CanvasTexture(pc); paintTex.encoding = THREE.sRGBEncoding; paintTex.anisotropy = maxAniso;
-  const paintMat = wallBump(new THREE.MeshPhysicalMaterial({ map: paintTex, transparent: true, depthWrite: false, roughness: .2, clearcoat: .9, clearcoatRoughness: .12, envMapIntensity: .9,
-    normalMap: tex("assets/wall4_nor_gl.jpg", false, PW / TILE, PH / TILE, (WW / 2 - WX - PW / 2 + PCX) / TILE, (PCY - PH / 2 - GROUND) / TILE), normalScale: new THREE.Vector2(.5, .5), polygonOffset: true, polygonOffsetFactor: -2 }));
+  const paintTex = new THREE.CanvasTexture(pc); paintTex.colorSpace = THREE.SRGBColorSpace; paintTex.anisotropy = maxAniso;
+  const paintMat = new THREE.MeshPhysicalMaterial({ map: paintTex, transparent: true, depthWrite: false, roughness: .2, clearcoat: .9, clearcoatRoughness: .12, envMap: ENVT, envMapIntensity: .9,
+    normalMap: tex("assets/wall4_nor_gl.jpg", false, PW / TILE, PH / TILE, (WW / 2 - WX - PW / 2 + PCX) / TILE, (PCY - PH / 2 - GROUND) / TILE), normalScale: new THREE.Vector2(.5, .5), polygonOffset: true, polygonOffsetFactor: -2 });
   const paint = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), paintMat); paint.position.set(PCX, PCY, .002); paint.receiveShadow = true; scene.add(paint);
 
   // pen samples → canvas pixels, at Tom's timing
@@ -117,14 +117,14 @@
     uA: { value: Array.from({ length: NS }, () => new THREE.Vector4(0, -99, -99, 99)) }, uB: { value: Array.from({ length: NS }, () => new THREE.Vector4()) },
     uC: { value: PAINT }, uRep: { value: pourNor.repeat }, uOff: { value: pourNor.offset }, uDims: { value: new THREE.Vector4(PW, PH, HT, GROUND) }, uYB: { value: YB },
     uSh: { value: new THREE.Vector4(.3, VSH, WALL_TOP, 0) }, uL: { value: new THREE.Vector4(LEDGE.tip + .05, LEDGE.x0, LEDGE.spread, 0) } };
-  const pourMat = new THREE.MeshPhysicalMaterial({ transparent: true, depthWrite: false, roughness: .22, clearcoat: .9, clearcoatRoughness: .1, envMapIntensity: .9, normalMap: pourNor, normalScale: new THREE.Vector2(.5, .5), polygonOffset: true, polygonOffsetFactor: -2 });
+  const pourMat = new THREE.MeshPhysicalMaterial({ transparent: true, depthWrite: false, roughness: .22, clearcoat: .9, clearcoatRoughness: .1, envMap: ENVT, envMapIntensity: .9, normalMap: pourNor, normalScale: new THREE.Vector2(.5, .5), polygonOffset: true, polygonOffsetFactor: -2 });
   pourMat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, pourU);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       uniform sampler2D uMask, uWet; uniform vec3 uPiece; uniform float uPieceE, uOx; uniform float uT; uniform vec4 uA[${NS}], uB[${NS}]; uniform int uN; uniform vec3 uC; uniform vec2 uRep, uOff; uniform vec4 uDims, uSh, uL; uniform float uYB;
       float wetG;`)
       .replace("#include <map_fragment>", `
-        vec2 uv0 = (vUv - uOff) / uRep;
+        vec2 uv0 = (vNormalMapUv - uOff) / uRep;
         float wx = (uv0.x - .5) * uDims.x + uOx, wy = uDims.w + uv0.y * uDims.z, pa = 0.; wetG = 0.;
         vec2 cuv = vec2(uv0.x, (wy - uYB) / uDims.y);
         if (cuv.y > 0. && cuv.y < 1.) { float m = texture2D(uMask, cuv).r, T = texture2D(uWet, cuv).r * ${TMAX}.; float age = uT - T; pa = m * smoothstep(-.03, .06, age); wetG = pa * (1. - smoothstep(.3, 3., age)); }
@@ -160,7 +160,7 @@
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n #ifdef USE_CLEARCOAT\n material.clearcoat *= 1. - pk * (1. - wetG) * .95;\n #endif");
   };
   const puddleU = { uT: pourU.uT, uC: pourU.uC, uP: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 99, 0, 0)) }, uPN: { value: 0 } };
-  const puddleMat = new THREE.MeshPhysicalMaterial({ transparent: true, depthWrite: false, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1, polygonOffset: true, polygonOffsetFactor: -2 });
+  const puddleMat = new THREE.MeshPhysicalMaterial({ transparent: true, depthWrite: false, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, envMap: ENVT, envMapIntensity: 1, polygonOffset: true, polygonOffsetFactor: -2 });
   puddleMat.defines = { USE_UV: "" };
   puddleMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, puddleU);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uT; uniform vec3 uC; uniform vec4 uP[12]; uniform int uPN;")
@@ -212,13 +212,13 @@
   // arrives letter by letter behind the front, the clouds growing out from the letters. Lit by the scene like the paint, and lifted a little (uLift) so the settled piece matches the painter's picture; the night blue stays by day.
   const PIECE_DIR = "assets/start/piece/";
   const topU = { uT: pourU.uT, uRv: { value: null }, uMk: { value: null }, uFill: { value: new THREE.Color(PAINT_HEX) }, uLift: { value: PIECE_TOK.lift[0] }, uGain: { value: PIECE_TOK.gain[0] }, uSat: { value: PIECE_TOK.sat } };
-  const topMat = wallBump(new THREE.MeshPhysicalMaterial({ map: tex(PIECE_DIR + MU.set + "-top.webp", true, 1, 1), transparent: true, depthWrite: false, roughness: .5, clearcoat: .3, clearcoatRoughness: .3, envMapIntensity: .15,
-    normalMap: tex("assets/wall4_nor_gl.jpg", false, PW / TILE, PH / TILE, (WW / 2 - WX - PW / 2 + PCX) / TILE, (PCY - PH / 2 - GROUND) / TILE), normalScale: new THREE.Vector2(.4, .4), polygonOffset: true, polygonOffsetFactor: -3 }));
+  const topMat = new THREE.MeshPhysicalMaterial({ map: tex(PIECE_DIR + MU.set + "-top.webp", true, 1, 1), transparent: true, depthWrite: false, roughness: .5, clearcoat: .3, clearcoatRoughness: .3, envMap: ENVT, envMapIntensity: .15,
+    normalMap: tex("assets/wall4_nor_gl.jpg", false, PW / TILE, PH / TILE, (WW / 2 - WX - PW / 2 + PCX) / TILE, (PCY - PH / 2 - GROUND) / TILE), normalScale: new THREE.Vector2(.4, .4), polygonOffset: true, polygonOffsetFactor: -3 });
   { const prev = topMat.onBeforeCompile; topMat.onBeforeCompile = sh => { prev(sh); Object.assign(sh.uniforms, topU);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uRv, uMk; uniform vec3 uFill; uniform float uT, uLift, uGain, uSat;")
       .replace("#include <map_fragment>", "#include <map_fragment>\n" + // the painter's piece is the top layer laid over a flat fill of the paint's blue IN SRGB, then lit: blending them in the light's own (linear) space makes every half-see-through shine pale, so it is flattened here first, on the letter faces too
-      "float mk = texture2D(uMk, vUv).r, ta = diffuseColor.a, cov = ta + (1. - ta) * mk; vec3 tS = LinearTosRGB(vec4(diffuseColor.rgb, 1.)).rgb, fS = LinearTosRGB(vec4(uFill, 1.)).rgb, fl = (ta * tS + (1. - ta) * mk * fS) / max(cov, 1e-4);\n" +
-      " diffuseColor.rgb = mix(pow(fl * .9478672986 + .0521327014, vec3(2.4)), fl * .0773993808, vec3(lessThanEqual(fl, vec3(.04045)))); diffuseColor.rgb = max(vec3(0.), mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uSat)) * uGain; // the warm light and the film curve take colour out of a blue: put some back\n diffuseColor.a = cov * smoothstep(0., .7, uT - texture2D(uRv, vUv).r * " + TMAX + ".);")
+      "float mk = texture2D(uMk, vMapUv).r, ta = diffuseColor.a, cov = ta + (1. - ta) * mk; vec3 tS = sRGBTransferOETF(vec4(diffuseColor.rgb, 1.)).rgb, fS = sRGBTransferOETF(vec4(uFill, 1.)).rgb, fl = (ta * tS + (1. - ta) * mk * fS) / max(cov, 1e-4);\n" +
+      " diffuseColor.rgb = mix(pow(fl * .9478672986 + .0521327014, vec3(2.4)), fl * .0773993808, vec3(lessThanEqual(fl, vec3(.04045)))); diffuseColor.rgb = max(vec3(0.), mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, uSat)) * uGain; // the warm light and the film curve take colour out of a blue: put some back\n diffuseColor.a = cov * smoothstep(0., .7, uT - texture2D(uRv, vMapUv).r * " + TMAX + ".);")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uLift;"); }; topMat.customProgramCacheKey = () => "pieceTop"; }
   topMat.toneMapped = false; // the painter's colours as painted: the film curve turned the bright blue faces white and the pinks to candy (11-29 review)
   const topMesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), topMat); topMesh.position.set(PCX, PCY, .0035); topMesh.renderOrder = 1; topMesh.visible = false; scene.add(topMesh);

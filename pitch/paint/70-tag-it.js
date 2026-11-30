@@ -21,8 +21,8 @@
   const tagC = document.createElement("canvas"); tagC.width = TW; tagC.height = TH; const tgc = tagC.getContext("2d", { willReadFrequently: true });
   // Two pictures of the same canvas: while drawing (no smaller copies, and only the part that changed is sent to the graphics card: sending the
   // whole canvas and rebuilding its smaller copies every frame is what a weak laptop's graphics lagged on, Tom 11-18) and on the wall (with them: seen from afar)
-  const tagDrawTx = new THREE.CanvasTexture(tagC); tagDrawTx.encoding = THREE.sRGBEncoding; tagDrawTx.generateMipmaps = false; tagDrawTx.minFilter = THREE.LinearFilter;
-  const tagTx = new THREE.CanvasTexture(tagC); tagTx.encoding = THREE.sRGBEncoding; tagTx.anisotropy = maxAniso;
+  const tagDrawTx = new THREE.CanvasTexture(tagC); tagDrawTx.colorSpace = THREE.SRGBColorSpace; tagDrawTx.generateMipmaps = false; tagDrawTx.minFilter = THREE.LinearFilter;
+  const tagTx = new THREE.CanvasTexture(tagC); tagTx.colorSpace = THREE.SRGBColorSpace; tagTx.anisotropy = maxAniso;
   const tglx = renderer.getContext(), tagBox = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, all: true };
   const tagGrow = (x, y, r) => { tagBox.x0 = Math.min(tagBox.x0, x - r); tagBox.y0 = Math.min(tagBox.y0, y - r); tagBox.x1 = Math.max(tagBox.x1, x + r); tagBox.y1 = Math.max(tagBox.y1, y + r); };
   const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(FRAME.w, FRAME.h + DRIP), new THREE.MeshPhysicalMaterial({ map: tagTx, transparent: true, depthWrite: false, roughness: .6, clearcoat: .25, clearcoatRoughness: .3,

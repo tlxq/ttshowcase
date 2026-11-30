@@ -73,7 +73,7 @@ job() { # check, then "desktop" or "phone": its own servers and browser session;
   scene=$(tr -d '\n ' < tools/pitch/scene.json)
   # the site's real policy for a page (tools/csp/manifest.mjs), with inline scripts allowed: startreveal sends it with the page, so a directive that stops the start's film or pictures fails it here, not only on the deployed preview (11-30)
   csp=$(node -e 'import("./tools/csp/manifest.mjs").then(m => console.log(JSON.stringify(m.policy([]).replace("script-src ", "script-src \x27unsafe-inline\x27 "))))')
-  # wrap.mjs: three.js is answered from tools/pitch/vendor (no network needed), and any other outside request fails the check
+  # wrap.mjs: any request that leaves this PC fails the check (three.js is the page's own file, served beside it)
   local cover=""; [ -n "$measure" ] && case "$FRAME_CHECKS" in *" $1 "*) ;; *) cover=--cover ;; esac # coverage: not in a frame-speed check, so its numbers stay as they were
   sed -e "s#__BUDGET__#$budget#g" -e "s#__URL__#http://127.0.0.1:$port/$page#g" -e "s#__SHOTS__#$root/.cache/shots/#g" -e "s#__STANDIN__#$standin#g" -e "s#__SCENE__#$scene#g" -e "s#__CSP__#$csp#g" "tools/pitch/checks/$1.js" | node tools/pitch/wrap.mjs /dev/stdin $cover > "$script"
   if [ "$2" = phone ]; then playwright-cli -s="$s" open --mobile >/dev/null 2>&1
