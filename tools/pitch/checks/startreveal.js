@@ -3,6 +3,9 @@
 // 11-30 the old start showed its poster frozen for seconds while the shaders warmed (no veil: the earth showed before the film's first drawn picture); this check fails on that.
 // Also: the ring (dataset.ringAt, the page's clock) is on screen before the opening starts (the sampler's first open frame, the same clock); the film's clock moves within 200 ms after the opening ends (dataset.revealEnd); the ring is on screen at least ring-min seconds.
 async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.push(String(e)));
+  // the page comes with the site's real Content-Security-Policy (run.sh puts it in): the deployed start fell back to the old one when it stopped the film (11-30)
+  await page.route(u => u.pathname.endsWith('/paint.html'), async r => { const resp = await r.fetch(); await r.fulfill({ response: resp, headers: { ...resp.headers(), 'content-security-policy': __CSP__ } }); });
+  const refused = []; page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) refused.push(m.text().slice(0, 160)); });
   await page.addInitScript(() => { const S = window.__samp = { frames: 0, bad: 0, badAt: -1, drawn: 0, hooked: false, firstOpen: -1, moveAtOpen: -1, veilFirst: null, last: 0, gaps: [] };
     const hole = v => v ? (v.querySelector('.eHole') ? 1 : parseFloat(v.style.getPropertyValue('--hole')) || 0) : 1e9; // no veil = fully open
     const tick = now => { const v = document.getElementById('eVeil'), earth = document.getElementById('earth'), vid = document.getElementById('eVid'); S.frames++; if (S.last && now - S.last > 60 && S.gaps.length < 40) S.gaps.push([Math.round(S.last), Math.round(now - S.last)]); S.last = now;
@@ -30,6 +33,11 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
   if (!/100 %$/.test(plate.last)) errs.push('the bottom line did not hold 100 % until the bucket was full: ' + plate.last);
   for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(50); // the bucket full: reported, not judged here (startbytes holds its time)
   Object.assign(res.t, await page.evaluate(() => { const d = document.documentElement.dataset; return { ready: +d.readyAt || 0, warmDone: +d.warmDone || 0, sideMs: d.sideMs || '', revealCost: d.revealCost || '', faceAt: +d.faceAt || 0 }; }));
+  // the earth intro must still be running: no fall back to the old start (its photo, its plate stuck at 0 %)
+  res.fell = await page.evaluate(() => ({ on: document.documentElement.classList.contains('earth-on'), vid: !!document.getElementById('eVid'), old: (document.getElementById('eLoadT') || {}).textContent || '' }));
+  if (!res.fell.on || !res.fell.vid) errs.push('the earth intro fell back to the old start (html.earth-on gone, the film removed)');
+  if (/Loading the wall/.test(res.fell.old)) errs.push('the old start\'s plate showed: ' + res.fell.old);
+  if (refused.length) errs.push('the browser refused something the page asked for: ' + refused.join(' | '));
   const S = await page.evaluate(() => window.__samp); res.s = S;
   if (!S.veilFirst) errs.push('there was no dark layer in the page at its first frame');
   if (S.bad) errs.push('the film\'s still poster was on screen for ' + S.bad + ' frames, from ' + S.badAt + ' ms, before the film had drawn a picture');

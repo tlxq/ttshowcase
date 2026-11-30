@@ -42,8 +42,10 @@ job() { # check, then "desktop" or "phone": its own servers and browser session;
   budget=$(node -p 'JSON.stringify(require("./tools/walk/budget.json").pitchStart.limits)')
   standin=$(tr -d '\n' < tools/pitch/standin-numbers.json)
   scene=$(tr -d '\n ' < tools/pitch/scene.json)
+  # the site's real policy for a page (tools/csp/manifest.mjs), with inline scripts allowed: startreveal sends it with the page, so a directive that stops the start's film or pictures fails it here, not only on the deployed preview (11-30)
+  csp=$(node -e 'import("./tools/csp/manifest.mjs").then(m => console.log(JSON.stringify(m.policy([]).replace("script-src ", "script-src \x27unsafe-inline\x27 "))))')
   # wrap.mjs: three.js is answered from tools/pitch/vendor (no network needed), and any other outside request fails the check
-  sed -e "s#__BUDGET__#$budget#g" -e "s#__URL__#http://127.0.0.1:$port/$page#g" -e "s#__SHOTS__#$root/.cache/shots/#g" -e "s#__STANDIN__#$standin#g" -e "s#__SCENE__#$scene#g" "tools/pitch/checks/$1.js" | node tools/pitch/wrap.mjs /dev/stdin > "$script"
+  sed -e "s#__BUDGET__#$budget#g" -e "s#__URL__#http://127.0.0.1:$port/$page#g" -e "s#__SHOTS__#$root/.cache/shots/#g" -e "s#__STANDIN__#$standin#g" -e "s#__SCENE__#$scene#g" -e "s#__CSP__#$csp#g" "tools/pitch/checks/$1.js" | node tools/pitch/wrap.mjs /dev/stdin > "$script"
   if [ "$2" = phone ]; then playwright-cli -s="$s" open --mobile >/dev/null 2>&1
   else playwright-cli -s="$s" open >/dev/null 2>&1 && playwright-cli -s="$s" resize 1440 900 >/dev/null; fi
   # The walls' live numbers come from this site's /api/github, which asks GitHub (60 anonymous asks an hour per address): a whole run would use

@@ -52,3 +52,9 @@ test("the middleware reads the manifest from its own module, never from a public
   );
   assert.doesNotMatch(src, /fetch\(new URL\("\/csp-manifest/);
 });
+
+test("the film and the pictures the start makes from its own fetches may play and show (blob:)", () => {
+  const p = policy([]);
+  assert.match(p, /media-src[^;]*blob:/);
+  assert.match(p, /img-src[^;]*blob:/);
+});

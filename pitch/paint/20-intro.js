@@ -307,7 +307,7 @@
     // the label: shows when the bucket is full, until it tips
     // while it fills: the paint level as a number (nothing in the first second); when full: what to do (signum L1, L2)
     const showB = !goAt && (readyAt ? now - readyAt > 400 : now - t0 > 1000) && (!EARTH.on || EARTH.bucketSeen);
-    const txt = readyAt ? "Tip the bucket to enter" : EARTH.on ? `Loading the wall · ${Math.min(99, Math.round(level * 100))} %` : `Loading ${Math.min(99, Math.round(level * 100))}%`;
+    const txt = readyAt ? "Tip the bucket to enter" : `Loading ${Math.min(99, Math.round(level * 100))}%`; // (the earth intro's own bottom line is EARTH.tick's)
     if (showB && txt !== tagText) { tagText = txt; tagBucket.textContent = txt; } // the bucket's hint, for the keyboard's focus only: the label's own words and a number, never a visitor's input. The name is no longer typed here (the piece says it)
     tagBucket.style.opacity = showB ? 1 : 0; [l5, c5].forEach(e => e.style.opacity = showB ? 1 : 0);
     if (showB) pin(tagBucket, l5, c5, bucket.localToWorld(V(-.25, BK.h * .8, .2)), NARROW ? -6 : -70, NARROW ? -150 : -60); // phone: no room at the side, so above, clear of the rim

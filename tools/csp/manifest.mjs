@@ -21,6 +21,7 @@ export function policy(hashes) {
     `script-src ${scripts}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    "media-src 'self' blob:", // the paint page's start film plays from a blob made of its own fetch (pitch/paint/25-earth.js); without this, default-src stopped it and the old start showed (11-30)
     "font-src 'self' data:",
     "connect-src 'self'",
     "worker-src 'self' blob:",
