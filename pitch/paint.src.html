@@ -25,9 +25,15 @@ __TOKENS__
 </style>
 <svg class="pitch-svg" aria-hidden="true"><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></svg>
 
+<div class="eVeil" id="eVeil" aria-hidden="true"></div>
+<div class="eRing" id="eRing" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="-55 -55 110 110" aria-hidden="true"><circle class="ringbase" r="50"/><path class="arc" stroke-dasharray="0 9999" d="M0 -50a50 50 0 1 1 0 100a50 50 0 1 1 0 -100"/></svg><b class="pct">00%</b><span class="code">fetching film.mp4</span></div>
+<script>
+__LOADER__
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]intro=old/.test(location.search)) LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0, timeout: LOADER.tk("--front-intro-film-timeout") * 1000 }).catch(function () {});
+</script>
 <canvas id="c"></canvas>
-<div class="earth" id="earth" aria-hidden="true"><img id="eStrip" src="assets/intro/earth.webp" alt=""><img id="eSoakSrc" src="assets/intro/soak.webp" alt=""><canvas id="eBack"></canvas><div class="ew" id="eWorld"><video id="eVid" src="assets/intro/film.mp4" poster="assets/intro/film-poster.webp" muted playsinline preload="auto"></video><canvas id="eTop"></canvas><canvas id="eCv"></canvas></div><div class="eWin" id="eWin"><div class="ew" id="eWorld2"><canvas id="eSoak"></canvas></div></div><i class="eDrop" id="eDrop"></i></div>
-<div class="eLoad" id="eLoad"><span class="l"><span id="eLoadT">Loading the wall · 0 %</span><span id="eBar" aria-hidden="true"></span></span><span id="eSkip">Tap to skip</span></div>
+<div class="earth" id="earth" aria-hidden="true"><img id="eStrip" alt=""><img id="eSoakSrc" alt=""><canvas id="eBack"></canvas><div class="ew" id="eWorld"><video id="eVid" poster="assets/intro/film-poster.webp" muted playsinline preload="auto"></video><canvas id="eTop"></canvas><canvas id="eCv"></canvas></div><div class="eWin" id="eWin"><div class="ew" id="eWorld2"><canvas id="eSoak"></canvas></div></div><i class="eDrop" id="eDrop"></i></div>
+<div class="eLoad" id="eLoad"><span class="l"><span id="eLoadT"></span></span><i id="eBar" aria-hidden="true"></i></div>
 <script>(function () { var e = document.getElementById("eWorld"), W = innerWidth, H = innerHeight, s = H / 1920, wide = W / H > 1080 / 1920; e.style.transform = "translate3d(" + ((W - 1080 * s) * (wide || W / H >= .8 ? .5 : .8)) + "px, 0, 0) scale(" + s + ")"; })();</script>
 <div class="start" aria-hidden="true"><img src="assets/start/studio.webp" alt=""><h2>Tom<span>Larsson</span></h2><i class="word"></i><div class="num">0</div><div class="go">Tip the bucket to enter</div></div>
 <div class="track"></div>

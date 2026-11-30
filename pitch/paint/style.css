@@ -242,17 +242,33 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .earth .eDrop { position: absolute; left: 0; top: 0; width: 10px; height: 10px; opacity: 0; transform-origin: 50% 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; }
 .earth .eRip { position: absolute; width: 74px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(214, 232, 255, .6); opacity: 0; }
 /* the quiet line (round 8): typed in the picture's letters, bottom right under the bucket on a laptop, bottom centre on a phone; ready, it gets a blue ">" and a blinking cursor. The keyboard's focus (on #tagBucket) shows its ring here */
-.eLoad { position: fixed; right: var(--gutter); bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: 4px; padding: var(--s2) var(--s2); background: var(--look-plate); border: 1px solid var(--look-plate-edge); font: 500 var(--look-label-phone)/1 "JetBrains Mono", ui-monospace, monospace; color: var(--look-cream); white-space: nowrap; transition: opacity .5s; }
+/* loading 1 (Tom 11-30): in the page itself, so it is the first thing drawn. The veil is the dark ground; the earth (the film) plays under it and shows through the opening (00-loader.js, reveal: an svg path with a hole). */
+.eVeil { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: var(--look-ground); }
+.eVeil .eHole { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } /* the opening: the screen with a wobbling round hole in it (00-loader.js, reveal) */
+.eHole .hole { fill: var(--look-ground); }
+.eHole .edge, .eHole .drip { fill: none; stroke: var(--front-spray); stroke-linecap: round; stroke-linejoin: round; }
+.eHole .bead { fill: var(--front-spray); }
+.eRing { position: fixed; z-index: 9; left: 50%; top: calc(100% * var(--front-intro-ring-y)); width: 0; height: 0; pointer-events: none; --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r)); color: var(--look-text); font-family: var(--front-code); }
+.eRing svg { position: absolute; left: 0; top: 0; width: calc(var(--rr) * 2.2); height: calc(var(--rr) * 2.2); transform: translate(-50%, -50%); overflow: visible; fill: none; }
+.eRing .ringbase, .eRing .arc { fill: none; vector-effect: non-scaling-stroke; stroke-width: calc(var(--rr) * var(--front-intro-ring-stroke)); }
+.eRing .ringbase { stroke: var(--look-plate-edge); }
+.eRing .arc { stroke: var(--front-spray); stroke-linecap: round; }
+.eRing .pct { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-pct)); line-height: 1; white-space: nowrap; }
+.eRing .code { position: absolute; left: 0; top: calc(var(--rr) * var(--front-intro-ring-line-y)); transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: pre; color: var(--look-soft); }
+@media (max-aspect-ratio: 4/5) { .eRing .code { font-size: var(--front-intro-ring-line-phone); } .eRing { top: calc(100% * var(--front-intro-ring-y-phone)); --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r-phone)); } }
+@media (prefers-reduced-motion: reduce) { .eRing { display: none; } } /* no ring and no opening: the ground, then a plain fade (00-loader.js, dismiss) */
+/* the bottom line (loading 2): bare text centred at the bottom with a thin bar under it and a soft shadow for contrast, no box; on a phone lower still, below where the water lands */
+.eLoad { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: var(--front-intro-line-gap); justify-items: center; width: max-content; max-width: 92vw; font: 800 var(--look-label)/1 var(--front-code); color: var(--look-text); text-shadow: var(--front-intro-line-shadow); white-space: nowrap; transition: opacity var(--front-intro-line-fade); }
 .eLoad .l { display: flex; align-items: center; }
-.eLoad #eBar { white-space: pre; }
-.eLoad #eBar:not(:empty)::before { content: "  "; }
+.eLoad #eBar { display: none; width: var(--front-intro-line-bar); height: var(--front-intro-line-bar-h); background: linear-gradient(var(--front-spray) 0 0) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--look-plate-edge); } /* the start's real progress (loading 2), under its line */
+.eLoad.bar #eBar { display: block; } /* after the opening ends */
+.eLoad.go #eBar { display: none; }
 .eLoad.go .l::before { content: ">"; color: var(--front-spray); margin-right: 1ch; }
 .eLoad.go .l::after { content: ""; width: .55em; height: 1.35em; margin: -.2em 0 -.2em .25em; background: var(--front-spray); animation: eCur 1.04s steps(1) infinite; }
 @keyframes eCur { 50% { opacity: 0; } }
-@media (max-aspect-ratio: 4/5) { .eLoad { right: auto; left: 50%; transform: translateX(-50%); font-size: min(var(--look-label-phone), 3.55vw); bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); } }
+@media (max-aspect-ratio: 4/5) { .eLoad { font-size: min(var(--look-label-phone), 3.55vw); bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px)); } }
 html.earth-on #tagBucket { opacity: 0 !important; }
 html.earth-on:has(#tagBucket:focus-visible) .eLoad { outline: 2px solid var(--look-text); outline-offset: 3px; }
-.eLoad #eSkip { font-size: 12px; color: var(--look-soft); opacity: 0; transition: opacity .6s; }
 html:not(.earth-on) .eLoad { display: none; }
 html.earth-on .start .num, html.earth-on .start .go { display: none; }
 html.earth-on .stripe, html.earth-on .stk { opacity: 0 !important; transition: none; }

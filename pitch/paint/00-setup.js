@@ -1,4 +1,3 @@
-(() => {
   // The opening: a real concrete wall at night, one street light grazing it, and Tom's line poured down the wall
   // as the light comes on. (The hand-written tag code stays but is off: no pen samples.)
   const HAND = __HAND__;
@@ -22,7 +21,8 @@
 
   // night light from a real rooftop (Poly Haven, CC0), only for reflections
   const pmrem = new THREE.PMREMGenerator(renderer);
-  new THREE.TextureLoader().load("assets/env.jpg", t => { t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; scene.environment = pmrem.fromEquirectangular(t).texture; t.dispose(); });
+  let envFailed = false; // the sky's file did not come: the start goes on without it (nothing waits for it)
+  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { LOADER.release("assets/env.jpg"); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; scene.environment = pmrem.fromEquirectangular(t).texture; t.dispose(); }, undefined, () => { envFailed = true; }), () => { envFailed = true; });
 
   // the wall: scanned concrete (Poly Haven concrete_wall_003, CC0)
   const tl = new THREE.TextureLoader(), maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -35,12 +35,13 @@
     ups: [], rest: [], up(f, after) { (after ? this.rest : this.ups).push(f); if (!this.tm) this.tm = setTimeout(() => this.next(), 120); }, next() { const f = this.ups.shift() || this.rest.shift(); this.tm = 0; if (f) f(); if (this.ups.length || this.rest.length) this.tm = setTimeout(() => this.next(), 120); }, got() { if (++this.done === this.left) document.documentElement.dataset.lateDone = Math.round(performance.now()); } };
   const imLate = new THREE.ImageLoader(LATE.mgr);
   // each picture is loaded and sent to the graphics card once; every surface that uses it shares it (own repeat/offset only)
-  const texCache = {};
+  const texCache = { lateN: 0 };
   const texReady = u => !!(texCache[u] && texCache[u].base && texCache[u].base.image); // the picture is in (a late one comes after the tip)
   const tex = (u, srgb, rx, ry, ox = 0, oy = 0, late = false) => { let c = texCache[u];
     if (!c) { c = texCache[u] = { all: [] }; const done = () => { c.all.forEach(t => { if (t !== c.base) { t.source = c.base.source; t.needsUpdate = true; } }); renderer.initTexture(c.base); };
-      if (late) { c.base = new THREE.Texture(); LATE.run(() => imLate.load(u, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => LATE.up(() => { c.base.image = img; c.base.needsUpdate = true; done(); LATE.got(); })) /* decoded off the main thread first: the upload alone is then a few ms, not a 40 ms frame */, undefined, () => LATE.got())); }
-      else c.base = tl.load(u, done); }
+      const lateN = late ? ++texCache.lateN : 0, qo = late ? { group: "walk", prio: 10 + lateN } : { group: "start", prio: 2, label: /wall4_|road_/.test(u) ? "loading wall texture" : "" }, gotU = LOADER.url(u, qo); // asked for now, in this order (the walk's pictures wait in the queue behind the start's; the bottom line counts them)
+      if (late) { c.base = new THREE.Texture(); LATE.run(() => gotU.then(bu => imLate.load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => LATE.up(() => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); /* after the upload: a revoked address could cost a picture its data first */ LATE.got(); })) /* decoded off the main thread first: the upload alone is then a few ms, not a 40 ms frame */, undefined, () => LATE.got()), () => LATE.got())); }
+      else { c.base = new THREE.Texture(); gotU.then(bu => new THREE.ImageLoader().load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); })), () => {}); } }
     // a surface asking before the picture is in gets an empty texture that takes the picture on load: clone() marks it for upload at once, and an upload with no picture warns every frame
     const t = !c.all.length ? c.base : c.base.image ? c.base.clone() : new THREE.Texture(); c.all.push(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(ox, oy); t.anisotropy = maxAniso; if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
   const WW = 90, WX = 24, WH = 10, GROUND = -2.2, TILE = 6;
