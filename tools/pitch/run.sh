@@ -3,22 +3,44 @@
 # and prints one JSON result per check. Pictures: .cache/shots/pitch-*.png.
 # Behaviour checks run 4 at a time (JOBS=n), each with its own browser session, page server and tag store. The checks
 # that time the pour or measure frame speed (FRAME_CHECKS) run alone afterwards: side by side they would disturb each other.
-# The output is one line per check in a fixed order. A whole run that passes is saved against the commit (tools/passes).
+# The output is one line per check in a fixed order. Only the checks the changed files can affect run (tools/pitch/pick.mjs,
+# tools/pitch/check-map.json); --all (or PITCH_ALL=1, the night run) runs every one. A pass is saved against the files it ran
+# on (tools/passes): the whole set as "pitch", a part under its own name, so a part never counts as the whole set.
 # Runs on the graphics card (tools/walk/graphics.sh stops it otherwise). Phone speed and touch are proven on the S23.
-# Usage: run.sh [check-name] [--force], e.g. run.sh contrast-phone.
+# Usage: run.sh [check-name] [--all] [--force], e.g. run.sh contrast-phone.
 set -u
 only=""
-for a in "$@"; do if [ "$a" = --force ]; then export FORCE=1; else only="$a"; fi; done
+all="${PITCH_ALL:-}"
+for a in "$@"; do
+  case "$a" in
+    --force) export FORCE=1 ;;
+    --all) all=1 ;;
+    *) only="$a" ;;
+  esac
+done
 cd "$(dirname "$0")/../.."
-# A whole run that already passed on these files and these tool versions is skipped (tools/passes); --force runs it.
-[ -n "$only" ] || ! tools/passes/passes.sh skip pitch || exit 0
 root="$PWD"
+names="startbytes startreveal startslow startfail startfilm streetup lateload lateabort stripe tour garage site waits epanums nogithub endwaits replay2 reduced contrast plates framed tagsfull scrollup pickspot space grow tagit tagstore admin nogl startkey startclick startload fall shape pageinfo front frontstill frontpace inventory" # front*: the front page (front.html)
+passkey=pitch
+if [ -z "$only" ]; then
+  if [ -n "$all" ]; then echo "Running all $(echo $names | wc -w) checks (--all)."
+  else # the checks the changed files can affect: mode, names, one sentence, the pass name
+    { read -r mode; read -r picked; read -r line; read -r passkey; } < <(node tools/pitch/pick.mjs $names)
+    [ -n "$mode" ] || { echo "Couldn't pick the checks (tools/pitch/pick.mjs failed)" >&2; exit 1; }
+    echo "$line"
+    [ "$mode" != none ] || exit 0
+    [ "$mode" = all ] || names="$picked"
+  fi
+  # A run that already passed on these files and these tool versions is skipped (tools/passes); --force runs it.
+  # A whole pass also covers a part.
+  if [ "$passkey" != pitch ] && [ -z "${FORCE:-}" ] && tools/passes/passes.sh has pitch; then echo "pitch: the whole set already passed on these files, skipped"; exit 0; fi
+  ! tools/passes/passes.sh skip "$passkey" || exit 0
+fi
 [ -f .cache/pitch/paint.html ] || { echo "Couldn't find the pitch build. Run: mise run pitch:build" >&2; exit 1; }
 grep -q "const SAVED_NUMBERS = {};" .cache/pitch/paint.html || { echo "The pitch build carries saved numbers, which the checks must not see. Run: PITCH_NUMBERS=off mise run pitch:build (mise run pitch:check does it)" >&2; exit 1; }
 mkdir -p .cache/shots .cache/walk
 . tools/walk/graphics.sh || exit 1
 
-names="startbytes startreveal startslow startfail startfilm streetup lateload lateabort stripe tour garage site waits epanums nogithub endwaits replay2 reduced contrast plates framed tagsfull scrollup pickspot space grow tagit tagstore admin nogl startkey startclick startload fall shape pageinfo front frontstill frontpace inventory" # front*: the front page (front.html)
 FRAME_CHECKS=" startbytes streetup lateload waits endwaits tagsfull frontpace "
 JOBS="${JOBS:-4}"
 out=$(mktemp -d)
@@ -90,5 +112,5 @@ for c in $names; do
     [ "$(cat "$out/$c-$d.rc")" = 0 ] || failed=1
   done
 done
-[ -n "$only" ] || [ "$failed" != 0 ] || tools/passes/passes.sh save pitch
+[ -n "$only" ] || [ "$failed" != 0 ] || tools/passes/passes.sh save "$passkey"
 exit "$failed"
