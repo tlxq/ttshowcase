@@ -1,5 +1,5 @@
 {
-  "about": "Which pitch checks a changed file can affect (tools/pitch/pick.mjs reads this; tools/pitch/run.sh uses it). Order: a check's own file, all, map, ignore. A file in none of them runs every check. A check name is a name from run.sh; @name is a group below. Every entry says why in one line. The paint parts and style.css are in \"all\" until the coverage guard measures which checks reach them.",
+  "about": "Which pitch checks a changed file can affect (tools/pitch/pick.mjs reads this; tools/pitch/run.sh uses it). Order: a check's own file, all, map, ignore. A file in none of them runs every check. A check name is a name from run.sh; @name is a group below. Every entry says why in one line. The paint parts are measured (tools/pitch/coverage.mjs on a run.sh --all run; the record is check-map.measured.json). style.css stays in \"all\": its rules are one file that any check showing the page can reach.",
   "groups": {
     "start": [
       "startbytes",
@@ -22,6 +22,45 @@
       "endwaits",
       "tagsfull",
       "frontpace"
+    ],
+    "paint_page": [
+      "startbytes",
+      "startreveal",
+      "startslow",
+      "startfail",
+      "startfilm",
+      "streetup",
+      "lateload",
+      "lateabort",
+      "stripe",
+      "tour",
+      "garage",
+      "site",
+      "waits",
+      "epanums",
+      "nogithub",
+      "endwaits",
+      "replay2",
+      "reduced",
+      "contrast",
+      "plates",
+      "framed",
+      "tagsfull",
+      "scrollup",
+      "pickspot",
+      "space",
+      "grow",
+      "tagit",
+      "tagstore",
+      "admin",
+      "nogl",
+      "startkey",
+      "startclick",
+      "startload",
+      "fall",
+      "shape",
+      "pageinfo",
+      "inventory"
     ]
   },
   "ignore": [
@@ -100,12 +139,20 @@
   ],
   "all": [
     {
-      "match": "pitch/paint/*.js",
-      "why": "the paint parts share one scope and the hooks the checks read are not measured yet; the coverage guard will narrow this"
+      "match": "pitch/paint/00-setup.js",
+      "why": "the scene's set-up and the hooks every check reads; kept shared by choice"
+    },
+    {
+      "match": "pitch/paint/00-loader.js",
+      "why": "the start's loader runs first and twice; kept shared by choice"
+    },
+    {
+      "match": "pitch/paint/90-rail.js",
+      "why": "the page's last part, closes the one shared scope; kept shared by choice"
     },
     {
       "match": "pitch/paint/style.css",
-      "why": "the paint parts share one scope and the hooks the checks read are not measured yet; the coverage guard will narrow this"
+      "why": "one style file: any rule can reach any check that shows the page, so the coverage guard does not narrow it"
     },
     {
       "match": "pitch/paint/order.txt",
@@ -181,6 +228,11 @@
     }
   ],
   "map": [
+    {
+      "match": "pitch/paint/*.js",
+      "checks": ["@paint_page"],
+      "why": "measured (tools/pitch/check-map.measured.json): every check that shows the paint page runs functions of every part after load; the front's checks never load the paint script"
+    },
     {
       "match": "pitch/front.src.html",
       "checks": ["@front", "nogithub", "nogl", "pageinfo"],
@@ -258,27 +310,27 @@
     },
     {
       "match": "pitch/assets/turn/",
-      "checks": ["@front"],
+      "checks": ["@front", "nogithub"],
       "why": "the front's turning pictures"
     },
     {
       "match": "pitch/assets/ink-bloom.webp",
-      "checks": ["@front"],
+      "checks": ["@front", "nogithub"],
       "why": "the front's ink picture"
     },
     {
       "match": "pitch/assets/mark-*",
-      "checks": ["@front"],
+      "checks": ["@front", "nogithub"],
       "why": "the front's corner marks"
     },
     {
       "match": "pitch/assets/ground-line*",
-      "checks": ["@front"],
+      "checks": ["@front", "nogithub"],
       "why": "the front's ground line"
     },
     {
       "match": "pitch/assets/wash.webp",
-      "checks": ["@front"],
+      "checks": ["@front", "nogithub"],
       "why": "the front's wash picture"
     },
     {

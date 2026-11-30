@@ -203,8 +203,21 @@ test("the changed files: the branch's commits, uncommitted edits and new files, 
   }
 });
 
-test("the paint parts and the style are shared until a guard measures them", () => {
-  for (const f of ["pitch/paint/20-intro.js", "pitch/paint/85-stripe.js", "pitch/paint/style.css"])
+test("the paint parts run every check that shows the paint page, not the front's; the set-up, loader, rail and style run all", () => {
+  for (const f of ["pitch/paint/20-intro.js", "pitch/paint/85-stripe.js"]) {
+    const r = pick([f], names);
+    assert.equal(r.mode, "some", f);
+    for (const n of ["tour", "garage", "nogl", "startbytes", "tagsfull"])
+      assert.ok(r.checks.includes(n), `${f} picks ${n}`);
+    for (const n of ["front", "frontstill", "frontpace"])
+      assert.ok(!r.checks.includes(n), `${f} leaves ${n} out (front.html has no paint script)`);
+  }
+  for (const f of [
+    "pitch/paint/00-setup.js",
+    "pitch/paint/00-loader.js",
+    "pitch/paint/90-rail.js",
+    "pitch/paint/style.css",
+  ])
     assert.equal(pick([f], names).mode, "all", f);
 });
 
