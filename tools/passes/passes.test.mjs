@@ -120,3 +120,27 @@ test("files edited during a run don't get its pass: the tree is the one at the s
     rmSync(repo, { recursive: true, force: true });
   }
 });
+
+// 11-30: pitch:check runs only the checks a change can affect (tools/pitch/pick.mjs). A part's pass is saved under its own
+// name, so it never stands for the whole set: `has pitch` stays false until the whole set has passed on these files.
+test("a pass of part of the pitch checks is not a pass of the whole set", () => {
+  const { repo, passes } = repoWithPasses();
+  try {
+    writeFileSync(join(repo, "a.txt"), "x\n");
+    passes(repo, "skip", "pitch-part-0123456789");
+    passes(repo, "save", "pitch-part-0123456789");
+    assert.equal(passes(repo, "has", "pitch-part-0123456789").status, 0, "the part has its pass");
+    assert.notEqual(passes(repo, "has", "pitch").status, 0, "the whole set has none");
+    assert.notEqual(passes(repo, "skip", "pitch").status, 0, "the whole set still runs");
+    passes(repo, "save", "pitch");
+    assert.equal(passes(repo, "has", "pitch").status, 0);
+    writeFileSync(join(repo, "a.txt"), "y\n");
+    assert.notEqual(
+      passes(repo, "has", "pitch-part-0123456789").status,
+      0,
+      "a new tree needs a new pass",
+    );
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
