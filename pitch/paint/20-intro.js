@@ -374,7 +374,13 @@
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); const composer = new THREE.EffectComposer(renderer, rt);
   [composer.renderTarget1, composer.renderTarget2].forEach(r => { r.depthTexture = new THREE.DepthTexture(); r.depthTexture.type = THREE.UnsignedIntType; });
   composer.addPass(new THREE.RenderPass(scene, camera));
-  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .35, .5, .92); composer.addPass(bloom);
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .35, .5, 1.1); composer.addPass(bloom);
+  // r147's bloom (kept): its glow buffers were 8-bit, so a bright spot counted as 1 at most, and its blurs were [3, 5, 7, 9, 11] wide. r187 has half-float buffers and blurs twice as wide: a lamp or a lit painting
+  // glowed far brighter and wider. The buffers are set back before the first draw (nothing is allocated yet); the blurs are made by the pass's own function.
+  // The threshold is 1.1, not .92: r187 draws the lit walls a little brighter before the film curve (which hides it), and at .92 a lit painting's hot spot, which master never bloomed, glared white (the-way-in, EDGE, dot).
+  { if (typeof bloom._getSeparableBlurMaterial !== "function") throw new Error("three.js's UnrealBloomPass changed: the r147 bloom in pitch/paint/20-intro.js no longer fits");
+    for (const t of [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) t.texture.type = THREE.UnsignedByteType;
+    bloom.separableBlurMaterials.forEach(m => m.dispose()); bloom.separableBlurMaterials = [3, 5, 7, 9, 11].map(k => bloom._getSeparableBlurMaterial(k)); }
   const lens = new THREE.ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2() }, uFocus: { value: 6 }, uNear: { value: camera.near }, uFar: { value: camera.far }, uTime: { value: 0 }, uAper: { value: 1 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `

@@ -40,6 +40,13 @@ git archive "$base" pitch tools/pitch api src | tar -x -C "$src" || { echo "Coul
 PITCH_NUMBERS=off PITCH_OUT="${mine#"$root/"}" node tools/pitch/build.mjs >/dev/null || { echo "This branch's build failed. To see why: mise run pitch:build" >&2; exit 1; }
 ln -s "$root/node_modules" "$src/node_modules"; ln -s "$root/.cache/fonts" "$src/.cache/fonts"
 PITCH_NUMBERS=off node "$src/tools/pitch/build.mjs" >/dev/null || { echo "The build of $base failed. To see why: git switch $base && mise run pitch:build" >&2; exit 1; }
+# a base from before three.js became the page's own file (tools/pitch/three-bundle.mjs) still asks jsDelivr for it: its own server, wrapper and script rule (its
+# tools/pitch/vendor answers from disk) are used for it, with the site's rule given the address. Any later base needs none of this.
+oldbase=""; [ -d "$src/tools/pitch/vendor" ] && oldbase=1
+if [ -n "$oldbase" ]; then
+  cp vercel.json "$src/vercel.json"; cp tools/serve.py "$src/tools/serve.py" # this branch's server: it reads the headers and the rule from beside itself
+  sed 's#script-src #script-src https://cdn.jsdelivr.net/npm/three@0.147.0/ #g' .cache/csp-manifest.json > "$src/.cache/csp-manifest.json" || { echo "Couldn't find .cache/csp-manifest.json. Run: mise run build" >&2; exit 1; }
+fi
 
 free_port() { python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
 shoot() { # build (base|branch), screen (laptop|phone), hour; a failed shoot leaves <dir>.fail with the reason
@@ -47,10 +54,11 @@ shoot() { # build (base|branch), screen (laptop|phone), hour; a failed shoot lea
   [ "$1" = base ] && dir="$src/.cache/pitch" || dir="$mine"
   port=$(free_port) tport=$(free_port)
   ADMIN_KEY=local-pitch-admin-key-0123456789abcdef node tools/tags/local.mjs "$tport" >/dev/null 2>&1 & tags=$! # its own tag store, as in run.sh
-  TAGS_PORT="$tport" SERVE_DIR="$dir" python3 -I tools/serve.py 127.0.0.1 "$port" >/dev/null 2>&1 & srv=$!
+  local tools=tools; [ "$1" = base ] && [ -n "$oldbase" ] && tools="$src/tools"
+  TAGS_PORT="$tport" SERVE_DIR="$dir" python3 -I "$tools/serve.py" 127.0.0.1 "$port" >/dev/null 2>&1 & srv=$!
   for _ in $(seq 1 50); do curl -fs "http://127.0.0.1:$port/paint.html" >/dev/null 2>&1 && curl -fs "http://127.0.0.1:$port/api/tags" >/dev/null 2>&1 && break; sleep 0.1; done
   mkdir -p "$out"
-  sed -e "s#__URL__#http://127.0.0.1:$port/paint.html?hour=$3#" -e "s#__OUT__#$out/#" -e "s#__ONLY__#$only#" tools/pitch/sheet.js | node tools/pitch/wrap.mjs /dev/stdin > "$js" # no outside request (three.js is the page's own file)
+  sed -e "s#__URL__#http://127.0.0.1:$port/paint.html?hour=$3#" -e "s#__OUT__#$out/#" -e "s#__ONLY__#$only#" tools/pitch/sheet.js | node "$tools/pitch/wrap.mjs" /dev/stdin > "$js" # no outside request (three.js is the page's own file)
   if [ "$2" = phone ]; then playwright-cli -s="$s" open --mobile >/dev/null 2>&1
   else playwright-cli -s="$s" open >/dev/null 2>&1 && playwright-cli -s="$s" resize 1440 900 >/dev/null; fi
   playwright-cli -s="$s" route "**/api/github" --status=200 --body="$(cat tools/pitch/standin-numbers.json)" >/dev/null 2>&1 # the same fixed stand-in numbers on both builds (the epanums check's), never the live ones: they would differ between the two runs, and a missing answer leaves the lobes empty
