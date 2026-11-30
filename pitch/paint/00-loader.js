@@ -30,10 +30,11 @@
       const it = { url, name: url.split("/").pop().split("?")[0], group: o.group || "start", prio: o.prio ?? 5, size: o.size || 0, as: o.as || "blob", timeout: o.timeout || 0, verb: o.verb || "fetching", got: 0, total: 0, state: "wait", n: ++seq };
       it.label = o.label || ""; it.p = new Promise((ok, no) => { it.ok = ok; it.no = no; }); cache.set(url, it); grp(it.group).items.push(it); Qd.push(it); queueMicrotask(pump); /* after the script that asked for them all has run, so the order is the priority's */ return it.p; };
     // the same file as an address a picture loader can take (an object URL); the bytes are the queue's
-    const urls = new Map(); S.url = (url, o) => urls.get(url) || (urls.set(url, S.fetch(url, o).then(b => URL.createObjectURL(b))), urls.get(url));
+    const urls = new Map(), blobs = new Map(); S.url = (url, o) => urls.get(url) || (urls.set(url, S.fetch(url, o).then(b => { const bu = URL.createObjectURL(b); blobs.set(bu, b); return bu; })), urls.get(url));
+    S.blob = bu => blobs.get(bu); // the bytes behind an object URL, for createImageBitmap (the CSP's connect-src has no blob:, so fetch(bu) is refused)
     // a picture that has loaded from its object URL no longer needs it nor the blob behind it (the S23's memory): the address is revoked and the file forgotten (asking again fetches again). The film keeps its own (the video is still playing from it)
     S.pump = pump;
-    S.release = url => { const u = urls.get(url); if (u) u.then(bu => URL.revokeObjectURL(bu), () => {}); urls.delete(url); const it = cache.get(url); if (it) { it.ok = it.no = () => {}; cache.delete(url); } };
+    S.release = url => { const u = urls.get(url); if (u) u.then(bu => { URL.revokeObjectURL(bu); blobs.delete(bu); }, () => {}); urls.delete(url); const it = cache.get(url); if (it) { it.ok = it.no = () => {}; cache.delete(url); } };
     S.tk = tk;
     // a name is one group or a list of them (the start and the walk's walls count as one loading for the bottom line)
     const gs = name => [].concat(name).map(n => G[n]).filter(Boolean), hi = {};
