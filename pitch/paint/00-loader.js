@@ -26,17 +26,20 @@
       it.label = o.label || ""; it.p = new Promise((ok, no) => { it.ok = ok; it.no = no; }); cache.set(url, it); grp(it.group).items.push(it); Qd.push(it); queueMicrotask(pump); /* after the script that asked for them all has run, so the order is the priority's */ return it.p; };
     // the same file as an address a picture loader can take (an object URL); the bytes are the queue's
     const urls = new Map(); S.url = (url, o) => urls.get(url) || (urls.set(url, S.fetch(url, o).then(b => URL.createObjectURL(b))), urls.get(url));
-    S.step = (group, text, weight = 100000, total = 1) => { const st = { text, weight, total, got: 0, state: "run" }; grp(group).steps.push(st);
-      return { set(n) { st.got = Math.min(total, n); }, done() { st.got = total; st.state = "done"; } }; };
-    S.progress = name => { const g = G[name]; if (!g) return 0; let w = 0, f = 0;
-      for (const it of g.items) { const x = it.total || it.size || 50000; w += x; f += x * (it.state === "done" ? 1 : it.total ? Math.min(1, it.got / it.total) : 0); }
-      for (const st of g.steps) { w += st.weight; f += st.weight * st.got / st.total; }
-      return g.hi = Math.max(g.hi || 0, w ? f / w : 0); }; // only ever up: a file's size, known when it answers, can change the sum
-    S.complete = name => { const g = G[name]; return !!g && g.items.length + g.steps.length > 0 && g.items.every(settled) && g.steps.every(s => s.state === "done"); };
+    // a name is one group or a list of them (the start and the walk's walls count as one loading for the bottom line)
+    const gs = name => [].concat(name).map(n => G[n]).filter(Boolean), hi = {};
+    S.step = (group, text, weight = 100000, total = 1) => { const st = { text, weight, total, got: 0, state: "wait" }; grp(group).steps.push(st); // a step waits until it really begins
+      return { begin() { if (st.state === "wait") st.state = "run"; }, set(n) { st.state = "run"; st.got = Math.min(total, n); }, done() { st.got = total; st.state = "done"; } }; };
+    S.progress = name => { let w = 0, f = 0;
+      for (const g of gs(name)) { for (const it of g.items) { const x = it.total || it.size || 50000; w += x; f += x * (it.state === "done" ? 1 : it.total ? Math.min(1, it.got / it.total) : 0); }
+        for (const st of g.steps) { w += st.weight; f += st.weight * st.got / st.total; } }
+      return hi[name] = Math.max(hi[name] || 0, w ? f / w : 0); }; // only ever up: a file's size, known when it answers, can change the sum
+    S.complete = name => { const g = gs(name); return g.length > 0 && g.some(x => x.items.length + x.steps.length > 0) && g.every(x => x.items.every(settled) && x.steps.every(s => s.state === "done")); };
     S.failed = name => !!G[name] && G[name].items.some(i => i.state === "failed");
-    const NB = "\u00a0\u00a0"; // two spaces that stay two
-    S.line = (name, frac) => { const g = G[name]; if (!g) return ""; const it = g.items.find(i => i.state === "run") || g.items.find(i => i.state === "wait");
-      if (it) return it.label || it.verb + " " + it.name + (it.total ? NB + kb(it.got) + " / " + kb(it.total) + " KB" : ""); const st = g.steps.find(s => s.state === "run"); return st ? st.text : ""; };
+    const NB = "\u00a0\u00a0"; // two spaces that stay two (the ring's line)
+    // the step now running, in the code voice: a file that is coming in, else a step that has begun, else the next file waiting; nothing when nothing is (the caller says the true state). The KB show once the file has begun to arrive.
+    S.line = name => { const g = gs(name), its = g.flatMap(x => x.items), it = its.find(i => i.state === "run"), st = g.flatMap(x => x.steps).find(x => x.state === "run"), wt = its.find(i => i.state === "wait"), x = it || (st ? null : wt);
+      if (x) return x.label || x.verb + " " + x.name + (x.got > 0 && x.total ? " " + kb(x.got) + " / " + kb(x.total) + " KB" : ""); return st ? st.text : ""; };
     // the ring's line: its KB follow the percent the ring shows, so the two agree (the film is often whole before the ring is)
     S.ringLine = (name, frac) => { const it = G[name] && G[name].items[0]; if (!it) return ""; const tot = it.total || it.size; return "fetching " + it.name + (tot ? NB + kb(Math.min(tot, Math.round(frac * tot))) + " / " + kb(tot) + " KB" : ""); };
 

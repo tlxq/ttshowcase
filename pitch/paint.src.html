@@ -33,7 +33,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]intro=old/.
 </script>
 <canvas id="c"></canvas>
 <div class="earth" id="earth" aria-hidden="true"><img id="eStrip" alt=""><img id="eSoakSrc" alt=""><canvas id="eBack"></canvas><div class="ew" id="eWorld"><video id="eVid" poster="assets/intro/film-poster.webp" muted playsinline preload="auto"></video><canvas id="eTop"></canvas><canvas id="eCv"></canvas></div><div class="eWin" id="eWin"><div class="ew" id="eWorld2"><canvas id="eSoak"></canvas></div></div><i class="eDrop" id="eDrop"></i></div>
-<div class="eLoad" id="eLoad"><span class="l"><span id="eLoadT"></span></span><i id="eBar" aria-hidden="true"></i><span id="eSkip">Tap to skip</span></div>
+<div class="eLoad" id="eLoad"><span class="l"><span id="eLoadT"></span></span><i id="eBar" aria-hidden="true"></i></div>
 <script>(function () { var e = document.getElementById("eWorld"), W = innerWidth, H = innerHeight, s = H / 1920, wide = W / H > 1080 / 1920; e.style.transform = "translate3d(" + ((W - 1080 * s) * (wide || W / H >= .8 ? .5 : .8)) + "px, 0, 0) scale(" + s + ")"; })();</script>
 <div class="start" aria-hidden="true"><img src="assets/start/studio.webp" alt=""><h2>Tom<span>Larsson</span></h2><i class="word"></i><div class="num">0</div><div class="go">Tip the bucket to enter</div></div>
 <div class="track"></div>

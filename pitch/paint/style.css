@@ -258,17 +258,18 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .eRing .code { position: absolute; left: 0; top: calc(var(--rr) * 1.5); transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: pre; color: var(--look-soft); }
 @media (max-aspect-ratio: 4/5) { .eRing .code { font-size: var(--front-intro-ring-line-phone); } .eVeil { --ry: calc(100% * var(--front-intro-ring-y-phone)); } .eRing { top: calc(100% * var(--front-intro-ring-y-phone)); --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r-phone)); } }
 @media (prefers-reduced-motion: reduce) { .eRing { display: none; } } /* no ring and no opening: the ground, then a plain fade (00-loader.js, dismiss) */
-.eLoad { position: fixed; right: var(--gutter); bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: 4px; padding: var(--s2) var(--s2); background: var(--look-plate); border: 1px solid var(--look-plate-edge); font: 500 var(--look-label-phone)/1 "JetBrains Mono", ui-monospace, monospace; color: var(--look-cream); white-space: nowrap; transition: opacity .5s; }
+/* the bottom line (loading 2): bare text centred at the bottom with a thin bar under it and a soft shadow for contrast, no box; on a phone lower still, below where the water lands */
+.eLoad { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: 6px; justify-items: center; width: max-content; max-width: 92vw; font: 800 var(--look-label)/1 var(--front-code); color: var(--look-text); text-shadow: 0 1px 10px rgb(0 0 0 / .85), 0 0 3px rgb(0 0 0 / .7); white-space: nowrap; transition: opacity .5s; }
 .eLoad .l { display: flex; align-items: center; }
-.eLoad #eBar { display: block; height: 2px; background: linear-gradient(var(--front-spray) 0 0) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--look-plate-edge); } /* the start's real progress (loading 2), under its line */
+.eLoad #eBar { display: none; width: 12rem; height: 2px; background: linear-gradient(var(--front-spray) 0 0) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--look-plate-edge); } /* the start's real progress (loading 2), under its line */
+.eLoad.bar #eBar { display: block; } /* after the opening ends */
 .eLoad.go #eBar { display: none; }
 .eLoad.go .l::before { content: ">"; color: var(--front-spray); margin-right: 1ch; }
 .eLoad.go .l::after { content: ""; width: .55em; height: 1.35em; margin: -.2em 0 -.2em .25em; background: var(--front-spray); animation: eCur 1.04s steps(1) infinite; }
 @keyframes eCur { 50% { opacity: 0; } }
-@media (max-aspect-ratio: 4/5) { .eLoad { right: auto; left: 50%; transform: translateX(-50%); font-size: min(var(--look-label-phone), 3.55vw); bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); } }
+@media (max-aspect-ratio: 4/5) { .eLoad { font-size: min(var(--look-label-phone), 3.55vw); bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px)); } }
 html.earth-on #tagBucket { opacity: 0 !important; }
 html.earth-on:has(#tagBucket:focus-visible) .eLoad { outline: 2px solid var(--look-text); outline-offset: 3px; }
-.eLoad #eSkip { font-size: 12px; color: var(--look-soft); opacity: 0; transition: opacity .6s; }
 html:not(.earth-on) .eLoad { display: none; }
 html.earth-on .start .num, html.earth-on .start .go { display: none; }
 html.earth-on .stripe, html.earth-on .stk { opacity: 0 !important; transition: none; }
