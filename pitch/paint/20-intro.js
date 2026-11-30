@@ -265,7 +265,7 @@
     if (fs.ph >= 5) fPud.scale.setScalar(Math.max(.01, 1 - Math.exp(-(now - fPud.userData.at) / 1000 / .45)));
     fPlace(); }
   function intro(now, dt) {
-    const since = (now - t0) / 1000; if (EARTH.on) EARTH.tick(now, dt); wallUpload(); if (introOver) LATE.start(); // the bucket has tipped and the pour is over: now the rest is asked for (not during the pour, which keeps the frames to itself)
+    const since = (now - t0) / 1000; if (EARTH.on) EARTH.tick(now, dt); wallUpload(); if (readyAt || goAt) LATE.preStart(); /* the bucket waits (or has tipped): the street's two pictures go to the graphics card now */ if (introOver) LATE.start(); // the bucket has tipped and the pour is over: now the rest is asked for (not during the pour, which keeps the frames to itself)
     if (!goAt) {
       const target = EARTH.on ? EARTH.target() * (pourReady ? 1 : .92) : Math.min(Math.max(loadFrac, since > 6 ? 1 : 0) * (pourReady ? 1 : .92), since / 1.0); // a fill that is not held back by loading takes about a second (Tom 11-26: quicker, still poured); loadFrac keeps a slow line waiting for the real loading
       level += ((readyAt ? 1 : target) - level) * Math.min(1, dt * 7);

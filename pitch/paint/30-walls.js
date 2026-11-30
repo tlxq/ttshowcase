@@ -1,7 +1,7 @@
   // ---- moments 2 and 3: the street's one production (Tom 11-27): epaRadar and raddavarfruberga on ONE painted wall, 4000 x 1120 px, painted on the desk's graphics card (CREDITS.txt): the two
   // pieces, the car and the house, the stack handwritten into the paint. The live numbers are written on it at run time in a second hand (the notes below). The wall is one flat stretch of
   // street wall at G3 (Tom 11-27: no stairs or bridge between the pieces; the street's two flights of steps are before it), in two pictures that overlap by 150 px and fade into each other
-  // (street_0: wall pixels 120 to 2100, street_1: 1950 to 4000), so no seam shows. Both come after the tip (LATE), like the garage's.
+  // (street_0: wall pixels 120 to 2100, street_1: 1950 to 4000), so no seam shows. Both go to the graphics card while the bucket waits (LATE.pre) and come up at the tip.
   // The wall's own pixel (px, py) is at x = WX_(px), y = G3 + (WALL_FOOT - py) * SPX: a pixel is 4.2 mm, the pieces' foot (row 1065) stands on the street.
   const SPX = .0042, WALL_FOOT = 1065, WALL_X0 = 17.4, WX_ = px => WALL_X0 + px * SPX, ST_A0 = 120, ST_B0 = 1950, TA = px => px - ST_A0, TB = px => px - ST_B0; // ST_A0, ST_B0: the wall pixel each picture starts at
   const EX = WX_(1068), EW = 7.6, EH = 1120 * SPX, EY = G3 + (WALL_FOOT - 560) * SPX; // the first stop's frame: epaRadar's piece with its car stands round (EX, EY)
@@ -25,9 +25,10 @@
   const EPA_MARKS = [[TA(318), 418, TA(1632), 822], [TA(1632), 500, TA(2002), 812]], EPAB = EP, RVF_BOX = [TB(1998), 428, TB(3472), 852]; // the links: epaRadar's name (the site) and its car (the code); raddavarfruberga's name (the site)
   EP.protect("epaRadar's name", EPA_MARKS[0]); EP.protect("epaRadar's car", EPA_MARKS[1]); RVP.protect("raddavarfruberga's name", RVF_BOX); RVP.protect("raddavarfruberga's house", [TB(3478), 520, TB(3792), 812]);
   EP.protect("epaRadar's production", [TA(134), 12, TA(2002), 1120]); RVP.protect("raddavarfruberga's production", [TB(2000), 12, TB(3999), 1120]); // each whole piece with its clouds and tags (the framing check: the whole piece is on the screen at its stop)
-  // the pictures come up on the wall together once both are in (like the garage's pieces, 80-admin.js): never before their picture, and not before the tip
+  // the pictures come up on the wall together once both are in (like the garage's pieces, 80-admin.js): never before their picture, and not before the tip. They start at the tip, not when the
+  // scroll is free (~2.5 s later), so the street is up before anyone can scroll to it (verifier 11-30: 2.0 to 2.6 s of bare wall; streetup)
   const ST = [EP, RVP].map(B => (B.m.visible = false, { B, k: 0 })); let stStart = 0;
-  function streetAt(now) { if (!stStart && introOver && EP.ready() && RVP.ready()) { stStart = now; root.dataset.started = (+root.dataset.started || 0) + 2; } // once per visit; the checks count it
+  function streetAt(now) { if (!stStart && goAt && EP.ready() && RVP.ready()) { stStart = now; root.dataset.started = (+root.dataset.started || 0) + 2; } // once per visit; the checks count it
     const sec = stStart ? (REDUCED ? 99 : (now - stStart) / 1000) : -1, k = sec < 0 ? 0 : REDUCED ? 1 : sm(cl((sec - .35) / .8));
     for (const s of ST) { s.k = k; s.B.m.visible = k > 0; s.B.m.material.opacity = k; }
     // the notes are sprayed on when they come into view (the camera has reached the first stop), a little after one another, and stay while in view

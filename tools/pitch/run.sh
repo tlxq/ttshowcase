@@ -18,8 +18,8 @@ grep -q "const SAVED_NUMBERS = {};" .cache/pitch/paint.html || { echo "The pitch
 mkdir -p .cache/shots .cache/walk
 . tools/walk/graphics.sh || exit 1
 
-names="startbytes startreveal startslow startfail startfilm lateload lateabort stripe tour garage site waits epanums nogithub endwaits replay2 reduced contrast plates framed tagsfull scrollup pickspot space grow tagit tagstore admin nogl startkey startclick startload fall shape pageinfo front frontstill frontpace inventory" # front*: the front page (front.html)
-FRAME_CHECKS=" startbytes lateload waits endwaits tagsfull frontpace "
+names="startbytes startreveal startslow startfail startfilm streetup lateload lateabort stripe tour garage site waits epanums nogithub endwaits replay2 reduced contrast plates framed tagsfull scrollup pickspot space grow tagit tagstore admin nogl startkey startclick startload fall shape pageinfo front frontstill frontpace inventory" # front*: the front page (front.html)
+FRAME_CHECKS=" startbytes streetup lateload waits endwaits tagsfull frontpace "
 JOBS="${JOBS:-4}"
 out=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$out"' EXIT
