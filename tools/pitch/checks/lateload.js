@@ -1,15 +1,11 @@
-// What loads after the tip (Track B): the street's two pictures and its hand sheet, the Toolbox's hand sheet, the workshop's and EDGE's paintings and the stencil frames are not asked for until the bucket has tipped, and no place shows before its
+// What is drawn after the tip (Track B): the street's two pictures and its hand sheet, the Toolbox's hand sheet, the workshop's and EDGE's paintings and the stencil frames (fetched in the walk's queue, 11-30) are not drawn until the bucket has tipped, and no place shows before its
 // pictures are in. On a slow line a visitor who tips and scrolls at once reaches each painting before its picture; the painting waits and comes up when it arrives
 // (dataset.pops counts frames that drew a painting without its picture: 0). Everything late arrives (dataset.lateDone), the stencil among it.
 async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.push(String(e)));
   const LATE = 'street_\\d\\.webp|street_glyphs\\.webp|toolbox_glyphs\\.webp|toolbox_\\d\\.webp|site_(laptop|phone)\\.webp|stencil/s\\d+\\.webp';
   await page.goto('__URL__');
   for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(50);
-  // 11-30 (Tom's loading design): the walk's walls (street_N, toolbox_N, site_*) are fetched through the start's queue while the bucket waits, behind the start's own files, so they are no longer "late"; they are drawn and sent to the graphics card only after the tip (LATE).
-  // What still waits for the tip: the two hand sheets and the stencil frames.
-  const AFTER_TIP = 'street_glyphs\\.webp|toolbox_glyphs\\.webp|stencil/s\\d+\\.webp';
-  res.early = await page.evaluate(re => performance.getEntriesByType('resource').filter(r => new RegExp(re).test(r.name)).length, AFTER_TIP);
-  if (res.early) errs.push(res.early + ' late pictures (the hand sheets, the stencil) were asked for before the bucket was ready');
+  // 11-30 (Tom's loading design): everything the walk shows (the walls' pictures, the two hand sheets, the stencil frames) is fetched through the start's queue while the bucket waits, behind the start's own files, so none of it is "late" to the network any more; it is drawn and sent to the graphics card only after the tip (LATE).
   const cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 120000, uploadThroughput: 100000 });
   const b = await page.evaluate(() => window.bucketAt()); await page.mouse.click(b.x, b.y);
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);

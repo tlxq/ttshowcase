@@ -101,6 +101,7 @@
   // contact shadow under and behind each, nothing floating. Built after the tip (LATE), and each canvas goes to the graphics card on its own turn.
   const steelM = new THREE.MeshStandardMaterial({ color: 0x8e949a, metalness: .6, roughness: .5 });
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .7 }), box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
+  // these canvases are drawn, not fetched, and only after the tip: they are not a step of the walk's loading (a step that waits for the tip would hold the bottom line short of whole until after the bar is gone)
   LATE.run(() => { const lateT = [], canv = (w, h, draw, rep) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c);
       t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; lateT.push(t); return t; };
     // a box with rounded edges (three's RoundedBoxGeometry, r147, without its UV tweak: each face keeps 0..1, so the wear map's grime sits in every face's corners)

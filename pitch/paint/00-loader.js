@@ -12,7 +12,9 @@
     const grp = name => G[name] || (G[name] = { items: [], steps: [] }), S = { groups: G };
     const kb = n => Math.round(n / 1000);
     const settled = it => it.state === "done" || it.state === "failed", filmOpen = () => S.released || !G.film || G.film.items.every(settled); // S.released: the veil was dismissed, the start goes on without waiting for a film that does not come // loading 1 loads only the film: nothing else is asked for until it is in
-    function pump() { Qd.sort((a, b) => a.prio - b.prio || a.n - b.n); while (running < MAX) { const at = Qd.findIndex(it => it.group === "film" || filmOpen()); if (at < 0) return; run(Qd.splice(at, 1)[0]); } }
+    // the walk's files wait for the start's first look (the reveal beginning: S.firstLook): until then the start's own files have the line to themselves and the first look's bytes are only its own (startbytes); they go on during the bucket's filling. With no film (reduced motion, ?intro=old) or a veil that was dismissed there is no first look to wait for
+    const walkOpen = () => S.firstLook || S.released || !G.film;
+    function pump() { Qd.sort((a, b) => a.prio - b.prio || a.n - b.n); while (running < MAX) { const at = Qd.findIndex(it => it.group === "film" || filmOpen() && (it.group !== "walk" || walkOpen())); if (at < 0) return; run(Qd.splice(at, 1)[0]); } }
     // one try: the bytes counted as they arrive; a file with a timeout (the film) is given up on after it. A file that answers with another size than it counted (encoded on the way) never shows as more than whole before it is whole
     async function once(it) { const ac = new AbortController(), tm = it.timeout ? setTimeout(() => ac.abort(), it.timeout) : 0; it.got = 0;
       try { const res = await fetch(it.url, { signal: ac.signal }); if (!res.ok) throw new Error(it.url + " " + res.status); it.total = +res.headers.get("content-length") || it.size;
