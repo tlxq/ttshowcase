@@ -10,7 +10,7 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
       if (vid && !S.hooked && vid.requestVideoFrameCallback) { S.hooked = true; const f = () => { S.drawn = S.drawn || Math.round(performance.now()); vid.requestVideoFrameCallback(f); }; vid.requestVideoFrameCallback(f); }
       const open = earth && getComputedStyle(earth).display !== 'none' && hole(v) > 0;
       if (open && S.firstOpen < 0) { S.firstOpen = Math.round(now); S.moveAtOpen = vid ? vid.currentTime : -1; }
-      if (open && !S.drawn) { S.bad++; if (S.badAt < 0) S.badAt = Math.round(now); } // the earth shows while the film has drawn nothing: the poster is on screen
+      if (open && (!S.drawn || !vid || vid.paused || vid.readyState < 2)) { S.bad++; if (S.badAt < 0) S.badAt = Math.round(now); } // the earth shows while the film has drawn nothing or is not playing: its still poster is on screen
       requestAnimationFrame(tick); };
     requestAnimationFrame(tick); });
   await page.goto('__URL__');
