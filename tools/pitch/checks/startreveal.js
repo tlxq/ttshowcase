@@ -14,7 +14,11 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
       requestAnimationFrame(tick); };
     requestAnimationFrame(tick); });
   await page.goto('__URL__');
-  for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.revealEnd)); i++) await page.waitForTimeout(50);
+  const W = page.viewportSize().width < 800 ? 'phone' : 'desktop', shot = {}; // pictures to look at: the ring, then the opening half way
+  for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.revealEnd)); i++) { await page.waitForTimeout(50);
+    const st = await page.evaluate(() => ({ ring: !!document.getElementById('eRing'), hole: parseFloat((document.getElementById('eVeil') || { style: { getPropertyValue: () => 0 } }).style.getPropertyValue('--hole')) || 0, shown: document.querySelector('#eRing .pct') ? document.querySelector('#eRing .pct').textContent : '' }));
+    if (!shot.ring && parseInt(st.shown) >= 15) { shot.ring = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring.png' }); }
+    if (!shot.open && st.hole > Math.min(page.viewportSize().width, page.viewportSize().height) * 0.3) { shot.open = 1; await page.screenshot({ path: '__SHOTS__pitch-' + W + '-ring-open.png' }); } }
   const end = await page.evaluate(() => +document.documentElement.dataset.revealEnd || 0);
   res.t = await page.evaluate(() => { const d = document.documentElement.dataset, p = performance.getEntriesByType('paint').find(x => x.name === 'first-contentful-paint'); return { fcp: p ? Math.round(p.startTime) : 0, ring: +d.ringAt || 0, reveal: +d.introAt || 0, revealEnd: +d.revealEnd || 0, ready: +d.readyAt || 0 }; });
   if (end) { const c0 = await page.evaluate(() => document.getElementById('eVid').currentTime); await page.waitForTimeout(200); const c1 = await page.evaluate(() => document.getElementById('eVid').currentTime); res.film = [c0, c1]; if (!(c1 > c0)) errs.push('the film was not moving 200 ms after the ring had opened: ' + c0 + ' -> ' + c1); }

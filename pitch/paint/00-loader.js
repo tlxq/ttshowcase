@@ -45,15 +45,18 @@
         if (!doc.dataset.ringAt) doc.dataset.ringAt = Math.round(now); // the first frame the ring is on screen
         const real = S.progress("film"), floor = reduced ? 1 : ease(Math.min(1, (now - t0) / MIN)); R.shown = Math.max(R.shown, Math.min(real, floor)); // only ever up, never ahead of the real count: the time only sets how soon it may show a full ring
         if (R.shown >= 1 && S.complete("film") && !R.fullAt) R.fullAt = now;
-        const n = Math.round(R.shown * 100); arc.setAttribute("stroke-dasharray", R.shown * 100 + " 100"); pct.textContent = String(n).padStart(2, "0") + "%"; ring.setAttribute("aria-valuenow", n);
+        const n = Math.round(R.shown * 100); const C = 2 * Math.PI * geom().r; arc.setAttribute("stroke-dasharray", R.shown * C + " " + (C + 20)); /* a non-scaling stroke dashes in screen px, so the circumference is measured */ pct.textContent = String(n).padStart(2, "0") + "%"; ring.setAttribute("aria-valuenow", n);
         const line = R.shown < 1 || !R.fullAt ? S.line("film") : "ready"; if (line && line !== code.textContent) code.textContent = line;
         requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
-      // the full ring becomes a round window onto the playing film and opens until the film fills the screen; the ring's line gets wider and fades as it goes
-      R.reveal = ms => new Promise(ok => { stop = true; const g = geom(), W = innerWidth, H = innerHeight, far = Math.hypot(Math.max(g.x, W - g.x), Math.max(g.y, H - g.y)) + 4, lw = parseFloat(getComputedStyle(arc).strokeWidth) || 2, grow = tk("--front-intro-reveal-grow"), t1 = performance.now();
-        veil.style.setProperty("--rx", g.x + "px"); veil.style.setProperty("--ry", g.y + "px"); R.revealed = true;
-        const f = now => { const k = Math.min(1, (now - t1) / ms), e = ease(k), r = g.r + (far - g.r) * e;
-          veil.style.setProperty("--hole", r + "px"); svg.style.width = svg.style.height = 2.2 * r + "px"; arc.style.strokeWidth = lw * (1 + grow * e) + "px"; svg.style.opacity = 1 - e; pct.style.opacity = code.style.opacity = Math.max(0, 1 - k * 8);
+      // THE REVEAL: one function, swappable (Tom 11-30: the plain circle is a placeholder until the reveal is picked anew). Given k, how far the reveal is (0 to 1), and the stage (the veil that hides the film, with a mask hole;
+      // the ring's parts; where the ring stands, its radius g.r, the radius that clears the screen far, its line width lw), it sets what the visitor sees. At k = 1 the veil and the ring are left to be removed. The film plays under the veil all the while.
+      const reveal = (k, st) => { const e = ease(k), r = st.g.r + (st.far - st.g.r) * e; // the placeholder: the full ring is a round window onto the film and opens until it fills the screen; the ring's line gets wider and fades as it goes
+        st.veil.style.setProperty("--hole", r + "px"); st.svg.style.width = st.svg.style.height = 2.2 * r + "px"; st.arc.style.strokeWidth = st.lw * (1 + st.grow * e) + "px"; st.svg.style.opacity = 1 - e; st.pct.style.opacity = st.code.style.opacity = Math.max(0, 1 - k * 8); };
+      R.reveal = ms => new Promise(ok => { stop = true; const g = geom(), W = innerWidth, H = innerHeight, t1 = performance.now(),
+          st = { veil, svg, arc, pct, code, g, far: Math.hypot(Math.max(g.x, W - g.x), Math.max(g.y, H - g.y)) + 4, lw: parseFloat(getComputedStyle(arc).strokeWidth) || 2, grow: tk("--front-intro-reveal-grow") };
+        arc.removeAttribute("stroke-dasharray"); veil.style.setProperty("--rx", g.x + "px"); veil.style.setProperty("--ry", g.y + "px"); R.revealed = true;
+        const f = now => { const k = Math.min(1, (now - t1) / ms); reveal(k, st);
           if (k < 1) requestAnimationFrame(f); else { veil.remove(); ring.remove(); doc.dataset.revealEnd = Math.round(now); ok(); } };
         requestAnimationFrame(f); });
       // no film to open into (reduced motion, ?intro=old, a failed film): a plain fade

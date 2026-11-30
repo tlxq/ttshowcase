@@ -26,7 +26,7 @@ __TOKENS__
 <svg class="pitch-svg" aria-hidden="true"><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></svg>
 
 <div class="eVeil" id="eVeil" aria-hidden="true"></div>
-<div class="eRing" id="eRing" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="-55 -55 110 110" aria-hidden="true"><circle class="track" r="50"/><path class="arc" pathLength="100" d="M0 -50a50 50 0 1 1 0 100a50 50 0 1 1 0 -100"/></svg><b class="pct">00%</b><span class="code">fetching film.mp4</span></div>
+<div class="eRing" id="eRing" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="-55 -55 110 110" aria-hidden="true"><circle class="track" r="50"/><path class="arc" stroke-dasharray="0 9999" d="M0 -50a50 50 0 1 1 0 100a50 50 0 1 1 0 -100"/></svg><b class="pct">00%</b><span class="code">fetching film.mp4</span></div>
 <script>
 __LOADER__
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]intro=old/.test(location.search)) LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0 }).catch(function () {});
