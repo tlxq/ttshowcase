@@ -36,7 +36,6 @@
   const imLate = new THREE.ImageLoader(LATE.mgr);
   // each picture is loaded and sent to the graphics card once; every surface that uses it shares it (own repeat/offset only)
   const texCache = { lateN: 0 };
-  window.__tc = texCache; // DEBUG
   const texReady = u => !!(texCache[u] && texCache[u].base && texCache[u].base.image); // the picture is in (a late one comes after the tip)
   const tex = (u, srgb, rx, ry, ox = 0, oy = 0, late = false) => { let c = texCache[u];
     if (!c) { c = texCache[u] = { all: [] }; const done = () => { c.all.forEach(t => { if (t !== c.base) { t.source = c.base.source; t.needsUpdate = true; } }); renderer.initTexture(c.base); };

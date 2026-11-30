@@ -250,8 +250,8 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .eHole .bead { fill: var(--front-spray); }
 .eRing { position: fixed; z-index: 9; left: 50%; top: calc(100% * var(--front-intro-ring-y)); width: 0; height: 0; pointer-events: none; --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r)); color: var(--look-text); font-family: var(--front-code); }
 .eRing svg { position: absolute; left: 0; top: 0; width: calc(var(--rr) * 2.2); height: calc(var(--rr) * 2.2); transform: translate(-50%, -50%); overflow: visible; fill: none; }
-.eRing .track, .eRing .arc { fill: none; vector-effect: non-scaling-stroke; stroke-width: calc(var(--rr) * var(--front-intro-ring-stroke)); }
-.eRing .track { stroke: var(--look-plate-edge); }
+.eRing .ringbase, .eRing .arc { fill: none; vector-effect: non-scaling-stroke; stroke-width: calc(var(--rr) * var(--front-intro-ring-stroke)); }
+.eRing .ringbase { stroke: var(--look-plate-edge); }
 .eRing .arc { stroke: var(--front-spray); stroke-linecap: round; }
 .eRing .pct { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-pct)); line-height: 1; white-space: nowrap; }
 .eRing .code { position: absolute; left: 0; top: calc(var(--rr) * var(--front-intro-ring-line-y)); transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: pre; color: var(--look-soft); }
