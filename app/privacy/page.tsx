@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://ttdevs.com/privacy" },
 };
 
-/** What the site keeps (Tom's words, 11-24), opened by the small "privacy" beside every Send (the mail forms and the tag tool).
+/** What the site keeps (Tom's words 11-24; rewritten 11-30 after the launch audit: retention, who, why, rights), opened by the small "privacy" beside every Send (the mail forms and the tag tool).
  * Each line says what the code does: api/contact.ts, api/tags.ts, tools/tags/schema.sql, vercel.json's CSP. Same look as the 404. */
 export default function Privacy() {
   return (
@@ -19,31 +19,58 @@ export default function Privacy() {
       <TlxqMark className="lk-missing-mark" />
       <h1 className="lk-privacy-title">Privacy</h1>
       <section>
+        <h2>Who keeps it</h2>
+        <p>
+          Me, Tom Larsson, in Sweden. Questions about your data:{" "}
+          <a href="mailto:privacy@ttdevs.com">privacy@ttdevs.com</a>.
+        </p>
+      </section>
+      <section>
         <h2>Your message</h2>
         <p>
           The form sends your name, email and message to my inbox through Resend. This site keeps
-          none of it.
+          none of it. I keep the mail as long as I need it to answer you.
         </p>
       </section>
       <section>
         <h2>Your tag</h2>
         <p>
-          The site keeps your drawing, the name you give and its spot on the wall. Others see it
-          once I approve it. Your browser remembers your tag, so you see it at once.
+          The site keeps your drawing, the name you give, its spot on the wall, a random id your
+          browser makes and your address, scrambled. Others see the tag once I approve it. A tag I
+          don&apos;t approve within 30 days is deleted. An approved tag stays until I or you take it
+          down.
         </p>
       </section>
       <section>
         <h2>Robots</h2>
-        <p>Your address is kept scrambled for one day, only to count sends.</p>
-      </section>
-      <section>
-        <h2>Nothing else</h2>
         <p>
-          The site runs on Vercel. The 3D code comes from jsDelivr, the live numbers from GitHub. No
-          tracking, no ads, no cookies.
+          Your scrambled address counts your sends for one day. If I block a tag&apos;s sender, its
+          browser id and scrambled address are kept 30 days.
         </p>
       </section>
-      <p>Want your tag or message gone? Write to me through the form and I delete it.</p>
+      <section>
+        <h2>Why</h2>
+        <p>
+          To show your tag and answer your message, and to keep robots out. That&apos;s my
+          legitimate interest (GDPR article 6.1 f).
+        </p>
+      </section>
+      <section>
+        <h2>Who else sees it</h2>
+        <p>
+          Vercel runs the site, Neon keeps the tags, Resend carries the mail, jsDelivr serves the 3D
+          code and GitHub the live numbers. Some of them are in the USA, under the EU&apos;s
+          agreements for that. No tracking, no ads.
+        </p>
+      </section>
+      <section>
+        <h2>Your rights</h2>
+        <p>
+          You can ask to see your data, have it changed or deleted, or object:{" "}
+          <a href="mailto:privacy@ttdevs.com">privacy@ttdevs.com</a>. You can also complain to IMY,
+          the Swedish data protection authority (<a href="https://www.imy.se">imy.se</a>).
+        </p>
+      </section>
       <Link className="lk-missing-back" href="/">
         Back to the start
       </Link>
