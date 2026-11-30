@@ -13,7 +13,7 @@ async page => { const errs = [], res = { errs };
   let G = null; // the grid of frame centres, made from the first read
   const look = async (name, wide) => { await page.waitForTimeout(1500); views[name] = await page.evaluate(([g, w]) => window.pickTest.onScreen(g, w), [G, !!wide]); };
   for (const [w, h, layout] of [[1440, 900, 'laptop'], [412, 915, 'phone']]) {
-    await page.setViewportSize({ width: w, height: h }); await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+    await page.setViewportSize({ width: w, height: h }); await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
     for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
     await page.waitForFunction(() => !!window.pickTest, null, { timeout: 30000 }); // under a full parallel run the page can be slower than the waits above
     reads.push({ layout, when: 'night', ...(await page.evaluate(() => window.pickTest.space())) });

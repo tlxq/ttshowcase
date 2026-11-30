@@ -17,8 +17,7 @@ async page => { const W = page.viewportSize().width, errs = [], res = { errs, st
   await page.route('**/api/github', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ttoolbox: { commits: 9, skills: 10 }, dot: { commits: 5, tests: 92 }, tthermal: { commits: 8, merged: 7 } }) }));
   const nums = async (key, want) => { let n = null; for (let i = 0; i < 20; i++) { n = await page.evaluate(k => window.numsTest ? numsTest()[k] : null, key); if (n && n.every((p, j) => p.shown === want[j] && p.ink > 200 && p.op > .9)) return null; await page.waitForTimeout(250); }
     return key + "'s numbers are not painted on (want " + want.join(', ') + '): ' + JSON.stringify(n); };
-  await page.goto('__URL__'); await page.waitForTimeout(3500);
-  await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   if (!(await page.evaluate(() => typeof window.garageTest === 'function'))) { errs.push('there is no garage workshop in the walk (window.garageTest is missing)'); return JSON.stringify(res); }
   const at = async (sv, till) => { await page.evaluate(sv => scrollTo(0, svY(sv)), sv); if (till) await page.waitForFunction(till, null, { timeout: 8000 }).catch(() => {}); /* waits on the state it names, not a fixed time (a slow runner needs longer than the 1.15 s fade): a miss shows in the checks below */ else await page.waitForTimeout(sv >= 700 ? 3200 : 2200); const g = await page.evaluate(() => garageTest()); res.stops[sv] = g;

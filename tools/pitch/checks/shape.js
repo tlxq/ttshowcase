@@ -2,9 +2,9 @@
 // for a phone or a laptop, so when the window crosses that line the walk reloads in the new shape, at the same place, without the bucket again.
 async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.push(String(e)));
   const vp = page.viewportSize(), wide = vp.width / vp.height >= .8;
-  await page.goto('__URL__');
+  await page.goto(noFilm('__URL__'));
   for (let i = 0; i < 80 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(250);
-  await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
   const open = async () => { for (let i = 0; i < 60; i++) { if (await page.evaluate(() => document.documentElement.style.overflow === '')) return true; await page.waitForTimeout(250); } return false; };
   if (!(await open())) errs.push('the walk did not open after the tip');
   const frac = () => page.evaluate(() => { const room = document.documentElement.scrollHeight - innerHeight; return scrollY / room; });

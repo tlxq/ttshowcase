@@ -250,8 +250,18 @@
     },
     {
       "match": "pitch/assets/intro/",
-      "checks": ["@start", "tour", "shape"],
-      "why": "the start's film, earth and name pictures"
+      "checks": [
+        "@start",
+        "contrast",
+        "fall",
+        "grow",
+        "inventory",
+        "lateabort",
+        "nogithub",
+        "nogl",
+        "pageinfo"
+      ],
+      "why": "the start's film, earth and name pictures: the checks that open the page with its film (the walk checks skip it: ?intro=old)"
     },
     {
       "match": "pitch/assets/start/",

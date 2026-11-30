@@ -5,7 +5,7 @@
 async page => { const W0 = page.viewportSize().width, H0 = page.viewportSize().height, errs = [], res = { errs, sizes: [] };
   page.on('pageerror', e => errs.push(String(e)));
   const sizes = W0 > 600 ? [[1440, 900], [862, 960], [1000, 1100]] : [[W0, H0], [360, 800]];
-  await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(800); const seen = [];
     for (const sv of [128, 432, 700, 770, 840, 965, 1045]) {
