@@ -39,7 +39,7 @@
     const NB = "\u00a0\u00a0"; // two spaces that stay two (the ring's line)
     // the step now running, in the code voice: a file that is coming in, else a step that has begun, else the next file waiting; nothing when nothing is (the caller says the true state). The KB show once the file has begun to arrive.
     S.line = name => { const g = gs(name), its = g.flatMap(x => x.items), it = its.find(i => i.state === "run"), st = g.flatMap(x => x.steps).find(x => x.state === "run"), wt = its.find(i => i.state === "wait"), x = it || (st ? null : wt);
-      if (x) return x.label || x.verb + " " + x.name + (x.got > 0 && x.total ? " " + kb(x.got) + " / " + kb(x.total) + " KB" : ""); return st ? st.text : ""; };
+      if (x) return (x.label ? x.label + " " + x.name : x.verb + " " + x.name) + (x.got > 0 && x.total ? " " + kb(x.got) + " / " + kb(x.total) + " KB" : ""); return st ? st.text : ""; };
     // the ring's line: its KB follow the percent the ring shows, so the two agree (the film is often whole before the ring is)
     S.ringLine = (name, frac) => { const it = G[name] && G[name].items[0]; if (!it) return ""; const tot = it.total || it.size; return "fetching " + it.name + (tot ? NB + kb(Math.min(tot, Math.round(frac * tot))) + " / " + kb(tot) + " KB" : ""); };
 
