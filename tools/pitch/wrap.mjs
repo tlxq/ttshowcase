@@ -17,12 +17,12 @@ export const VENDOR = join(dirname(fileURLToPath(import.meta.url)), "vendor", "t
 export const CDN = "https://cdn.jsdelivr.net/npm/three@0.147.0/";
 
 // V8 precise coverage through the browser's own debugging line; a take after a page's load drops what the load ran (calls reset on every take)
-const COVER_START = `  const cdp = await page.context().newCDPSession(page), covScripts = {}, covAssets = new Set();
-  await cdp.send('Profiler.enable'); await cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: false });
+const COVER_START = `  const cdp = await page.context().newCDPSession(page), covScripts = {}, covAssets = new Set(), covLen = {};
+  cdp.on('Debugger.scriptParsed', e => { if (e.url.startsWith('http://127.0.0.1') && e.length >= 20000) covLen[e.scriptId] = e.length; });
+  await cdp.send('Debugger.enable'); await cdp.send('Profiler.enable'); await cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: false });
   const take = async keep => { const r = await cdp.send('Profiler.takePreciseCoverage'); if (!keep) return;
-    for (const s of r.result) { const top = s.functions[0]; if (!top || !s.url.startsWith('http://127.0.0.1')) continue;
-      const len = top.ranges[0].endOffset; if (len < 20000) continue; const set = covScripts[len] || (covScripts[len] = new Set());
-      for (const f of s.functions.slice(1)) if (f.ranges[0].count > 0) set.add(f.ranges[0].startOffset); } };
+    for (const s of r.result) { const len = covLen[s.scriptId]; if (!len) continue; const set = covScripts[len] || (covScripts[len] = new Set());
+      for (const f of s.functions) { const g = f.ranges[0]; if (g.count > 0 && g.endOffset - g.startOffset < len * 0.9) set.add(g.startOffset); } } };
   for (const m of ['goto', 'reload']) { const orig = page[m].bind(page); page[m] = async (...a) => { await take(true); const r = await orig(...a); await take(false); return r; }; }
   page.on('request', r => { const u = new URL(r.url()); if (u.hostname === '127.0.0.1' && u.pathname.startsWith('/assets/')) covAssets.add(u.pathname); });
 `;
