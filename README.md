@@ -27,4 +27,4 @@ mise run open
 
 ## Licence
 
-MIT, see `LICENSE`. The pictures and fonts have their own terms, listed in `CREDITS.txt`.
+All rights reserved. The code is public to read, not to reuse. The pictures and fonts have their own terms, listed in `CREDITS.txt`.
