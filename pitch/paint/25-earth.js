@@ -1,14 +1,13 @@
   // ---- THE INTRO (Tom's "through the earth", live 11-28): one calm downward glide. The film plays (a hold on the can first), its water blue, and the view tilts down the pour to the mound, where the film's stake
   // goes on underground as the root of the storyboard's cross-section; the blue soaks down along it (a soft powdery layer revealed with the camera) and on through soil to the earth's ragged edge. The wall holds the earth back: the paint
-  // comes out of a real drain outlet in the wall face (a permanent 3D part of the scene: collar, worn spout, dark mouth, stains), runs down as one thread and falls into the real bucket, which fills as the (faked) load ends.
+  // comes out of a real drain outlet in the wall face (a permanent 3D part of the scene: collar, worn spout, dark mouth, stains), runs down as one thread and falls into the real bucket, which fills as the story's clock ends.
   // The 3D camera rides down with the earth's edge, so earth and wall are one move, and the glide ends with the edge above the frame: the earth leaves by the camera's own move, nothing slides away afterwards.
-  // ?load=slow|fast sets the fake load; ?intro=old shows the old start; a tap skips the glide. Its pictures are in pitch/assets/intro/; its numbers in tokens.css (--front-intro-*).
+  // The film is fetched through the start's loader (00-loader.js) behind a dark veil with a real-percent ring; when it is whole and playing the ring opens into it (Tom 11-30). ?intro=old shows the old start; a tap skips the glide. Its pictures are in pitch/assets/intro/; its numbers in tokens.css (--front-intro-*).
   const EARTH = (() => {
     const T_ = n => tokNum("--front-intro-" + n), REST_M = T_("phone-rest"), RX = -T_("phone-turn"), RZ = T_("phone-roll"), E = { on: false, streamOn: false, bucketSeen: false, cover: false, part: 0, skip3d: () => false, wall: 0, dy: 0, rest: 0, rx: 0, rz: 0 }, Q = new URLSearchParams(location.search), box = document.getElementById("earth"), loadEl = document.getElementById("eLoad");
-    if (!box || REDUCED || Q.get("intro") === "old") { if (box) box.remove(); if (loadEl) loadEl.remove(); return E; } // reduced motion: the start as it is, no journey
+    if (!box || REDUCED || Q.get("intro") === "old") { if (box) box.remove(); if (loadEl) loadEl.remove(); if (LOADER.ring) LOADER.ring.dismiss(); return E; } // reduced motion: the start as it is, no journey
     const world = document.getElementById("eWorld"), vid = document.getElementById("eVid"), strip = document.getElementById("eStrip"), soakSrc = document.getElementById("eSoakSrc"), world2 = document.getElementById("eWorld2"), win = document.getElementById("eWin"),
       cvTop = document.getElementById("eTop"), cvT = document.getElementById("eCv"), cvSoak = document.getElementById("eSoak"), cT = cvT.getContext("2d"), loadT = document.getElementById("eLoadT"), skipEl = document.getElementById("eSkip");
-    const SLOW = Q.get("load") === "slow";
     const FILM_W = 1080, FILM_H = 1920, STRIP_Y = 1560, SOAK_END = [541, STRIP_Y + 1570], POUR_AT = [440, 1548], EDGE_UP = 95, EDGE_M = NARROW ? 2.8 : 1.15, // film pixels; where the baked soak of the root picture ends; the soil edge's height above the outlet in metres
       SPEED = NARROW ? 320 : 700, TR = .9, J0 = 2.3, J0_OLD = .4, SOIL_FROM = 1500, FRONT_LEAD = .55, GAP_UP = NARROW ? .27 : .33, GAP_MIN = .2, GAP_MAX = .42, OUT_UP = NARROW ? .1 : .12, // the outlet sits OUT_UP H above the bucket's top
       COUNT_JOURNEY = .6, FILL_FAST = 2.2, DROP_PERIOD = 1.05, LATE_FIRST = 3, LATE_PERIOD = 7.5, LEAVE_AT = .25, LEAVE_D = 1.1, CAN_SHIFT = .8, PIPE_DZ = .09; // the phone's window leans to the film's right so the can is whole; the outlet's mouth stands PIPE_DZ proud of the wall
@@ -16,7 +15,7 @@
     // as the view glides down, it comes closer until the soil is as wide as the screen. zoomCam: film px of glide over which it comes closer; backW, blur, dark: the still copy's width in px, its blur in its own px, how much of its light is kept;
     // calmDt, calmN, calmMax: the film starts after calmN frames in a row shorter than calmDt s (the 3D scene's build and its first, long frames are over), or calmMax ms after the first frame
     // warmMs, warmMax: the shaders' warm-up draws for at most warmMs ms a frame; the film starts warmMax ms after the first frame even if it is not done
-    const FW = { zoomCam: T_("film-zoom"), backW: T_("side-width"), blur: T_("side-blur"), dark: T_("side-dark"), calmDt: T_("calm-frame") / 1000, calmN: T_("calm-frames"), calmMax: T_("calm-max") * 1000, warmMs: T_("warm-frame"), warmMax: T_("warm-max") * 1000 }, back = document.getElementById("eBack"); let calm = 0, tick0 = 0, backKey = "", warmGo = false;
+    const FW = { zoomCam: T_("film-zoom"), backW: T_("side-width"), blur: T_("side-blur"), dark: T_("side-dark"), warmMs: T_("warm-frame"), warmMsReveal: T_("warm-frame-reveal"), revealMs: T_("reveal") * 1000 }, back = document.getElementById("eBack"); let backKey = "", warmGo = false, warmStepL = null, warmN = 0, revealAt = 0, opening = false, filmReady = false;
     function drawBack() { const W = innerWidth, H = innerHeight, key = W + "x" + H, im = drawBack.im; if (!back || !im || !im.naturalWidth || key === backKey) return; backKey = key;
       if (W / H <= FILM_W / FILM_H) { back.style.display = "none"; return; } const w = FW.backW, h = Math.max(8, Math.round(w * H / W)), x = back.getContext("2d"), m = FW.blur * 3; back.width = w; back.height = h;
       if ("filter" in x) x.filter = `blur(${FW.blur}px)`; x.drawImage(im, -m, 0, w + 2 * m, h); x.filter = "none"; // the whole picture, pulled out to the screen's width: its sky and its ground stand at the film's own heights, so the sides carry on from the film's edges. Without canvas filters the small picture's own enlargement is the blur
@@ -47,8 +46,13 @@
       for (const c of [cvTop, cvT, cvSoak]) if (window.createImageBitmap) createImageBitmap(c, 0, 0, 1, 1).then(b => b.close(), () => {}); // the drawing is carried out now, while the film holds on the can, not when the picture first comes into view
       baked = true; veinX = -1; if (et < J0) shapeKey = ""; }
     Promise.all([strip, soakSrc].map(im => im.decode().catch(() => {}))).then(bake); // both pictures are decoded before anything moves
-    const fail = () => { E.on = false; E.rest = E.rx = E.rz = E.dy = 0; setPR(PR_WALK); faceEnd(); box.remove(); if (loadEl) loadEl.remove(); document.documentElement.classList.remove("earth-on"); };
+    const fail = () => { E.on = false; E.rest = E.rx = E.rz = E.dy = 0; setPR(PR_WALK); faceEnd(); box.remove(); if (loadEl) loadEl.remove(); document.documentElement.classList.remove("earth-on"); if (LOADER.ring) LOADER.ring.dismiss(); };
     vid.addEventListener("error", fail); strip.addEventListener("error", fail);
+    // the film comes through the loader (its real bytes are the ring's percent) and plays from the blob it made: one request, nothing left to stall, and the ring's "film is whole" is true (267 KB: no need to play while it arrives)
+    LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0 }).then(b => { vid.src = URL.createObjectURL(b); vid.load(); filmReady = true; }, fail);
+    // the ring opens into the film once its first picture is really drawn (requestVideoFrameCallback; the 'playing' event where there is none, and at the latest a second and a half on)
+    const beginReveal = () => { if (revealAt || !E.on) return; revealAt = performance.now(); opening = true; document.documentElement.dataset.introAt = Math.round(revealAt - t0); performance.mark("intro");
+      if (LOADER.ring) LOADER.ring.reveal(FW.revealMs).then(() => { opening = false; loadFace(); }); else { opening = false; loadFace(); } }; // his face frames are decoded once the opening is over: a long frame in it would be seen
     E.on = true; document.documentElement.classList.add("earth-on"); if (NARROW) Object.assign(E, { rest: REST_M, rx: RX, rz: RZ }); // a phone starts leant (the camera the film's rest needs); only a running intro sets it
     // ---- soft round sprites in the paint's blue (the last stretch of the soak, below the root picture): they lift the soil (screened in)
     const sprite = (r, g, b) => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.5)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c; };
@@ -243,10 +247,9 @@
       r.animate([{ transform: `translate(-50%, -50%) scale(${.2 * k})`, opacity: .8 }, { transform: `translate(-50%, -50%) scale(${1.5 * k})`, opacity: 0 }], { duration: 800, easing: "ease-out" }).onfinish = () => r.remove(); };
     E.skip = () => { if (started && !E.streamOn && !skipping && et > .3) { skipping = true; rate = 5; vid.playbackRate = 5; } };
     addEventListener("pointerdown", E.skip); addEventListener("keydown", E.skip);
-    // the load counter: 0 at the first frame, 60 % at the end of the glide and still creeping while the bead waits, the rest as the bucket fills; the slow line holds it back (its own clock)
-    let cNow = 0, cShow = 0, barN = -2; const barEl = document.getElementById("eBar");
-    const counter = () => { const fa = J0 + Tj + 1.1, jp = glide ? camAt(et - J0) / glide.cam1 : 0, ideal = et < fa ? COUNT_JOURNEY * jp + .03 * clamp((et - J0 - Tj) / 1.1) + .02 * clamp(et) : COUNT_JOURNEY + .03 + (1 - COUNT_JOURNEY - .03) * (1 - (1 - clamp((et - fa) / FILL_FAST)) ** 2);
-      const slow = SLOW ? .6 * ease(clamp(lt / 11)) + .06 * clamp((lt - 11) / 4) + .34 * ease(clamp((lt - 15) / 7)) : 1; return Math.min(ideal, slow); };
+    // the story's clock (not a load count: the real count is the ring's, loading 1): 0 at the first frame, 60 % at the end of the glide and still creeping while the bead waits, the rest as the bucket fills. It drives the stream and the bucket's level.
+    let cNow = 0;
+    const counter = () => { const fa = J0 + Tj + 1.1, jp = glide ? camAt(et - J0) / glide.cam1 : 0; return et < fa ? COUNT_JOURNEY * jp + .03 * clamp((et - J0 - Tj) / 1.1) + .02 * clamp(et) : COUNT_JOURNEY + .03 + (1 - COUNT_JOURNEY - .03) * (1 - (1 - clamp((et - fa) / FILL_FAST)) ** 2); };
     E.target = () => E.streamOn ? clamp((cNow - COUNT_JOURNEY) / (1 - COUNT_JOURNEY)) : 0;
     const plumb = cy => { const X0 = proj(O)[0], p0 = proj(V(O.x, cy, O.z))[0], p1 = proj(V(O.x + 1, cy, O.z))[0]; return O.x + (X0 - p0) / (p1 - p0); };
     E.column = (column, mesh, top, r) => { if (!O || !E.streamOn) return; mesh.visible = false; const t = et, fp = ease(clamp((et - streamT) / .5)), x = O.x, z = O.z, X0 = proj(O)[0], yTop = O.y, yBot = Math.max(top.y, yTop - (yTop - top.y) * fp), R = Math.max(.006, r * .8 * (.45 + .55 * clamp((et - streamT) / .9)));
@@ -258,13 +261,12 @@
     let tPrev = 0; // the intro keeps real time: the page's frame step stops at 50 ms, so on a weak phone (5 frames a second) the film's journey ran at a quarter speed; its own step stops at a quarter second (a tab put away and back)
     E.tick = (now, dt) => { if (!E.on) return; const rdt = tPrev ? Math.min(.25, Math.max(dt, (now - tPrev) / 1000)) : dt; tPrev = now;
       if (!glide && !(stBox[1] > 0)) return; // the start is placed from the camera of the first frame: the outlet is laid out from it, so wait for it
-      if (!E.shownAt && (poster.naturalWidth || started)) { E.shownAt = now; document.documentElement.dataset.introAt = Math.round(now - t0); performance.mark("intro"); loadFace(); } // the visitor sees the intro: its poster (or the film) in its place
-      if (!started) { if (!tick0) tick0 = now; calm = dt < FW.calmDt ? calm + 1 : 0;
-        // every material's shader is built while the poster stands still, once the sky's light is in (it is part of each shader): one draw per object into the warm-up's tiny image, FW.warmMs of them per frame.
-        // Built later, one shader a frame cost 70-180 ms on the S23 while the bucket filled (step 4b, 11-28); here they share the start-up's long frames
-        if (scene.environment && !warmGo) { warmGo = true; warmUp(); } if (warmGo) { const t1 = performance.now(); while (warmQ.length && performance.now() - t1 < FW.warmMs) warmStep(); }
-        const warmed = warmGo && !warmQ.length || now - tick0 > FW.warmMax;
-        if (warmed && (calm >= FW.calmN || now - tick0 > FW.calmMax) && (vid.readyState >= 3 || now - boot > 1800)) { started = true; vid.play().catch(() => {}); } } // the poster stands until the start-up's long frames are over: the film's first second is not played through them
+      // loading 1: a dark veil with the ring stands until the film is whole (the ring's real count) and has played; then it plays under the veil, its first drawn picture opens the ring, and the poster is never on screen
+      if (!started && filmReady && (!LOADER.ring || LOADER.ring.fullAt) && vid.readyState >= 3) { started = true; vid.play().catch(() => {}); if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(beginReveal); else vid.addEventListener("playing", beginReveal, { once: true }); setTimeout(beginReveal, 1500); }
+      // every material's shader is built while the film holds on the can (its first J0 seconds), once the sky's light is in (it is part of each shader): one draw per object into the warm-up's tiny image, FW.warmMs of them per frame,
+      // a few ms while the ring opens (the opening is smooth) and once the glide has begun (what is left goes on quietly). Built later, one shader a frame cost 70-180 ms on the S23 while the bucket filled (step 4b, 11-28)
+      if (started) { if (scene.environment && !warmGo) { warmGo = true; warmUp(); warmN = warmQ.length; warmStepL = LOADER.step("start", "compiling shaders", 300000, Math.max(1, warmN)); }
+        if (warmGo && warmQ.length) { const t1 = performance.now(), ms = opening || et > J0 ? FW.warmMsReveal : FW.warmMs; while (warmQ.length && performance.now() - t1 < ms) warmStep(); warmStepL.set(warmN - warmQ.length); if (!warmQ.length) warmStepL.done(); } }
       if (started) { et += rdt * rate; lt += rdt; }
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
@@ -297,9 +299,9 @@
       if (E.streamOn && !readyAt && et - lastRip > .42) { lastRip = et; const A = proj(V(O.x, bucket.localToWorld(V(.1, Math.max(.02, level * FULL), .06)).y, O.z)); ripple(A[0], A[1], 1); }
       // the name is painted in as the wall arrives, the O last, before the blue runs
       startEl.style.setProperty("--kin", 1); paintName(fa, !!(readyAt || goAt));
-      // the quiet line: the load from the first frame, its number and bar only ever count up (the glide's end and the fill's start do not meet exactly, and a new screen shape rebuilds the glide); "Tap to skip" after a second until the thread starts (not on the slow line, where a tap cannot skip the load); the plate steps aside while a phone's name comes up
-      const ready2 = readyAt && (now - readyAt) > 300; if (ready2 && !prBack) { prBack = true; if (renderer.getPixelRatio() === PR_INTRO) setPR(PR_WALK); } cShow = Math.max(cShow, cNow); const txt = ready2 ? "Tip the bucket to enter" : `Loading the wall · ${Math.min(readyAt ? 100 : 99, Math.round(cShow * 100))} %`; if (txt !== loadT.textContent) { loadT.textContent = txt; loadEl.classList.toggle("go", !!ready2); } { const n = ready2 ? -1 : Math.round(cShow * 16); if (n !== barN) { barN = n; barEl.textContent = n < 0 ? "" : "[" + "#".repeat(n).padEnd(16, ".") + "]"; } }
-      loadEl.style.opacity = goAt ? 0 : 1; skipEl.style.opacity = !SLOW && lt > 1 && !E.streamOn && !skipping ? .8 : 0;
+      // the plate: only the go line once the bucket is full (the start's real steps are the ring's, loading 1); "Tap to skip" after a second until the thread starts
+      const ready2 = readyAt && (now - readyAt) > 300; if (ready2 && !prBack) { prBack = true; if (renderer.getPixelRatio() === PR_INTRO) setPR(PR_WALK); } const txt = ready2 ? "Tip the bucket to enter" : ""; if (txt !== loadT.textContent) { loadT.textContent = txt; loadEl.classList.toggle("go", !!ready2); }
+      loadEl.style.opacity = goAt || !(revealAt && !opening) ? 0 : 1; skipEl.style.opacity = lt > 1 && !E.streamOn && !skipping ? .8 : 0;
       if (goAt) { if (!E.gone) E.gone = performance.now(); else if (performance.now() - E.gone > 1500) { box.remove(); loadEl.remove(); thread.visible = false; beads.forEach(b => b.visible = false); dropM.visible = false; startEl.style.clipPath = ""; startEl.style.transform = ""; E.on = false; E.dy = 0; E.rest = 0; E.rx = 0; E.rz = 0; document.documentElement.classList.remove("earth-on"); } }
     };
     // ---- the 3D scene behind the film and the soil: it is drawn for the first frames (shaders, pictures), then not at all while they hide it; it is drawn again RESUME screens before the soil's open edge reaches the frame.

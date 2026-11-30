@@ -1,3 +1,4 @@
+00-loader.js
 00-setup.js
 10-stickers.js
 20-intro.js

@@ -60,11 +60,19 @@
   --front-intro-side-width: 160; /* px: the grey copy beside the film is drawn this small, then stretched */
   --front-intro-side-blur: 7; /* px of blur on that small copy */
   --front-intro-side-dark: 0.5; /* how bright the grey sides are, of the film's own light */
-  --front-intro-calm-frame: 50; /* ms: a frame this quick counts as calm */
-  --front-intro-calm-frames: 4; /* calm frames in a row before the film starts */
-  --front-intro-calm-max: 2.5; /* s: the film starts by then anyway */
-  --front-intro-warm-frame: 80; /* ms of shader warm-up per frame while the poster stands */
-  --front-intro-warm-max: 4; /* s: the film waits for the warm-up at most this long */
+  --front-intro-warm-frame: 80; /* ms of shader warm-up per frame while the film holds on the can */
+  --front-intro-warm-frame-reveal: 10; /* ms of it per frame while the ring opens, so the opening never stutters */
+  --front-intro-ring-r: 0.12; /* loading 1: the ring's radius, of the screen's short side (a phone: the next) */
+  --front-intro-ring-r-phone: 0.17;
+  --front-intro-ring-y: 0.48; /* where the ring's centre sits, of the screen's height (a phone: the next) */
+  --front-intro-ring-y-phone: 0.46;
+  --front-intro-ring-stroke: 0.045; /* the ring's line, of its radius */
+  --front-intro-ring-pct: 0.42; /* the percent in its middle: its size, of the ring's radius */
+  --front-intro-ring-line: 0.15; /* the code line under it, of the ring's radius */
+  --front-intro-ring-min: 0.8; /* s: the ring is on screen at least this long, so it never just blinks (the percent stays the real one) */
+  --front-intro-reveal: 1; /* s: the ring opens until the film fills the screen */
+  --front-intro-reveal-grow: 2; /* how much wider the ring's line gets while it opens, as it fades */
+  --front-intro-reveal-fade: 0.3; /* s: the plain fade of the reduced-motion start, and of a start without the film */
   --front-intro-phone-rest: 1.2; /* a phone's camera rest before the glide (m) */
   --front-intro-phone-turn: 0.72; /* a phone's start shift to the left (m, camera and its aim) */
   --front-intro-phone-roll: 0.85;
