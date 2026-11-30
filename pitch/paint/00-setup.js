@@ -41,7 +41,9 @@
   // a late picture's bytes come from the queue (group "walk", asked for at once and behind the start's); LATE.img turns them into a decoded Image once the tip lets it, on no manager, so it never holds the bucket
   // The street's two (bmp) become an ImageBitmap instead, decoded and turned upside down (three.js's flipY) off the main thread, so the graphics card takes it as it is: as an Image it was
   // flipped on the main thread at upload, and street_0 (1980 x 1120) held the frame after an early tap 45 ms (tagsfull, 11-30). The graphics card ignores flipY for a bitmap, so it stays the right way up.
-  // Only these two: every late picture as a bitmap at once, at the pour's end, cost one frame of 73 to 103 ms (11-30); the others go up one at a time during the walk anyway.
+  // The other late pictures are bitmaps too, decoded one after another (LATE.chain): as Images, each upload decoded its picture again on the main thread
+  // despite decode(), 12 to 20 ms each at the pour's end, now and then a 43 to 60 ms frame (traced 11-30).
+  // All of them decoded at once cost one frame of 73 to 103 ms (11-30), so never in parallel.
   LATE.img = (bu, bmp) => bmp && window.createImageBitmap && LOADER.blob(bu) ? createImageBitmap(LOADER.blob(bu), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" })
     : new Promise((ok, no) => { const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => ok(im)); /* decoded off the main thread first */ im.onerror = no; im.src = bu; });
   // each picture is loaded and sent to the graphics card once; every surface that uses it shares it (own repeat/offset only)
@@ -52,7 +54,7 @@
       const lateN = late ? ++texCache.lateN : 0, qo = late ? { group: "walk", prio: 10 + lateN } : { group: "start", prio: 2, label: /wall4_|road_/.test(u) ? "loading wall texture" : "" }, gotU = LOADER.url(u, qo); // asked for now, in this order (the walk's pictures wait in the queue behind the start's; the bottom line counts them)
       if (late) { c.base = new THREE.Texture(); gotU.catch(() => {}); /* a late file that fails before the tip has no handler until LATE.run: this one keeps it from being an unhandled rejection */ const upload = img => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); /* after the upload: a revoked address could cost a picture its data first */ LATE.got(); }, failed = () => { LOADER.release(u); LATE.got(); };
         if (LATE.first.test(u)) { const dec = gotU.then(bu => LATE.img(bu, true)); dec.catch(() => {}); LATE.pre1(() => dec.then(upload, failed).catch(failed)); } /* one at a time, in order: a stalled street_0 holds street_1 too, and the street waits for both anyway */ // the street's: decoded now, uploaded while the bucket waits
-        else LATE.run(() => gotU.then(bu => LATE.img(bu)).then(img => LATE.up(() => upload(img)), failed)); }
+        else LATE.run(() => gotU.then(bu => (LATE.chain = (LATE.chain || Promise.resolve()).catch(() => {}).then(() => LATE.img(bu, true)))).then(img => LATE.up(() => upload(img)), failed)); }
       else { c.base = new THREE.Texture(); gotU.then(bu => new THREE.ImageLoader().load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); })), () => {}); } }
     // a surface asking before the picture is in gets an empty texture that takes the picture on load: clone() marks it for upload at once, and an upload with no picture warns every frame
     const t = !c.all.length ? c.base : c.base.image ? c.base.clone() : new THREE.Texture(); c.all.push(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(ox, oy); t.anisotropy = maxAniso; if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
