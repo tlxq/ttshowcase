@@ -27,7 +27,7 @@
   // the wall: scanned concrete (Poly Haven concrete_wall_003, CC0)
   const tl = new THREE.TextureLoader(), maxAniso = renderer.capabilities.getMaxAnisotropy();
   // what the bucket doesn't wait for (Track B, 11-26): the start's own pictures go through the default manager above (the bucket fills as they arrive); the rest (the walk's paintings, the two hand sheets,
-  // the stencil frames) is asked for at once through the queue (group "walk", behind the start's files), but drawn and sent to the graphics card only once the bucket has tipped and the pour is over (LATE.start), on no manager, so it never holds the bucket. Each place waits for its own pictures before it
+  // the stencil frames) is asked for at once through the queue (group "walk", behind the start's files), but drawn and sent to the graphics card only once the bucket has tipped and the pour is over (LATE.start; the street's two pictures earlier, while the bucket waits: LATE.pre), on no manager, so it never holds the bucket. Each place waits for its own pictures before it
   // shows (a painting's fade-up starts when its picture is in; the stencil fades in), so nothing pops in.
   const LATE = { q: [], on: false, left: 0, done: 0, run(f) { this.left++; const g = () => { f(); }; this.on ? g() : this.q.push(g); },
     start() { if (this.on) return; this.on = true; this.q.splice(0).forEach(g => g()); },
@@ -47,7 +47,7 @@
     if (!c) { c = texCache[u] = { all: [] }; const done = () => { c.all.forEach(t => { if (t !== c.base) { t.source = c.base.source; t.needsUpdate = true; } }); renderer.initTexture(c.base); };
       const lateN = late ? ++texCache.lateN : 0, qo = late ? { group: "walk", prio: 10 + lateN } : { group: "start", prio: 2, label: /wall4_|road_/.test(u) ? "loading wall texture" : "" }, gotU = LOADER.url(u, qo); // asked for now, in this order (the walk's pictures wait in the queue behind the start's; the bottom line counts them)
       if (late) { c.base = new THREE.Texture(); gotU.catch(() => {}); /* a late file that fails before the tip has no handler until LATE.run: this one keeps it from being an unhandled rejection */ const upload = img => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); /* after the upload: a revoked address could cost a picture its data first */ LATE.got(); }, failed = () => { LOADER.release(u); LATE.got(); };
-        if (LATE.first.test(u)) { const dec = gotU.then(bu => LATE.img(bu)); dec.catch(() => {}); LATE.pre1(() => dec.then(upload, failed)); } // the street's: decoded now, uploaded while the bucket waits
+        if (LATE.first.test(u)) { const dec = gotU.then(bu => LATE.img(bu)); dec.catch(() => {}); LATE.pre1(() => dec.then(upload, failed).catch(failed)); } /* one at a time, in order: a stalled street_0 holds street_1 too, and the street waits for both anyway */ // the street's: decoded now, uploaded while the bucket waits
         else LATE.run(() => gotU.then(bu => LATE.img(bu)).then(img => LATE.up(() => upload(img)), failed)); }
       else { c.base = new THREE.Texture(); gotU.then(bu => new THREE.ImageLoader().load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); })), () => {}); } }
     // a surface asking before the picture is in gets an empty texture that takes the picture on load: clone() marks it for upload at once, and an upload with no picture warns every frame
