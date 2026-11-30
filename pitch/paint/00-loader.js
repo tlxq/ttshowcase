@@ -1,10 +1,11 @@
-  // ---- THE LOADER'S LOADER (Tom 11-30): one queue for what the start fetches, with the bytes really counted, and the first loading's ring.
-  // This part runs twice with the same text: first in its own small script at the top of the page (pitch/paint.src.html), so the film's fetch and the ring start before the 8 blocking three.js scripts, and again here,
+(() => {
+  // ---- THE START'S LOADER (Tom 11-30): one queue for what the start fetches, with the bytes really counted, and the first loading's ring.
+  // This part is the page's first (it opens the one scope) and runs twice: first, without that opening line, in its own small script at the top of the page (pitch/paint.src.html), so the film's fetch and the ring start before the 8 blocking three.js scripts, and again here,
   // where it finds the first run's LOADER and takes it over. Nothing here touches three.js.
   // A group is one loading: "film" (loading 1: the ring), "start" (loading 2: the earth and soak pictures, the start mould, the sky, the name, the wall textures, the shader warm-up; slice b puts them through here), later "walk".
   // LOADER.fetch(url, { group, prio, size }) asks for a file (a lower prio goes first, six at a time) and counts its bytes as they arrive (fetch + ReadableStream, the length from Content-Length; without one the size
   // given, without that a plain count of finished files). LOADER.step(group, text, weight) is a step that is not a fetch (decoding, compiling shaders). LOADER.progress(group) is 0 to 1, LOADER.line(group) the step now running, in the code voice.
-  var LOADER = (() => { // var: this text is also run as a script of its own, and a second const would be an error
+  var LOADER = (() => { // var: the first run is a script of its own, where a second const would be an error
     if (window.__loader) return window.__loader;
     const doc = document.documentElement, tk = n => parseFloat(getComputedStyle(doc).getPropertyValue(n)), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const G = {}, Qd = [], cache = new Map(), MAX = 6; let running = 0, seq = 0;

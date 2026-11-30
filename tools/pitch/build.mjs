@@ -161,7 +161,9 @@ function pace() {
 const parts = {
   __EMBED__: walkFonts,
   __TOKENS__: readFileSync(join(root, "src/design/tokens.css"), "utf8"), // the site's own colours, sizes and speeds: one source
-  __LOADER__: readFileSync(join(root, "pitch/paint/00-loader.js"), "utf8").trimEnd(), // the start's loader runs first in a script of its own, then again as a part of the page's script (it finds its first run)
+  __LOADER__: readFileSync(join(root, "pitch/paint/00-loader.js"), "utf8")
+    .replace(/^\(\(\) => \{\n/, "")
+    .trimEnd(), // the start's loader runs first in a script of its own (without the line that opens the page script's scope), then again as the page script's first part (it finds its first run)
   __HAND__: hand("hi-i-m-tom"),
   __HAND_WALL__: `{${["tom", "ttdevs", "larsson", "tt"].map((w) => `"${w}": ${hand(w)}`).join(", ")}}`,
   __MAIL_WORDS__: JSON.stringify(

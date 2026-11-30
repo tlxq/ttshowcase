@@ -10,14 +10,16 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
       if (vid && !S.hooked && vid.requestVideoFrameCallback) { S.hooked = true; const f = () => { S.drawn = S.drawn || Math.round(performance.now()); vid.requestVideoFrameCallback(f); }; vid.requestVideoFrameCallback(f); }
       const open = earth && getComputedStyle(earth).display !== 'none' && hole(v) > 0;
       if (open && S.firstOpen < 0) { S.firstOpen = Math.round(now); S.moveAtOpen = vid ? vid.currentTime : -1; }
-      if (open && (!S.drawn || !vid || vid.paused || vid.readyState < 2)) { S.bad++; if (S.badAt < 0) S.badAt = Math.round(now); } // the earth shows while the film has drawn nothing or is not playing: its still poster is on screen
+      if (open && !document.documentElement.dataset.revealEnd && (!S.drawn || !vid || vid.paused || vid.readyState < 2)) { S.bad++; if (S.badAt < 0) S.badAt = Math.round(now); } // (until the opening ends: the film's last picture stands, paused, when it is over) the earth shows while the film has drawn nothing or is not playing: its still poster is on screen
       requestAnimationFrame(tick); };
     requestAnimationFrame(tick); });
   await page.goto('__URL__');
-  for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.readyAt || document.documentElement.dataset.revealEnd)); i++) await page.waitForTimeout(50);
+  for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.revealEnd)); i++) await page.waitForTimeout(50);
   const end = await page.evaluate(() => +document.documentElement.dataset.revealEnd || 0);
   res.t = await page.evaluate(() => { const d = document.documentElement.dataset, p = performance.getEntriesByType('paint').find(x => x.name === 'first-contentful-paint'); return { fcp: p ? Math.round(p.startTime) : 0, ring: +d.ringAt || 0, reveal: +d.introAt || 0, revealEnd: +d.revealEnd || 0, ready: +d.readyAt || 0 }; });
   if (end) { const c0 = await page.evaluate(() => document.getElementById('eVid').currentTime); await page.waitForTimeout(200); const c1 = await page.evaluate(() => document.getElementById('eVid').currentTime); res.film = [c0, c1]; if (!(c1 > c0)) errs.push('the film was not moving 200 ms after the ring had opened: ' + c0 + ' -> ' + c1); }
+  for (let i = 0; i < 400 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(50); // the bucket full: reported, not judged here (startbytes holds its time)
+  res.t.ready = await page.evaluate(() => +document.documentElement.dataset.readyAt || 0);
   const S = await page.evaluate(() => window.__samp); res.s = S;
   if (!S.veilFirst) errs.push('there was no dark layer in the page at its first frame');
   if (S.bad) errs.push('the film\'s still poster was on screen for ' + S.bad + ' frames, from ' + S.badAt + ' ms, before the film had drawn a picture');

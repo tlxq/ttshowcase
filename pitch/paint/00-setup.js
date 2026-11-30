@@ -1,4 +1,3 @@
-(() => {
   // The opening: a real concrete wall at night, one street light grazing it, and Tom's line poured down the wall
   // as the light comes on. (The hand-written tag code stays but is off: no pen samples.)
   const HAND = __HAND__;
