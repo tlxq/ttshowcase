@@ -21,7 +21,8 @@
 
   // night light from a real rooftop (Poly Haven, CC0), only for reflections
   const pmrem = new THREE.PMREMGenerator(renderer);
-  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; scene.environment = pmrem.fromEquirectangular(t).texture; t.dispose(); }), () => {});
+  let envFailed = false; // the sky's file did not come: the start goes on without it (nothing waits for it)
+  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { LOADER.release("assets/env.jpg"); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; scene.environment = pmrem.fromEquirectangular(t).texture; t.dispose(); }, undefined, () => { envFailed = true; }), () => { envFailed = true; });
 
   // the wall: scanned concrete (Poly Haven concrete_wall_003, CC0)
   const tl = new THREE.TextureLoader(), maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -39,8 +40,8 @@
   const tex = (u, srgb, rx, ry, ox = 0, oy = 0, late = false) => { let c = texCache[u];
     if (!c) { c = texCache[u] = { all: [] }; const done = () => { c.all.forEach(t => { if (t !== c.base) { t.source = c.base.source; t.needsUpdate = true; } }); renderer.initTexture(c.base); };
       const lateN = late ? ++texCache.lateN : 0, qo = late ? { group: "walk", prio: 10 + lateN } : { group: "start", prio: 2, label: /wall4_|road_/.test(u) ? "loading wall texture" : "" }, gotU = LOADER.url(u, qo); // asked for now, in this order (the walk's pictures wait in the queue behind the start's; the bottom line counts them)
-      if (late) { c.base = new THREE.Texture(); LATE.run(() => gotU.then(bu => imLate.load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => LATE.up(() => { c.base.image = img; c.base.needsUpdate = true; done(); LATE.got(); })) /* decoded off the main thread first: the upload alone is then a few ms, not a 40 ms frame */, undefined, () => LATE.got()), () => LATE.got())); }
-      else { c.base = new THREE.Texture(); if (/\.jpe?g$/.test(u)) c.base.format = THREE.RGBFormat; gotU.then(bu => new THREE.ImageLoader().load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { c.base.image = img; c.base.needsUpdate = true; done(); }))); } }
+      if (late) { c.base = new THREE.Texture(); LATE.run(() => gotU.then(bu => imLate.load(bu, img => (LOADER.release(u), img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => LATE.up(() => { c.base.image = img; c.base.needsUpdate = true; done(); LATE.got(); })) /* decoded off the main thread first: the upload alone is then a few ms, not a 40 ms frame */, undefined, () => LATE.got()), () => LATE.got())); }
+      else { c.base = new THREE.Texture(); if (/\.jpe?g$/.test(u)) c.base.format = THREE.RGBFormat; gotU.then(bu => new THREE.ImageLoader().load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); })), () => {}); } }
     // a surface asking before the picture is in gets an empty texture that takes the picture on load: clone() marks it for upload at once, and an upload with no picture warns every frame
     const t = !c.all.length ? c.base : c.base.image ? c.base.clone() : new THREE.Texture(); c.all.push(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(ox, oy); t.anisotropy = maxAniso; if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
   const WW = 90, WX = 24, WH = 10, GROUND = -2.2, TILE = 6;

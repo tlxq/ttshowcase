@@ -242,9 +242,8 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .earth .eDrop { position: absolute; left: 0; top: 0; width: 10px; height: 10px; opacity: 0; transform-origin: 50% 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; }
 .earth .eRip { position: absolute; width: 74px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(214, 232, 255, .6); opacity: 0; }
 /* the quiet line (round 8): typed in the picture's letters, bottom right under the bucket on a laptop, bottom centre on a phone; ready, it gets a blue ">" and a blinking cursor. The keyboard's focus (on #tagBucket) shows its ring here */
-/* loading 1 (Tom 11-30): in the page itself, so it is the first thing drawn. The veil is the dark ground; the earth (the film) plays under it and shows through a round hole that opens from the ring (--hole, set by 00-loader.js). */
-.eVeil { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: var(--look-ground); --rx: 50%; --ry: calc(100% * var(--front-intro-ring-y)); --hole: 0px;
-  -webkit-mask-image: radial-gradient(circle at var(--rx) var(--ry), transparent calc(var(--hole) - .5px), #000 calc(var(--hole) + .5px)); mask-image: radial-gradient(circle at var(--rx) var(--ry), transparent calc(var(--hole) - .5px), #000 calc(var(--hole) + .5px)); }
+/* loading 1 (Tom 11-30): in the page itself, so it is the first thing drawn. The veil is the dark ground; the earth (the film) plays under it and shows through the opening (00-loader.js, reveal: an svg path with a hole). */
+.eVeil { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: var(--look-ground); }
 .eVeil .eHole { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } /* the opening: the screen with a wobbling round hole in it (00-loader.js, reveal) */
 .eHole .hole { fill: var(--look-ground); }
 .eHole .edge, .eHole .drip { fill: none; stroke: var(--front-spray); stroke-linecap: round; stroke-linejoin: round; }
@@ -255,13 +254,13 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .eRing .track { stroke: var(--look-plate-edge); }
 .eRing .arc { stroke: var(--front-spray); stroke-linecap: round; }
 .eRing .pct { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-pct)); line-height: 1; white-space: nowrap; }
-.eRing .code { position: absolute; left: 0; top: calc(var(--rr) * 1.5); transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: pre; color: var(--look-soft); }
-@media (max-aspect-ratio: 4/5) { .eRing .code { font-size: var(--front-intro-ring-line-phone); } .eVeil { --ry: calc(100% * var(--front-intro-ring-y-phone)); } .eRing { top: calc(100% * var(--front-intro-ring-y-phone)); --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r-phone)); } }
+.eRing .code { position: absolute; left: 0; top: calc(var(--rr) * var(--front-intro-ring-line-y)); transform: translate(-50%, -50%); font-weight: 800; font-size: calc(var(--rr) * var(--front-intro-ring-line)); line-height: 1; white-space: pre; color: var(--look-soft); }
+@media (max-aspect-ratio: 4/5) { .eRing .code { font-size: var(--front-intro-ring-line-phone); } .eRing { top: calc(100% * var(--front-intro-ring-y-phone)); --rr: calc(min(100vw, 100vh) * var(--front-intro-ring-r-phone)); } }
 @media (prefers-reduced-motion: reduce) { .eRing { display: none; } } /* no ring and no opening: the ground, then a plain fade (00-loader.js, dismiss) */
 /* the bottom line (loading 2): bare text centred at the bottom with a thin bar under it and a soft shadow for contrast, no box; on a phone lower still, below where the water lands */
-.eLoad { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: 6px; justify-items: center; width: max-content; max-width: 92vw; font: 800 var(--look-label)/1 var(--front-code); color: var(--look-text); text-shadow: 0 1px 10px rgb(0 0 0 / .85), 0 0 3px rgb(0 0 0 / .7); white-space: nowrap; transition: opacity .5s; }
+.eLoad { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px)); z-index: 6; pointer-events: none; display: grid; gap: var(--front-intro-line-gap); justify-items: center; width: max-content; max-width: 92vw; font: 800 var(--look-label)/1 var(--front-code); color: var(--look-text); text-shadow: var(--front-intro-line-shadow); white-space: nowrap; transition: opacity var(--front-intro-line-fade); }
 .eLoad .l { display: flex; align-items: center; }
-.eLoad #eBar { display: none; width: 12rem; height: 2px; background: linear-gradient(var(--front-spray) 0 0) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--look-plate-edge); } /* the start's real progress (loading 2), under its line */
+.eLoad #eBar { display: none; width: var(--front-intro-line-bar); height: var(--front-intro-line-bar-h); background: linear-gradient(var(--front-spray) 0 0) 0 0 / calc(var(--p, 0) * 100%) 100% no-repeat, var(--look-plate-edge); } /* the start's real progress (loading 2), under its line */
 .eLoad.bar #eBar { display: block; } /* after the opening ends */
 .eLoad.go #eBar { display: none; }
 .eLoad.go .l::before { content: ">"; color: var(--front-spray); margin-right: 1ch; }

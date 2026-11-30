@@ -80,6 +80,15 @@
   --front-intro-reveal-drips: 9; /* blue drips that run down from the lower half of the edge */
   --front-intro-quiet: 0.4; /* s: no heavy work this close before the opening starts and after it ends */
   --front-intro-line-hold: 0.8; /* s: the bottom line stays this long after the last file is in, then fades; it shows only while something loads */
+  --front-intro-ring-line-y: 1.5; /* the code line's place under the ring's centre, of the ring's radius */
+  --front-intro-veil-cap: 20; /* s: the dark layer is taken away at the latest after this, whatever has not come */
+  --front-intro-film-timeout: 12; /* s: a film that has not come in this long is given up on (the old start shows; the rest of the start goes on) */
+  --front-intro-reveal-wait: 1.5; /* s: the opening starts this long after the film plays, if its first picture has not been reported by then */
+  --front-intro-line-gap: 6px; /* the bottom line: space between its words and its bar */
+  --front-intro-line-bar: 12rem; /* its bar's length */
+  --front-intro-line-bar-h: 2px; /* its bar's thickness */
+  --front-intro-line-shadow: 0 1px 10px rgb(0 0 0 / 0.85), 0 0 3px rgb(0 0 0 / 0.7); /* its soft shadow, for contrast on the film */
+  --front-intro-line-fade: 0.5s; /* how it fades in and out */
   --front-intro-reveal-fade: 0.3; /* s: the plain fade of the reduced-motion start, and of a start without the film */
   --front-intro-phone-rest: 1.2; /* a phone's camera rest before the glide (m) */
   --front-intro-phone-turn: 0.72; /* a phone's start shift to the left (m, camera and its aim) */

@@ -11,27 +11,34 @@
     const G = {}, Qd = [], cache = new Map(), MAX = 6; let running = 0, seq = 0;
     const grp = name => G[name] || (G[name] = { items: [], steps: [] }), S = { groups: G };
     const kb = n => Math.round(n / 1000);
-    const settled = it => it.state === "done" || it.state === "failed", filmOpen = () => !G.film || G.film.items.every(settled); // loading 1 loads only the film: nothing else is asked for until it is in
+    const settled = it => it.state === "done" || it.state === "failed", filmOpen = () => S.released || !G.film || G.film.items.every(settled); // S.released: the veil was dismissed, the start goes on without waiting for a film that does not come // loading 1 loads only the film: nothing else is asked for until it is in
     function pump() { Qd.sort((a, b) => a.prio - b.prio || a.n - b.n); while (running < MAX) { const at = Qd.findIndex(it => it.group === "film" || filmOpen()); if (at < 0) return; run(Qd.splice(at, 1)[0]); } }
-    async function run(it) { it.state = "run"; running++;
-      try { const res = await fetch(it.url); if (!res.ok) throw new Error(it.url + " " + res.status); it.total = +res.headers.get("content-length") || it.size;
-        let blob; if (res.body) { const rd = res.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); it.got += value.length; if (it.got > it.total) it.total = it.got; } blob = new Blob(parts, { type: res.headers.get("content-type") || "" }); }
-        else { blob = await res.blob(); it.got = it.total = blob.size; }
-        it.state = "done"; it.ok(it.as === "buffer" ? await blob.arrayBuffer() : blob); }
-      catch (e) { it.state = "failed"; it.no(e); }
+    // one try: the bytes counted as they arrive; a file with a timeout (the film) is given up on after it. A file that answers with another size than it counted (encoded on the way) never shows as more than whole before it is whole
+    async function once(it) { const ac = new AbortController(), tm = it.timeout ? setTimeout(() => ac.abort(), it.timeout) : 0; it.got = 0;
+      try { const res = await fetch(it.url, { signal: ac.signal }); if (!res.ok) throw new Error(it.url + " " + res.status); it.total = +res.headers.get("content-length") || it.size;
+        if (res.body) { const rd = res.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); it.got += value.length; } return new Blob(parts, { type: res.headers.get("content-type") || "" }); }
+        const blob = await res.blob(); it.got = it.total = blob.size; return blob; }
+      finally { clearTimeout(tm); } }
+    async function run(it) { it.state = "run"; running++; let blob, err;
+      for (let at = 0; at < 2 && !blob; at++) { try { blob = await once(it); } catch (e) { err = e; if (at === 0 && !it.timeout) await new Promise(ok => setTimeout(ok, 400)); else break; } } // one more try for a file that failed (a timeout is not tried again)
+      if (blob) { it.state = "done"; it.ok(it.as === "buffer" ? await blob.arrayBuffer() : blob); } else { it.state = "failed"; it.no(err); }
       running--; pump(); }
     // one file once: asking again for the same address gives the same answer (the first script's film is the page's film)
     S.fetch = (url, o = {}) => { if (cache.has(url)) return cache.get(url).p;
-      const it = { url, name: url.split("/").pop().split("?")[0], group: o.group || "start", prio: o.prio ?? 5, size: o.size || 0, as: o.as || "blob", verb: o.verb || "fetching", got: 0, total: 0, state: "wait", n: ++seq };
+      const it = { url, name: url.split("/").pop().split("?")[0], group: o.group || "start", prio: o.prio ?? 5, size: o.size || 0, as: o.as || "blob", timeout: o.timeout || 0, verb: o.verb || "fetching", got: 0, total: 0, state: "wait", n: ++seq };
       it.label = o.label || ""; it.p = new Promise((ok, no) => { it.ok = ok; it.no = no; }); cache.set(url, it); grp(it.group).items.push(it); Qd.push(it); queueMicrotask(pump); /* after the script that asked for them all has run, so the order is the priority's */ return it.p; };
     // the same file as an address a picture loader can take (an object URL); the bytes are the queue's
     const urls = new Map(); S.url = (url, o) => urls.get(url) || (urls.set(url, S.fetch(url, o).then(b => URL.createObjectURL(b))), urls.get(url));
+    // a picture that has loaded from its object URL no longer needs it nor the blob behind it (the S23's memory): the address is revoked and the file forgotten (asking again fetches again). The film keeps its own (the video is still playing from it)
+    S.pump = pump;
+    S.release = url => { const u = urls.get(url); if (u) u.then(bu => URL.revokeObjectURL(bu), () => {}); urls.delete(url); const it = cache.get(url); if (it) { it.ok = it.no = () => {}; cache.delete(url); } };
+    S.tk = tk;
     // a name is one group or a list of them (the start and the walk's walls count as one loading for the bottom line)
     const gs = name => [].concat(name).map(n => G[n]).filter(Boolean), hi = {};
     S.step = (group, text, weight = 100000, total = 1) => { const st = { text, weight, total, got: 0, state: "wait" }; grp(group).steps.push(st); // a step waits until it really begins
       return { begin() { if (st.state === "wait") st.state = "run"; }, set(n) { st.state = "run"; st.got = Math.min(total, n); }, done() { st.got = total; st.state = "done"; } }; };
     S.progress = name => { let w = 0, f = 0;
-      for (const g of gs(name)) { for (const it of g.items) { const x = it.total || it.size || 50000; w += x; f += x * (it.state === "done" ? 1 : it.total ? Math.min(1, it.got / it.total) : 0); }
+      for (const g of gs(name)) { for (const it of g.items) { const x = it.total || it.size || 50000; w += x; f += x * (settled(it) ? 1 : it.total ? Math.min(.99, it.got / it.total) : 0); } // a file that failed is settled: the start goes on without it
         for (const st of g.steps) { w += st.weight; f += st.weight * st.got / st.total; } }
       return hi[name] = Math.max(hi[name] || 0, w ? f / w : 0); }; // only ever up: a file's size, known when it answers, can change the sum
     S.complete = name => { const g = gs(name); return g.length > 0 && g.some(x => x.items.length + x.steps.length > 0) && g.every(x => x.items.every(settled) && x.steps.every(s => s.state === "done")); };
@@ -39,9 +46,9 @@
     const NB = "\u00a0\u00a0"; // two spaces that stay two (the ring's line)
     // the step now running, in the code voice: a file that is coming in, else a step that has begun, else the next file waiting; nothing when nothing is (the caller says the true state). The KB show once the file has begun to arrive.
     S.line = name => { const g = gs(name), its = g.flatMap(x => x.items), it = its.find(i => i.state === "run"), st = g.flatMap(x => x.steps).find(x => x.state === "run"), wt = its.find(i => i.state === "wait"), x = it || (st ? null : wt);
-      if (x) return (x.label ? x.label + " " + x.name : x.verb + " " + x.name) + (x.got > 0 && x.total ? " " + kb(x.got) + " / " + kb(x.total) + " KB" : ""); return st ? st.text : ""; };
-    // the ring's line: its KB follow the percent the ring shows, so the two agree (the film is often whole before the ring is)
-    S.ringLine = (name, frac) => { const it = G[name] && G[name].items[0]; if (!it) return ""; const tot = it.total || it.size; return "fetching " + it.name + (tot ? NB + kb(Math.min(tot, Math.round(frac * tot))) + " / " + kb(tot) + " KB" : ""); };
+      if (x) return (x.label ? x.label + " " + x.name : x.verb + " " + x.name) + (x.got > 0 && x.total && x.got <= x.total ? " " + kb(x.got) + " / " + kb(x.total) + " KB" : ""); return st ? st.text : ""; };
+    // the ring's line: the film's real bytes (only the percent has the ring's minimum time)
+    S.ringLine = name => { const it = G[name] && G[name].items[0]; if (!it) return ""; return "fetching " + it.name + (it.total && it.got <= it.total ? NB + kb(it.got) + " / " + kb(it.total) + " KB" : ""); };
 
     // the first loading's ring: its real percent, the step under it, and the opening into the film (the ring's own markup is in the page, so it shows before any script)
     const veil = document.getElementById("eVeil"), ring = document.getElementById("eRing");
@@ -55,7 +62,7 @@
         const real = S.progress("film"), floor = reduced ? 1 : ease(Math.min(1, (now - t0) / MIN)); R.shown = Math.max(R.shown, Math.min(real, floor)); // only ever up, never ahead of the real count: the time only sets how soon it may show a full ring
         if (R.shown >= 1 && S.complete("film") && !R.fullAt) R.fullAt = now;
         const n = Math.round(R.shown * 100); const C = 2 * Math.PI * geom().r; arc.setAttribute("stroke-dasharray", R.shown * C + " " + (C + 20)); /* a non-scaling stroke dashes in screen px, so the circumference is measured */ pct.textContent = String(n).padStart(2, "0") + "%"; ring.setAttribute("aria-valuenow", n);
-        const line = R.shown < 1 || !R.fullAt ? S.ringLine("film", R.shown) : "ready"; if (line && line !== code.textContent) code.textContent = line;
+        const line = R.shown < 1 || !R.fullAt ? S.ringLine("film") : "ready"; if (line && line !== code.textContent) code.textContent = line;
         requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
       // THE REVEAL (Tom's pick 11-30, "water edge"): one function, swappable. Given k, how far the reveal is (0 to 1), and the stage st, it sets what the visitor sees. The film plays under the veil all the while; the veil is
@@ -72,7 +79,7 @@
         st.cost += performance.now() - t1; st.n++; };
       R.reveal = ms => new Promise(ok => { stop = true; pct.style.opacity = code.style.opacity = 0; /* the ring's words go at once: over the film they would be a ghost */ const g = geom(), W = innerWidth, H = innerHeight, t1 = performance.now(), NS = "http://www.w3.org/2000/svg", mk = (tag, cls, par) => { const n = document.createElementNS(NS, tag); if (cls) n.setAttribute("class", cls); par.appendChild(n); return n; },
           hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, sv = mk("svg", "eHole", veil), hole = mk("path", "hole", sv), grp = mk("g", "drips", sv), edge = mk("path", "edge", sv), n = tk("--front-intro-reveal-drips");
-        sv.setAttribute("viewBox", "0 0 " + W + " " + H); hole.setAttribute("fill-rule", "evenodd"); veil.style.background = "transparent"; veil.style.webkitMaskImage = veil.style.maskImage = "none"; svg.style.opacity = 0; arc.removeAttribute("stroke-dasharray"); R.revealed = true;
+        sv.setAttribute("viewBox", "0 0 " + W + " " + H); hole.setAttribute("fill-rule", "evenodd"); veil.style.background = "transparent"; svg.style.opacity = 0; arc.removeAttribute("stroke-dasharray"); R.revealed = true;
         const lw = parseFloat(getComputedStyle(arc).strokeWidth) || 2, st = { g, W, H, lw: lw * tk("--front-intro-reveal-stroke"), far: Math.hypot(Math.max(g.x, W - g.x), Math.max(g.y, H - g.y)) + 4, reach: tk("--front-intro-reveal-reach"), amp: tk("--front-intro-reveal-wobble"), speed: tk("--front-intro-reveal-wave"), pct, code, hole, edge, t: 0, cost: 0, n: 0,
           drips: [...Array(Math.round(n))].map((_, i) => ({ a: Math.PI * (.15 + .7 * hash(i, 2)), l: hash(i, 5), d: hash(i, 8), w: hash(i, 4), line: mk("line", "drip", grp), bead: mk("circle", "bead", grp) })) };
         edge.style.strokeWidth = st.lw + "px";
@@ -80,8 +87,8 @@
           if (k < 1) requestAnimationFrame(f); else { doc.dataset.revealCost = (st.cost / st.n).toFixed(2); veil.remove(); ring.remove(); doc.dataset.revealEnd = Math.round(now); ok(); } };
         requestAnimationFrame(f); });
       // no film to open into (reduced motion, ?intro=old, a failed film): a plain fade
-      R.dismiss = () => { stop = true; if (!veil.isConnected) return; const ms = tk("--front-intro-reveal-fade") * 1000; ring.style.transition = veil.style.transition = "opacity " + ms + "ms"; veil.style.opacity = ring.style.opacity = 0; setTimeout(() => { veil.remove(); ring.remove(); }, ms + 50); };
-      setTimeout(() => { if (!R.revealed) R.dismiss(); }, 20000); // whatever happens, the page is not held back longer than this
+      R.dismiss = () => { stop = true; S.released = true; S.pump && S.pump(); if (!veil.isConnected) return; const ms = tk("--front-intro-reveal-fade") * 1000; ring.style.transition = veil.style.transition = "opacity " + ms + "ms"; veil.style.opacity = ring.style.opacity = 0; setTimeout(() => { veil.remove(); ring.remove(); }, ms + 50); };
+      setTimeout(() => { if (!R.revealed) R.dismiss(); }, tk("--front-intro-veil-cap") * 1000); // whatever happens, the page is not held back longer than this
     }
     return window.__loader = S;
   })();

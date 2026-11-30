@@ -29,7 +29,7 @@ __TOKENS__
 <div class="eRing" id="eRing" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="-55 -55 110 110" aria-hidden="true"><circle class="track" r="50"/><path class="arc" stroke-dasharray="0 9999" d="M0 -50a50 50 0 1 1 0 100a50 50 0 1 1 0 -100"/></svg><b class="pct">00%</b><span class="code">fetching film.mp4</span></div>
 <script>
 __LOADER__
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]intro=old/.test(location.search)) LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0 }).catch(function () {});
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]intro=old/.test(location.search)) LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0, timeout: LOADER.tk("--front-intro-film-timeout") * 1000 }).catch(function () {});
 </script>
 <canvas id="c"></canvas>
 <div class="earth" id="earth" aria-hidden="true"><img id="eStrip" alt=""><img id="eSoakSrc" alt=""><canvas id="eBack"></canvas><div class="ew" id="eWorld"><video id="eVid" poster="assets/intro/film-poster.webp" muted playsinline preload="auto"></video><canvas id="eTop"></canvas><canvas id="eCv"></canvas></div><div class="eWin" id="eWin"><div class="ew" id="eWorld2"><canvas id="eSoak"></canvas></div></div><i class="eDrop" id="eDrop"></i></div>
