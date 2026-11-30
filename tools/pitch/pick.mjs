@@ -43,16 +43,17 @@ export function pick(files, names, map = loadMap()) {
   let wholeWhy = null;
   let relevant = 0;
   for (const file of files) {
-    if (map.ignore.some((r) => matches(r.match, file))) continue;
-    relevant++;
     const own = /^tools\/pitch\/checks\/([a-z0-9-]+)\.js$/.exec(file)?.[1];
     if (own && names.includes(own)) {
+      relevant++;
       picked.add(own);
       reasons.push(`${file}: its own check`);
       continue;
     }
     const shared = map.all.find((r) => matches(r.match, file));
     const rule = shared ? null : map.map.find((r) => matches(r.match, file));
+    if (!shared && !rule && map.ignore.some((r) => matches(r.match, file))) continue; // a mapped file wins over an ignored folder
+    relevant++;
     if (!rule) {
       wholeWhy ??= `${file} ${shared ? `is shared: ${shared.why}` : "is not in the map"}`;
       continue;

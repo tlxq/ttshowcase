@@ -33,14 +33,17 @@ function setup() {
   };
   stub(join(bin, "testlane"), `printf '%s|' "$@" > "${dir}/lane.log"`); // notes how it was called
   stub(join(repo, "tools", "passes", "passes.sh"), `echo "$@" >> "${dir}/passes.log"; exit 1`); // never skips
-  stub(join(bin, "mise"), "exit 0");
-  stub(join(repo, "check.sh"), `echo "check $*" >> "${dir}/passes.log"`);
+  stub(join(bin, "mise"), `echo "mise $*" >> "${dir}/mise.log"`);
+  stub(
+    join(repo, "check.sh"),
+    `if [ "$1" = --plan ]; then echo "plan $* all=$PITCH_ALL" >> "${dir}/passes.log"; exit \${PLAN_RC:-1}; fi\necho "check $* all=$PITCH_ALL" >> "${dir}/passes.log"`,
+  );
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   delete env.TESTLANE_HELD;
-  const run = (args, extra = {}) =>
+  const run = (args, extra = {}, pass = "walk") =>
     spawnSync(
       "bash",
-      [join(repo, "tools", "passes", "build-first.sh"), "walk", "build", "./check.sh", ...args],
+      [join(repo, "tools", "passes", "build-first.sh"), pass, "build", "./check.sh", ...args],
       {
         env: { ...env, ...extra },
         encoding: "utf8",
@@ -70,7 +73,7 @@ test("inside a held slot it looks up the pass, builds and runs, without asking t
     const r = t.run([], { TESTLANE_HELD: "1" });
     assert.equal(r.status, 0);
     assert.equal(t.read("lane.log"), "");
-    assert.equal(t.read("passes.log"), "skip walk\ncheck \n");
+    assert.equal(t.read("passes.log"), "skip walk\ncheck  all=\n");
   } finally {
     rmSync(t.dir, { recursive: true, force: true });
   }
@@ -81,7 +84,43 @@ test("a named single check doesn't queue (the quick loop)", () => {
   try {
     t.run(["contrast-phone"]);
     assert.equal(t.read("lane.log"), "");
-    assert.equal(t.read("passes.log"), "check contrast-phone\n");
+    assert.equal(t.read("passes.log"), "check contrast-phone all=\n");
+  } finally {
+    rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+// 11-30: the pitch asks its own runner (--plan) before it builds: a change with nothing for the pitch, or a part that
+// already passed, builds nothing; otherwise it builds and the runner gets the same arguments and PITCH_ALL (the night run).
+test("the pitch builds nothing when its plan says nothing needs to run", () => {
+  const t = setup();
+  try {
+    const r = t.run([], { TESTLANE_HELD: "1", PLAN_RC: "0" }, "pitch");
+    assert.equal(r.status, 0);
+    assert.equal(t.read("passes.log"), "plan --plan all=\n");
+    assert.equal(t.read("mise.log"), "", "no build");
+  } finally {
+    rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test("the pitch builds and runs when its plan says to, and PITCH_ALL and --all reach the runner", () => {
+  const t = setup();
+  try {
+    t.run(["--all"], { TESTLANE_HELD: "1", PLAN_RC: "1", PITCH_ALL: "1" }, "pitch");
+    assert.equal(t.read("passes.log"), "plan --plan --all all=1\ncheck --all all=1\n");
+    assert.equal(t.read("mise.log"), "mise run build\n");
+  } finally {
+    rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test("a named pitch check skips the plan and the lane", () => {
+  const t = setup();
+  try {
+    t.run(["contrast-phone"], {}, "pitch");
+    assert.equal(t.read("passes.log"), "check contrast-phone all=\n");
+    assert.equal(t.read("lane.log"), "");
   } finally {
     rmSync(t.dir, { recursive: true, force: true });
   }

@@ -13,6 +13,7 @@ const root = join(import.meta.dirname, "..", "..");
 const names = readFileSync(join(root, "tools/pitch/run.sh"), "utf8")
   .match(/^names="([^"]+)"/m)[1]
   .split(" ");
+const FRAME = ["startbytes", "streetup", "lateload", "waits", "endwaits", "tagsfull", "frontpace"];
 const START = [
   "startbytes",
   "startreveal",
@@ -25,7 +26,7 @@ const START = [
 ];
 
 test("a start-only change picks the start checks and leaves the garage and the front out", () => {
-  const r = pick(["pitch/paint/25-earth.js"], names);
+  const r = pick(["pitch/assets/intro/film.mp4"], names);
   assert.equal(r.mode, "some");
   for (const n of START) assert.ok(r.checks.includes(n), n);
   for (const n of ["garage", "site", "front", "frontpace", "tagit", "epanums"])
@@ -62,7 +63,7 @@ test("a shared file picks every check, also beside a small change", () => {
     assert.equal(pick([f], names).mode, "all", f);
     assert.match(pick([f], names).why, /is shared:/, `${f} is named as shared, not as unknown`);
     assert.equal(
-      pick(["pitch/paint/85-stripe.js", f], names).mode,
+      pick(["pitch/assets/stripe/x.webp", f], names).mode,
       "all",
       `${f} beside a small one`,
     );
@@ -95,7 +96,7 @@ test("a change nothing in the pitch uses runs nothing", () => {
 });
 
 test("the checks come out in run.sh's order, once each", () => {
-  const r = pick(["pitch/paint/10-stickers.js", "pitch/paint/85-stripe.js"], names);
+  const r = pick(["pitch/assets/stickers/a.webp", "pitch/assets/stripe/x.webp"], names);
   assert.deepEqual(
     r.checks,
     names.filter((n) => r.checks.includes(n)),
@@ -104,8 +105,8 @@ test("the checks come out in run.sh's order, once each", () => {
 });
 
 test("a part of the set never gets the whole set's pass name", () => {
-  const part = pick(["pitch/paint/85-stripe.js"], names);
-  const other = pick(["pitch/paint/25-earth.js"], names);
+  const part = pick(["pitch/assets/stripe/x.webp"], names);
+  const other = pick(["pitch/assets/intro/film.mp4"], names);
   assert.notEqual(passName(part), "pitch");
   assert.notEqual(passName(part), passName(other));
   assert.equal(
@@ -117,10 +118,10 @@ test("a part of the set never gets the whole set's pass name", () => {
 });
 
 test("the line says how many checks and why", () => {
-  const r = pick(["pitch/paint/85-stripe.js"], names);
+  const r = pick(["pitch/assets/stripe/x.webp"], names);
   assert.match(
     say(r, names, 1),
-    /^Running 2 of 40 checks for 1 changed file \(pitch\/paint\/85-stripe\.js: .*\)\. The whole set: run\.sh --all$/,
+    /^Running 3 of 40 checks for 1 changed file \(pitch\/assets\/stripe\/x\.webp: .*\)\. The whole set: run\.sh --all$/,
   );
 });
 
@@ -135,12 +136,10 @@ test("file patterns", () => {
 
 test("the map names only real checks, and every check has a reason to run", () => {
   const map = loadMap();
-  const everything = new Set();
   for (const r of map.map) {
     assert.ok(r.why && r.checks.length, r.match);
     const picked = pick([r.match.replace("*", "x")], names, map);
     assert.equal(picked.mode, "some", `${r.match} must not need the whole set`);
-    for (const n of picked.checks) everything.add(n);
   }
   for (const r of [...map.ignore, ...map.all]) assert.ok(r.why, r.match);
   assert.equal(
@@ -148,7 +147,6 @@ test("the map names only real checks, and every check has a reason to run", () =
     names.length,
     "run.sh lists every check file",
   );
-  for (const n of names) assert.ok(everything.has(n), `${n} is picked by no file's rule`);
 });
 
 test("every file the pitch is built from is in the map, so nothing runs the whole set by accident", () => {
@@ -203,4 +201,82 @@ test("the changed files: the branch's commits, uncommitted edits and new files, 
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
+});
+
+test("the paint parts and the style are shared until a guard measures them", () => {
+  for (const f of ["pitch/paint/20-intro.js", "pitch/paint/85-stripe.js", "pitch/paint/style.css"])
+    assert.equal(pick([f], names).mode, "all", f);
+});
+
+test("a front-only change picks the front checks, not the walk", () => {
+  const r = pick(["pitch/front.src.html"], names);
+  assert.equal(r.mode, "some");
+  for (const n of ["front", "frontstill", "frontpace", "nogithub", "nogl", "pageinfo"])
+    assert.ok(r.checks.includes(n), n);
+  for (const n of ["tour", "garage", "startbytes"]) assert.ok(!r.checks.includes(n), n);
+  assert.deepEqual(pick(["public/projects/a.webp"], names).checks, [
+    "front",
+    "frontstill",
+    "frontpace",
+  ]);
+  assert.ok(pick(["app/icon.svg/route.ts"], names).checks.includes("pageinfo"));
+  assert.equal(
+    pick(["app/page.tsx", "public/other.txt"], names).mode,
+    "none",
+    "the rest of app/ and public/",
+  );
+});
+
+test("the stickers load with the start and the stripe's names are measured by plates", () => {
+  const st = pick(["pitch/assets/stickers/a.webp"], names).checks;
+  for (const n of ["startbytes", "startload", "startreveal"]) assert.ok(st.includes(n), n);
+  assert.ok(pick(["pitch/assets/stripe/a.webp"], names).checks.includes("plates"));
+});
+
+test("the graphics-card slot picks the frame-speed checks", () => {
+  const r = pick(["tools/passes/gpu-slot.sh"], names);
+  assert.deepEqual(
+    r.checks,
+    names.filter((n) => FRAME.includes(n)),
+  );
+  assert.equal(pick(["tools/passes/passes.sh"], names).mode, "none");
+});
+
+// The class of miss a hand-written map makes: a check reads a hook (window.xTest, a dataset field) that some file defines.
+// Whatever file holds a hook a check reads must either run everything or pick that check.
+test("every file that holds a hook a check reads picks that check", () => {
+  const sources = [
+    ...readdirSync(join(root, "pitch/paint")).map((f) => `pitch/paint/${f}`),
+    "pitch/paint.src.html",
+    "pitch/front.src.html",
+    "pitch/pace.js",
+  ].filter((f) => !f.endsWith("order.txt"));
+  const text = Object.fromEntries(sources.map((f) => [f, readFileSync(join(root, f), "utf8")]));
+  const found = [];
+  for (const n of names) {
+    const code = readFileSync(join(root, `tools/pitch/checks/${n}.js`), "utf8");
+    const hooks = new Set(
+      code.match(/window\.[A-Za-z_]\w*|dataset\.[A-Za-z_]\w*|__bucketFall|bucketAt/g) ?? [],
+    );
+    for (const h of hooks)
+      for (const f of sources) {
+        const bare = h.replace(/^(window|dataset)\./, "");
+        if (
+          !text[f].includes(h) &&
+          !(
+            h.startsWith("window.") &&
+            new RegExp(`\\b${bare}\\b`).test(text[f]) &&
+            /Test$|^bucketAt$|^__bucketFall$|^sceneInventory$/.test(bare)
+          )
+        )
+          continue;
+        found.push([n, h, f]);
+        const r = pick([f], names);
+        assert.ok(
+          r.mode === "all" || r.checks.includes(n),
+          `${f} holds ${h}, which ${n} reads, but does not pick ${n}`,
+        );
+      }
+  }
+  assert.ok(found.length > 20, "the scan found the hooks (window.pickTest and the rest)");
 });

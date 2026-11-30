@@ -7,14 +7,17 @@
 # tools/pitch/check-map.json); --all (or PITCH_ALL=1, the night run) runs every one. A pass is saved against the files it ran
 # on (tools/passes): the whole set as "pitch", a part under its own name, so a part never counts as the whole set.
 # Runs on the graphics card (tools/walk/graphics.sh stops it otherwise). Phone speed and touch are proven on the S23.
-# Usage: run.sh [check-name] [--all] [--force], e.g. run.sh contrast-phone.
+# Usage: run.sh [check-name] [--all] [--force], e.g. run.sh contrast-phone. --plan (build-first.sh) only asks: exit 0 when
+# nothing needs to run (a "none" change or a saved pass), so the build is not made for nothing.
 set -u
 only=""
 all="${PITCH_ALL:-}"
+plan=""
 for a in "$@"; do
   case "$a" in
     --force) export FORCE=1 ;;
     --all) all=1 ;;
+    --plan) plan=1 ;;
     *) only="$a" ;;
   esac
 done
@@ -22,20 +25,22 @@ cd "$(dirname "$0")/../.."
 root="$PWD"
 names="startbytes startreveal startslow startfail startfilm streetup lateload lateabort stripe tour garage site waits epanums nogithub endwaits replay2 reduced contrast plates framed tagsfull scrollup pickspot space grow tagit tagstore admin nogl startkey startclick startload fall shape pageinfo front frontstill frontpace inventory" # front*: the front page (front.html)
 passkey=pitch
+mode=all
 if [ -z "$only" ]; then
-  if [ -n "$all" ]; then echo "Running all $(echo $names | wc -w) checks (--all)."
+  if [ -n "$all" ]; then line="Running all $(echo $names | wc -w) checks (--all)."
   else # the checks the changed files can affect: mode, names, one sentence, the pass name
     { read -r mode; read -r picked; read -r line; read -r passkey; } < <(node tools/pitch/pick.mjs $names)
     [ -n "$mode" ] || { echo "Couldn't pick the checks (tools/pitch/pick.mjs failed)" >&2; exit 1; }
-    echo "$line"
-    [ "$mode" != none ] || exit 0
     [ "$mode" = all ] || names="$picked"
   fi
+  [ -n "$plan" ] || echo "$line" # a plan (build-first.sh, before the build) only speaks when nothing will run
+  [ "$mode" != none ] || { [ -z "$plan" ] || echo "$line"; exit 0; }
   # A run that already passed on these files and these tool versions is skipped (tools/passes); --force runs it.
   # A whole pass also covers a part.
   if [ "$passkey" != pitch ] && [ -z "${FORCE:-}" ] && tools/passes/passes.sh has pitch; then echo "pitch: the whole set already passed on these files, skipped"; exit 0; fi
   ! tools/passes/passes.sh skip "$passkey" || exit 0
 fi
+[ -z "$plan" ] || exit 1 # --plan: exit 0 = nothing to run (said why), 1 = run it
 [ -f .cache/pitch/paint.html ] || { echo "Couldn't find the pitch build. Run: mise run pitch:build" >&2; exit 1; }
 grep -q "const SAVED_NUMBERS = {};" .cache/pitch/paint.html || { echo "The pitch build carries saved numbers, which the checks must not see. Run: PITCH_NUMBERS=off mise run pitch:build (mise run pitch:check does it)" >&2; exit 1; }
 mkdir -p .cache/shots .cache/walk

@@ -13,6 +13,9 @@ for a in "$@"; do case "$a" in --force) export FORCE=1 ;; --all) ;; *) named="$a
 # A named single check doesn't queue (the quick loop). Inside a held slot (TESTLANE_HELD) or without testlane it just runs.
 [ -n "$named" ] || [ -n "${TESTLANE_HELD:-}" ] || ! command -v testlane >/dev/null ||
   exec testlane run --name "ttshowcase $pass" -- "$PWD/tools/passes/build-first.sh" "$pass" "$build" "$script" "$@"
-[ -n "$named" ] || ! tools/passes/passes.sh skip "$pass" || exit 0
+# The pitch asks its own runner first (it picks the checks, so a part has its own pass name, and a change with nothing
+# for the pitch runs nothing): exit 0 = nothing to run, and nothing is built.
+if [ "$pass" = pitch ]; then [ -n "$named" ] || ! "$script" --plan "$@" || exit 0
+else [ -n "$named" ] || ! tools/passes/passes.sh skip "$pass" || exit 0; fi
 mise run "$build"
 exec "$script" "$@"

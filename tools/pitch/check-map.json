@@ -1,5 +1,5 @@
 {
-  "about": "Which pitch checks a changed file can affect (tools/pitch/pick.mjs reads this; tools/pitch/run.sh uses it). Order: ignore, a check's own file, all, map. A file in none of them runs every check. A check name is a name from run.sh; @name is a group below. Every entry says why in one line.",
+  "about": "Which pitch checks a changed file can affect (tools/pitch/pick.mjs reads this; tools/pitch/run.sh uses it). Order: a check's own file, all, map, ignore. A file in none of them runs every check. A check name is a name from run.sh; @name is a group below. Every entry says why in one line. The paint parts and style.css are in \"all\" until the coverage guard measures which checks reach them.",
   "groups": {
     "start": [
       "startbytes",
@@ -13,37 +13,100 @@
     ],
     "late": ["streetup", "lateload", "lateabort"],
     "front": ["front", "frontstill", "frontpace"],
-    "tags": ["tagit", "tagstore", "admin", "pickspot", "space", "grow"],
     "frames": ["plates", "framed", "contrast"],
-    "paints": ["replay2", "reduced", "waits", "endwaits"]
+    "frame_speed": [
+      "startbytes",
+      "streetup",
+      "lateload",
+      "waits",
+      "endwaits",
+      "tagsfull",
+      "frontpace"
+    ]
   },
   "ignore": [
-    { "match": "*.md", "why": "text for people, not part of the pitch" },
-    { "match": "docs/", "why": "text for people, not part of the pitch" },
-    { "match": ".claude/", "why": "agent settings and hooks, not part of the pitch" },
-    { "match": ".github/", "why": "GitHub's own check, not part of the pitch" },
-    { "match": "app/", "why": "the site's pages; the pitch builds from pitch/ only" },
-    { "match": "public/", "why": "the site's static files; the pitch has its own pictures" },
-    { "match": "src/look/", "why": "the site's React parts; the pitch does not import them" },
-    { "match": "src/head/", "why": "the site's page head; the pitch does not import it" },
-    { "match": "src/release/", "why": "release notes code; the pitch does not import it" },
-    { "match": "src/github/", "why": "the site's GitHub numbers tests only" },
-    { "match": "tools/pitch/*.test.mjs", "why": "unit tests, they do not walk the page" },
-    { "match": "tools/passes/", "why": "the saved-pass tools; no page code" },
-    { "match": "tools/showcase/", "why": "the showcase command; no page code" },
-    { "match": "tools/night*", "why": "the night run's own script" },
-    { "match": "tools/release.sh", "why": "release script; no page code" },
-    { "match": "tools/previews.sh", "why": "preview script; no page code" },
-    { "match": "CREDITS.txt", "why": "credits text; not part of the pitch" },
-    { "match": "LICENSE", "why": "licence text; not part of the pitch" }
+    {
+      "match": "*.md",
+      "why": "text for people, not part of the pitch"
+    },
+    {
+      "match": "docs/",
+      "why": "text for people, not part of the pitch"
+    },
+    {
+      "match": ".claude/",
+      "why": "agent settings and hooks, not part of the pitch"
+    },
+    {
+      "match": ".github/",
+      "why": "GitHub's own check, not part of the pitch"
+    },
+    {
+      "match": "app/",
+      "why": "the site's pages; the pitch builds from pitch/ (app/icon.svg is mapped)"
+    },
+    {
+      "match": "public/",
+      "why": "the site's static files (public/projects/ is mapped)"
+    },
+    {
+      "match": "src/look/",
+      "why": "the site's React parts; the pitch does not import them"
+    },
+    {
+      "match": "src/head/",
+      "why": "the site's page head; the pitch does not import it"
+    },
+    {
+      "match": "src/release/",
+      "why": "release notes code; the pitch does not import it"
+    },
+    {
+      "match": "src/github/",
+      "why": "the site's GitHub numbers tests only"
+    },
+    {
+      "match": "tools/pitch/*.test.mjs",
+      "why": "unit tests, they do not walk the page"
+    },
+    {
+      "match": "tools/passes/",
+      "why": "the saved-pass tools and the test lane; no page code (gpu-slot.sh is mapped)"
+    },
+    {
+      "match": "tools/showcase/",
+      "why": "the showcase command; no page code"
+    },
+    {
+      "match": "tools/night*",
+      "why": "the night run's own script"
+    },
+    {
+      "match": "tools/release.sh",
+      "why": "release script; no page code"
+    },
+    {
+      "match": "tools/previews.sh",
+      "why": "preview script; no page code"
+    },
+    {
+      "match": "CREDITS.txt",
+      "why": "credits text; not part of the pitch"
+    },
+    {
+      "match": "LICENSE",
+      "why": "licence text; not part of the pitch"
+    }
   ],
   "all": [
     {
-      "match": "pitch/paint/00-loader.js",
-      "why": "the start's loader runs first and every file goes through its queue"
+      "match": "pitch/paint/*.js",
+      "why": "the paint parts share one scope and the hooks the checks read are not measured yet; the coverage guard will narrow this"
     },
-    { "match": "pitch/paint/00-setup.js", "why": "the scene's setup is shared by every moment" },
-    { "match": "pitch/paint/90-rail.js", "why": "the camera's rail moves every stop of the walk" },
+    {
+      "match": "pitch/paint/style.css",
+      "why": "the paint parts share one scope and the hooks the checks read are not measured yet; the coverage guard will narrow this"
+    },
     {
       "match": "pitch/paint/order.txt",
       "why": "the order the parts join in changes the one shared scope"
@@ -56,130 +119,68 @@
       "match": "src/design/tokens.css",
       "why": "colours, sizes and speeds every moment and the front read"
     },
-    { "match": "tools/pitch/build.mjs", "why": "the build makes every page the checks walk" },
-    { "match": "tools/pitch/paint-parts.mjs", "why": "joins the parts into the page" },
-    { "match": "tools/pitch/run.sh", "why": "the runner itself" },
-    { "match": "tools/pitch/wrap.mjs", "why": "wraps every check" },
-    { "match": "tools/pitch/pick.mjs", "why": "the picker itself" },
+    {
+      "match": "tools/pitch/build.mjs",
+      "why": "the build makes every page the checks walk"
+    },
+    {
+      "match": "tools/pitch/paint-parts.mjs",
+      "why": "joins the parts into the page"
+    },
+    {
+      "match": "tools/pitch/run.sh",
+      "why": "the runner itself"
+    },
+    {
+      "match": "tools/pitch/wrap.mjs",
+      "why": "wraps every check"
+    },
+    {
+      "match": "tools/pitch/pick.mjs",
+      "why": "the picker itself"
+    },
     {
       "match": "tools/pitch/check-map.json",
       "why": "this map; a wrong map must be tried on everything"
     },
-    { "match": "tools/pitch/vendor/", "why": "three.js, answered to every page" },
-    { "match": "tools/walk/graphics.sh", "why": "the card setup every check runs on" },
-    { "match": "tools/serve.py", "why": "the server every check loads the page from" },
-    { "match": "package-lock.json", "why": "tool versions change every check" },
-    { "match": "pitch/assets/env.jpg", "why": "the sky every 3D wall is lit by" },
+    {
+      "match": "tools/pitch/vendor/",
+      "why": "three.js, answered to every page"
+    },
+    {
+      "match": "tools/walk/graphics.sh",
+      "why": "the card setup every check runs on"
+    },
+    {
+      "match": "tools/serve.py",
+      "why": "the server every check loads the page from"
+    },
+    {
+      "match": "package-lock.json",
+      "why": "tool versions change every check"
+    },
+    {
+      "match": "pitch/assets/env.jpg",
+      "why": "the sky every 3D wall is lit by"
+    },
     {
       "match": "pitch/assets/grain.png",
       "why": "the grain laid over the start, the earth and the end"
     },
-    { "match": "pitch/assets/road_*", "why": "the street's ground, in every street stop" },
-    { "match": "pitch/assets/wall4_*", "why": "the concrete every wall shares" },
-    { "match": "src/content/", "why": "words and numbers the build puts into both pages" }
+    {
+      "match": "pitch/assets/road_*",
+      "why": "the street's ground, in every street stop"
+    },
+    {
+      "match": "pitch/assets/wall4_*",
+      "why": "the concrete every wall shares"
+    },
+    {
+      "match": "src/content/",
+      "why": "words and numbers the build puts into both pages"
+    }
   ],
   "map": [
-    {
-      "match": "pitch/paint/10-stickers.js",
-      "checks": ["tour", "scrollup", "pickspot", "tagit", "space", "@frames"],
-      "why": "the stickers on the street light's pole: Write to me, Leave your tag, the flyer"
-    },
-    {
-      "match": "pitch/paint/20-intro.js",
-      "checks": ["@start", "tour", "inventory", "waits", "shape"],
-      "why": "the start's bucket, its fill and tip"
-    },
-    {
-      "match": "pitch/paint/25-earth.js",
-      "checks": ["@start", "tour", "inventory", "waits", "shape"],
-      "why": "the start's film, the glide through the earth and its bottom line"
-    },
-    {
-      "match": "pitch/paint/30-walls.js",
-      "checks": ["tour", "epanums", "@late", "@frames", "@paints", "inventory"],
-      "why": "the street's production wall (epaRadar, raddavarfruberga) and its live numbers"
-    },
-    {
-      "match": "pitch/paint/35-tag-render.js",
-      "checks": ["tour", "tagsfull", "@tags"],
-      "why": "how the visitors' wall draws its tags"
-    },
-    {
-      "match": "pitch/paint/38-site.js",
-      "checks": ["tour", "site", "lateload", "lateabort", "@frames", "inventory", "stripe"],
-      "why": "the building site across from the garage"
-    },
-    {
-      "match": "pitch/paint/40-moments.js",
-      "checks": [
-        "tour",
-        "garage",
-        "site",
-        "epanums",
-        "@frames",
-        "@paints",
-        "inventory",
-        "stripe",
-        "lateload"
-      ],
-      "why": "the street's right half, the garage, the lamps and the scene list"
-    },
-    {
-      "match": "pitch/paint/50-end.js",
-      "checks": [
-        "tour",
-        "@frames",
-        "@paints",
-        "@tags",
-        "tagsfull",
-        "scrollup",
-        "stripe",
-        "shape",
-        "inventory",
-        "fall"
-      ],
-      "why": "the end: the street's twin and the visitors' wall with its form"
-    },
-    {
-      "match": "pitch/paint/60-pick.js",
-      "checks": ["tour", "@tags", "fall", "scrollup", "@frames", "streetup", "waits"],
-      "why": "hover on links, the spot picker and the list of pictures the plate checks read"
-    },
-    {
-      "match": "pitch/paint/70-tag-it.js",
-      "checks": ["@tags", "tagsfull", "fall"],
-      "why": "the tag tool: drawing, Done and Put it on the wall"
-    },
-    {
-      "match": "pitch/paint/75-names.js",
-      "checks": ["admin", "tagstore", "tagit", "pickspot"],
-      "why": "the name label on a tag"
-    },
-    {
-      "match": "pitch/paint/80-admin.js",
-      "checks": ["tour", "@tags", "tagsfull", "lateload", "lateabort"],
-      "why": "Tom's wall, and the late stencil frames' queue"
-    },
-    {
-      "match": "pitch/paint/85-stripe.js",
-      "checks": ["stripe", "tour"],
-      "why": "the progress stripe and the area names"
-    },
-    {
-      "match": "pitch/paint/style.css",
-      "checks": [
-        "@start",
-        "tour",
-        "stripe",
-        "scrollup",
-        "shape",
-        "nogl",
-        "@frames",
-        "@paints",
-        "@tags"
-      ],
-      "why": "the page's style: plates, bars, the start and the flyer; nothing in the 3D scene"
-    },
     {
       "match": "pitch/front.src.html",
       "checks": ["@front", "nogithub", "nogl", "pageinfo"],
@@ -190,7 +191,11 @@
       "checks": ["@front"],
       "why": "the front's frame pacing, used by the front only"
     },
-    { "match": "pitch/sign-d.json", "checks": ["@front"], "why": "the front's signature" },
+    {
+      "match": "pitch/sign-d.json",
+      "checks": ["@front"],
+      "why": "the front's signature"
+    },
     {
       "match": "pitch/assets/intro/",
       "checks": ["@start", "tour", "shape"],
@@ -223,13 +228,23 @@
     },
     {
       "match": "pitch/assets/stripe/",
-      "checks": ["stripe", "tour"],
-      "why": "the stripe's area names"
+      "checks": ["stripe", "tour", "plates"],
+      "why": "the stripe's area names (the plates check measures them)"
     },
     {
       "match": "pitch/assets/stickers/",
-      "checks": ["tour", "scrollup", "pickspot", "tagit", "space", "@frames"],
-      "why": "the stickers on the pole"
+      "checks": [
+        "tour",
+        "scrollup",
+        "pickspot",
+        "tagit",
+        "space",
+        "@frames",
+        "startbytes",
+        "startload",
+        "startreveal"
+      ],
+      "why": "the stickers on the pole, loaded with the start"
     },
     {
       "match": "pitch/assets/swipe.webp",
@@ -241,19 +256,31 @@
       "checks": ["pageinfo", "front"],
       "why": "the shared-link picture"
     },
-    { "match": "pitch/assets/turn/", "checks": ["@front"], "why": "the front's turning pictures" },
+    {
+      "match": "pitch/assets/turn/",
+      "checks": ["@front"],
+      "why": "the front's turning pictures"
+    },
     {
       "match": "pitch/assets/ink-bloom.webp",
       "checks": ["@front"],
       "why": "the front's ink picture"
     },
-    { "match": "pitch/assets/mark-*", "checks": ["@front"], "why": "the front's corner marks" },
+    {
+      "match": "pitch/assets/mark-*",
+      "checks": ["@front"],
+      "why": "the front's corner marks"
+    },
     {
       "match": "pitch/assets/ground-line*",
       "checks": ["@front"],
       "why": "the front's ground line"
     },
-    { "match": "pitch/assets/wash.webp", "checks": ["@front"], "why": "the front's wash picture" },
+    {
+      "match": "pitch/assets/wash.webp",
+      "checks": ["@front"],
+      "why": "the front's wash picture"
+    },
     {
       "match": "tools/pitch/scene.json",
       "checks": ["inventory"],
@@ -268,6 +295,21 @@
       "match": "tools/walk/budget.json",
       "checks": ["startbytes"],
       "why": "the start's byte and time limits, read by startbytes only"
+    },
+    {
+      "match": "public/projects/",
+      "checks": ["@front"],
+      "why": "the front's project pictures and films"
+    },
+    {
+      "match": "app/icon.svg/",
+      "checks": ["@front", "pageinfo"],
+      "why": "the tab icon the front and the page info name"
+    },
+    {
+      "match": "tools/passes/gpu-slot.sh",
+      "checks": ["@frame_speed"],
+      "why": "the short graphics-card slot only the frame-speed checks take"
     }
   ]
 }
