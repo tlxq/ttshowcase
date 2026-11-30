@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { lookParts } from "@/content/look";
 
 /** How fast the moment catches up with the scroll, per second. Lower feels heavier. */
@@ -178,13 +178,7 @@ export function Letters() {
         </ol>
         <div className="lk-big" aria-hidden="true">
           {lookParts.map((part) => (
-            <a
-              key={part.id}
-              className="lk-big-letter"
-              href={`#${part.id}`}
-              tabIndex={-1}
-              style={{ "--photo": `url(${part.photo})` } as CSSProperties}
-            >
+            <a key={part.id} className="lk-big-letter" href={`#${part.id}`} tabIndex={-1}>
               <span className="lk-big-paint">{part.label[part.mark]}</span>
               <span className="lk-big-photo">{part.label[part.mark]}</span>
             </a>

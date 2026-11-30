@@ -103,7 +103,6 @@ export function Live() {
             style={
               {
                 "--chars": project.name.length,
-                "--photo": `url(${project.photo})`,
               } as CSSProperties
             }
           >

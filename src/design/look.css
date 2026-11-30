@@ -318,11 +318,10 @@ html:has(.lk) body {
   position: absolute;
   inset: 0;
   color: transparent;
-  /* The picture in the spray colour: its light and dark, the spray's hue */
-  background-image: var(--photo), linear-gradient(var(--look-spray), var(--look-spray));
+  /* The letter in the spray colour (its photo went 11-30: no known source) */
+  background-image: linear-gradient(var(--look-spray), var(--look-spray));
   background-size: cover;
   background-position: center var(--drift, 50%);
-  background-blend-mode: luminosity, normal;
   -webkit-background-clip: text;
   background-clip: text;
   opacity: var(--window, 0);
@@ -669,15 +668,14 @@ html:has(.lk) body {
   display: block;
   opacity: calc(1 - clamp(0, calc((var(--rise, 1) - 0.55) * 2.5), 1));
 }
-/* The picture in the spray colour, through the letters, drifting as the name rises */
+/* The name in the spray colour as it rises (its photo went 11-30: no known source) */
 .lk-run-photo {
   position: absolute;
   inset: 0;
   color: transparent;
-  background-image: var(--photo), linear-gradient(var(--look-spray), var(--look-spray));
+  background-image: linear-gradient(var(--look-spray), var(--look-spray));
   background-size: cover;
   background-position: center calc(20% + var(--rise, 1) * 40%);
-  background-blend-mode: luminosity, normal;
   -webkit-background-clip: text;
   background-clip: text;
   opacity: clamp(0, calc((var(--rise, 1) - 0.55) * 2.5), 1);
