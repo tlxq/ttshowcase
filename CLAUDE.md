@@ -6,7 +6,8 @@ Read `brief.md` for what it is and `docs/design.md` for how it looks and moves. 
 
 ## Rules
 - One PR per change; small fixes go together in one batch PR a day, a big visual moment gets its own. GitHub runs `mise run check` on every PR (Tom 11-17). Before merge: the check is green and the walks and pitch checks for what changed pass on the desk; the PR names them. Squash merge.
-- The full `mise run pitch:check` and `mise run walk` run once on a PR's final tree before it merges. No night run.
+- `mise run pitch:check` runs only the checks the changed files can affect (`tools/pitch/check-map.json`); it prints which and why. A shared or unmapped file runs the whole set. Before merge it runs once on the PR's final tree, which picks that subset, and the PR names it. `mise run pitch:check --all` runs every check; it is for a release, a change to the map, runner or shared parts (those pick all by themselves), or when Tom asks. A part's pass never counts as a pass of the whole set.
+- The full `mise run walk` runs once on a PR's final tree before it merges. No night run.
 - Check once per tree: a passing `mise run check`, `mise run walk` or `mise run pitch:check` is saved against the files it ran on (committed or not) and the tool versions (`tools/passes`), shared by the main checkout and every worktree. The same check on the same files is skipped, by the main session, `/ship` and the verifier alike. The verifier proves only the live parts (deploy, URL, one real-browser look). No repeat runs "to be sure"; `--force` is for a check known to be flaky.
 - Fast loop while building: run only the check for what you touched (one pitch check by name, one walk by name). The whole set runs once, on the PR.
 - Tom judges on the PR's preview while the checks run: `mise run next preview [PR#]` prints its /next link and a QR for the S23. Previews stay closed to everyone else.
