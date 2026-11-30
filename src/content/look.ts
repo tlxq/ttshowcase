@@ -6,21 +6,19 @@ export const lookWho = ["Tom Larsson", "Product engineer", "Sweden"];
 
 /** The four parts, one per letter of tlxq. */
 export const lookParts = [
-  { id: "tom", label: "Tom", mark: 0, note: "Who I am, what I use", photo: "/images/c5.avif" },
-  { id: "live", label: "Live", mark: 0, note: "What runs now", photo: "/images/c0.avif" },
+  { id: "tom", label: "Tom", mark: 0, note: "Who I am, what I use" },
+  { id: "live", label: "Live", mark: 0, note: "What runs now" },
   {
     id: "experiments",
     label: "Experiments",
     mark: 1,
     note: "Things I'm trying",
-    photo: "/images/c3.avif",
   },
   {
     id: "questions",
     label: "Questions",
     mark: 0,
     note: "Ask me, by mail",
-    photo: "/images/c1.avif",
   },
 ];
 
@@ -114,7 +112,6 @@ export const lookLive: {
   /** Why a project has no link, where that needs saying */
   away?: string;
   screens: Screens;
-  photo: string;
   note?: { hand: "tryIt" | "server"; label: string };
 }[] = [
   {
@@ -144,7 +141,6 @@ export const lookLive: {
         ],
       },
     },
-    photo: "/images/c4.avif",
     note: { hand: "server", label: "my own server" },
   },
   {
@@ -173,7 +169,6 @@ export const lookLive: {
         from: ["ttdevs.com", "www.ttdevs.com", "ttshowcase.vercel.app"],
       },
     },
-    photo: "/images/c1.avif",
   },
   {
     name: "ttoolbox",
@@ -234,7 +229,6 @@ export const lookLive: {
         ],
       },
     },
-    photo: "/images/c3.avif",
   },
   {
     name: "raddavarfruberga.se",
@@ -257,7 +251,6 @@ export const lookLive: {
         from: ["ttdevs.com", "www.ttdevs.com", "ttshowcase.vercel.app"],
       },
     },
-    photo: "/images/c5.avif",
     note: { hand: "tryIt", label: "try it" },
   },
   {
@@ -285,7 +278,6 @@ export const lookLive: {
       laptopFilm: "/projects/app-utveckling-laptop",
       phoneFilm: "/projects/mjukvaruutvecklare-phone",
     },
-    photo: "/images/c2.avif",
   },
 ];
 
