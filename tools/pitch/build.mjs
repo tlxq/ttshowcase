@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 import { fontProblems } from "./fonts-used.mjs";
 import { nodeProblem } from "./need-node.mjs";
 import { fillParts, readParts } from "./paint-parts.mjs";
+import { threeBundle } from "./three-bundle.mjs";
 import { paths as numberPaths, savedNumbers } from "./saved-numbers.mjs";
 
 // before anything that needs a new Node, so an old one gets this sentence and not a cryptic load error
@@ -158,7 +159,13 @@ function pace() {
   if (/^import /m.test(js)) throw new Error("pitch/pace.js must have no imports");
   return `(${js.slice(js.indexOf("export function makePace(") + 7).trimEnd()})`;
 }
+// three.js r187 as one file beside the page (tools/pitch/three-bundle.mjs); the page imports it as a module
+const three = await threeBundle(root);
+for (const old of readdirSync(out).filter((n) => /^three\.[0-9a-f]{10}\.js$/.test(n)))
+  rmSync(join(out, old));
+writeFileSync(join(out, three.name), three.code);
 const parts = {
+  __THREE__: "./" + three.name,
   __EMBED__: walkFonts,
   __TOKENS__: readFileSync(join(root, "src/design/tokens.css"), "utf8"), // the site's own colours, sizes and speeds: one source
   __LOADER__: readFileSync(join(root, "pitch/paint/00-loader.js"), "utf8")
@@ -198,7 +205,7 @@ if (left)
     `pitch/paint.src.html asks for ${left[0]}, which tools/pitch/build.mjs doesn't fill`,
   );
 // The page's own script rule, on top of the site's header (vercel.json): only its inline scripts, by their hash, and
-// three from jsDelivr at the pinned version run here. Hashed last, after every change to the page's text.
+// files from this site ('self': three.js, the one file made above) run here. Hashed last, after every change to the page's text.
 // Vercel BotID (Tom 11-25): its browser part marks the tag and mail sends as a person's, and api/tags.ts and
 // api/contact.ts refuse the rest. Inlined from node_modules like the libs below, so the script rule hashes it; its
 // checker script comes from this site (vercel.json's rewrites), so the rule also allows 'self'.
@@ -227,15 +234,21 @@ function withScriptRule(html) {
   // every script is either inline with no attributes (hashed here) or loaded by src: anything else would be blocked.
   // Structured data (type="application/ld+json") is never run, so the rule doesn't need it.
   const odd = [...html.matchAll(/<script(\s[^>]*)?>/g)].find(
-    (m) => m[1] && !/^\s+src="[^"]+"$/.test(m[1]) && m[1] !== ' type="application/ld+json"',
+    (m) =>
+      m[1] &&
+      !/^\s+src="[^"]+"$/.test(m[1]) &&
+      m[1] !== ' type="application/ld+json"' &&
+      m[1] !== ' type="module"',
   );
   if (odd)
-    throw new Error(`pitch/paint.src.html has ${odd[0]}: give it no attributes, or load it by src`);
-  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+    throw new Error(
+      `pitch/paint.src.html has ${odd[0]}: give it no attributes (or type="module"), or load it by src`,
+    );
+  const hashes = [...html.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map(
     (m) => `'sha256-${createHash("sha256").update(m[1], "utf8").digest("base64")}'`,
   );
   const rule = [
-    `script-src ${hashes.join(" ")} 'self' https://cdn.jsdelivr.net/npm/three@0.147.0/`,
+    `script-src ${hashes.join(" ")} 'self'`,
     "worker-src blob:",
     "object-src 'none'",
     "base-uri 'none'",
@@ -304,13 +317,17 @@ if (process.argv.includes("--site")) {
     throw new Error(
       `Unquoted picture path on /next: ${unquoted.join(", ")}. Write url("assets/…") so the build can point it at /next/assets/.`,
     );
-  writeFileSync(join(site, "next.html"), withScriptRule(withBotId(nextPage)));
+  // the page's three.js import is relative to the page: on /next that would be /three.<hash>.js, so it is made /next/three.<hash>.js
+  const onNext = nextPage.replaceAll(`"./${three.name}"`, `"/next/${three.name}"`);
+  if (onNext === nextPage) throw new Error("Couldn't point the page's three.js at /next");
+  writeFileSync(join(site, "next.html"), withScriptRule(withBotId(onNext)));
   const siteAssets = join(site, "next/assets");
   rmSync(siteAssets, { force: true, recursive: true });
   mkdirSync(siteAssets, { recursive: true });
   // the whole folder, sub-folders too (the portrait's turn/ frames); links are copied as the files they point at
   cpSync(assets, siteAssets, { recursive: true, dereference: true });
   mkdirSync(join(site, "next"), { recursive: true });
+  writeFileSync(join(site, "next", three.name), three.code);
   // the front is /next/front: its relative paths would point under /next/. Paths are changed BEFORE the script rule
   // hashes the page: a change after it would no longer match the hash, and the browser would block the page's scripts
   writeFileSync(

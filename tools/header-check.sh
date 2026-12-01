@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proves the security rules are on the built site (out/), served by tools/serve.py with vercel.json's headers: the page
-# rules (CSP: no framing, no plugins, scripts only from here and pinned three, and every inline script by its hash, never 'unsafe-inline'), Permissions-Policy, nosniff; /next's own
+# rules (CSP: no framing, no plugins, scripts only from here, and every inline script by its hash, never 'unsafe-inline'), Permissions-Policy, nosniff; /next's own
 # script rule matches its inline script by hash; security.txt is there and not out of date. Part of `mise run check`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -100,7 +100,7 @@ rule = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">
 if not rule:
     sys.exit("header-check: /next has no script rule of its own")
 named = set(re.findall(r"'(sha256-[^']+)'", rule.group(1)))
-inline = {"sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in re.findall(r"<script>([\s\S]*?)</script>", page)}
+inline = {"sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in re.findall(r'<script(?: type="module")?>([\s\S]*?)</script>', page)}
 if not inline or named != inline:
     sys.exit("header-check: /next's script rule doesn't match its inline scripts (tools/pitch/build.mjs)")
 import json

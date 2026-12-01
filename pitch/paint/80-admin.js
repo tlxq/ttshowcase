@@ -6,7 +6,7 @@
   const admHinted = () => { try { return localStorage.getItem(ADM_HINT) === "1"; } catch (_) { return false; } }, admUnhint = () => { try { localStorage.removeItem(ADM_HINT); } catch (_) {} };
   const admOkT = t => tagOk(t) && typeof t.id === "string" && Number.isFinite(t.w) && Number.isFinite(t.turn) && t.w > .2 && t.w < 6.01 && (t.status === "up" || t.status === "waiting");
   const admSpot = t => ({ x: +t.x.toFixed(3), y: +t.y.toFixed(3), w: +t.w.toFixed(3), h: +(t.w * FRAME.h / FRAME.w).toFixed(3), turn: +t.turn.toFixed(1) });
-  function admBuild(t) { const c = document.createElement("canvas"); c.width = TW >> 1; c.height = TH >> 1; const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = maxAniso; // half size: a hundred tags on the wall stay light
+  function admBuild(t) { const c = document.createElement("canvas"); c.width = TW >> 1; c.height = TH >> 1; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = maxAniso; // half size: a hundred tags on the wall stay light
     const mesh = new THREE.Mesh(admGeo, new THREE.MeshStandardMaterial({ map: tx, transparent: true, depthWrite: false, roughness: .7, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3 })), grp = new THREE.Group();
     mesh.position.y = -DRIP / 2; mesh.frustumCulled = false; grp.add(mesh); scene.add(grp); // the frame turns about its middle; the drip room hangs below
     const A = { t, c, tx, mesh, grp, order: 0, drawn: false, f: null }; adm.map.set(t.id, A); adm.queue.push(A); return A; }
@@ -199,13 +199,13 @@
   // 8 frames a second with a small wobble; it looks where the pointer is, and without one it looks round by itself. The frames are made from Tom's own
   // photos; Tom said 11-24 they may be published (assets/stencil). Where they don't load, nothing is drawn.
   const STEN = { n: 22, h: NARROW ? 2.5 : 3, x: NARROW ? BARE[1].x - .7 : BARE[1].x - 1.2, y: GROUND + 4.3, frames: [], f: 11, dir: 1, step: -1, at: -1e9 };
-  { const w = STEN.h * 512 / 543, mat = wallBump(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, visible: false,
-      normalMap: tex("assets/wall4_nor_gl.jpg", false, w / TILE, STEN.h / TILE, (STEN.x - w / 2 - (WX - WW / 2)) / TILE, (STEN.y - STEN.h / 2 - GROUND) / TILE), normalScale: new THREE.Vector2(.4, .4) }));
+  { const w = STEN.h * 512 / 543, mat = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, visible: false,
+      normalMap: tex("assets/wall4_nor_gl.jpg", false, w / TILE, STEN.h / TILE, (STEN.x - w / 2 - (WX - WW / 2)) / TILE, (STEN.y - STEN.h / 2 - GROUND) / TILE), normalScale: new THREE.Vector2(.4, .4) });
     STEN.mat = mat; STEN.meshes = [V(), SEAM_D].map(d => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, STEN.h), mat); m.position.set(STEN.x + d.x, STEN.y + d.y, .002); scene.add(m); return m; });
     // the 22 frames are asked for at once in the walk's queue, behind every painting (prio: the walk shows them only at its far end), and each goes on after the tip, one by one
     let got = 0, lost = 0;
     for (let i = 0; i < STEN.n; i++) { const f = `assets/stencil/s${String(i).padStart(2, "0")}.webp`, bytes = LOADER.url(f, { group: "walk", prio: 30 + i }); bytes.catch(() => {}); // no handler until the tip: not an unhandled rejection
-      LATE.run(() => bytes.then(bu => LATE.img(bu)).then(img => { LOADER.release(f); const t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; STEN.frames[i] = t; LATE.up(() => { renderer.initTexture(t); LATE.got(); // each frame goes to the graphics card on its own turn, not all 22 in one frame (145 ms)
+      LATE.run(() => bytes.then(bu => LATE.img(bu)).then(img => { LOADER.release(f); const t = new THREE.Texture(img); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; STEN.frames[i] = t; LATE.up(() => { renderer.initTexture(t); LATE.got(); // each frame goes to the graphics card on its own turn, not all 22 in one frame (145 ms)
       if (++got === STEN.n) { mat.map = STEN.frames[STEN.f]; mat.opacity = 0; STEN.t0 = performance.now(); mat.visible = true; mat.needsUpdate = true; } }, true); }, () => { LOADER.release(f); LATE.got(); if (!lost++) console.info("The stencil is off: a frame in media/stencil didn't load."); })); } }
   addEventListener("pointermove", () => STEN.at = performance.now());
   function stencilTick(now, cp) { if (!STEN.mat.visible) return; const near = cp.x < -8 || cp.x > 80; STEN.meshes.forEach(m => m.visible = near); if (!near) return; STEN.mat.opacity = REDUCED ? 1 : cl((now - STEN.t0) / 700); // it comes up on its wall when its frames are in, never pops

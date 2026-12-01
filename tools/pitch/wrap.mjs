@@ -1,8 +1,8 @@
 // Wraps one pitch check (or sheet script) for playwright-cli run-code so it needs no network (S-flake, 11-27: tour-phone and
 // tagsfull-phone failed on ERR_NETWORK_CHANGED because three.js came from jsDelivr).
-//  - the page's pinned three.js files (pitch/paint.src.html) are answered from tools/pitch/vendor/three-0.147.0/, byte for byte what jsDelivr serves;
-//  - any other request that leaves this PC is stopped and fails the run: "a check made an outside request: <urls>".
-// The live site and the page itself are unchanged: the page still asks jsDelivr; only the checks' browser answers for it.
+//  - any request that leaves this PC is stopped and fails the run: "a check made an outside request: <urls>".
+// three.js is the page's own file now (tools/pitch/three-bundle.mjs, served beside the page), so nothing needs answering for it: the checks' browser
+// meets exactly what the site serves, and a page that asks for a script from outside fails the check.
 // It also gives every check the one start step, tipBucket(page): wait until the bucket is full (dataset.readyAt: the intro fills
 // it at the end of its film; before that a click only skips the film), then click the bucket, not the middle: only it tips (11-25).
 // tipBucket(page, { film: false }) is for a check that is not about the start: it opens the page with noFilm(url) (the page's own ?intro=old start: no film, the bucket fills in about a second)
@@ -11,12 +11,8 @@
 // --cover (a whole-set run, never a frame-speed check): the page's script coverage and the /assets/ files it asked for are added to the
 // result as "cov" (tools/pitch/coverage.mjs reads it). Counted from the page's load event on, so what every page load runs is not counted.
 // Usage: node tools/pitch/wrap.mjs <script.js> [--cover] > wrapped.js   (the script is an `async page => {...}` function that returns a JSON string)
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-
-export const VENDOR = join(dirname(fileURLToPath(import.meta.url)), "vendor", "three-0.147.0");
-export const CDN = "https://cdn.jsdelivr.net/npm/three@0.147.0/";
 
 // V8 precise coverage through the browser's own debugging line; a take after a page's load drops what the load ran (calls reset on every take)
 const COVER_START = `  const cdp = await page.context().newCDPSession(page), covScripts = {}, covAssets = new Set(), covLen = {};
@@ -31,13 +27,11 @@ const COVER_START = `  const cdp = await page.context().newCDPSession(page), cov
 const COVER_END = `  let cov = null; try { await take(true); cov = { scripts: Object.fromEntries(Object.entries(covScripts).map(([k, v]) => [k, [...v]])), assets: [...covAssets] }; await cdp.detach(); } catch {}
 `;
 
-export function wrap(script, vendor = VENDOR, cover = false) {
+export function wrap(script, cover = false) {
   return `async page => {
   const outside = [];
-  const CDN = ${JSON.stringify(CDN)}, VENDOR = ${JSON.stringify(vendor)}, FILES = ${JSON.stringify(readdirSync(vendor))};
   await page.context().route(u => !/^(about|data|blob):/.test(u.href) && !['127.0.0.1', 'localhost'].includes(u.hostname), route => {
-    const url = route.request().url(), name = url.split('/').pop().split('?')[0];
-    if (url.startsWith(CDN) && FILES.includes(name)) return route.fulfill({ path: VENDOR + '/' + name, contentType: 'text/javascript' }); // a pinned file with no copy here is an outside request like any other
+    const url = route.request().url();
     outside.push(url); return route.abort('blockedbyclient');
   });
   const noFilm = u => u + (u.includes('?') ? '&' : '?') + 'intro=old';
@@ -67,5 +61,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("Usage: node tools/pitch/wrap.mjs <script.js>");
     process.exit(2);
   }
-  process.stdout.write(wrap(readFileSync(file, "utf8"), VENDOR, cover));
+  process.stdout.write(wrap(readFileSync(file, "utf8"), cover));
 }

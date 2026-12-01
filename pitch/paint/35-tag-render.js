@@ -86,14 +86,14 @@
     // a mesh per stretch that has tags, with an empty picture until its own arrives: the shader is the same before and after, so warmUp builds it
     const meshes = L.st.map((S, i) => { if (!S.tags.length) return null;
       const mp = { map: wallEmpty, transparent: true, depthWrite: false, alphaTest: .004, roughness: .25, clearcoat: .8, clearcoatRoughness: .15, polygonOffset: true, polygonOffsetFactor: -3 }; // alphaTest: bare wall stops before the light is worked out
-      const mat = G.flat ? new THREE.MeshPhysicalMaterial(mp) : wallBump(new THREE.MeshPhysicalMaterial({ ...mp, normalMap: tex("assets/wall4_nor_gl.jpg", false, 1, 1), normalScale: new THREE.Vector2(.6, .6) }));
+      const mat = G.flat ? new THREE.MeshPhysicalMaterial(mp) : new THREE.MeshPhysicalMaterial({ ...mp, normalMap: tex("assets/wall4_nor_gl.jpg", false, 1, 1), normalScale: new THREE.Vector2(.6, .6) });
       const me = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); me.position.set(L.x0 + (i + .5) * sw / px, (WALL_TOP + GROUND) / 2, z); me.scale.set(.01, .01, 1);
       me.renderOrder = order; scene.add(me); return me; }); // its own place in the drawing order, never the same as the pour's (sorted by distance they swapped places as the camera moved: flicker, Tom 11-17): Tom's own old tags under everything (-1), the visitors' tags over the bucket's leftover paint (Tom 11-27)
     const W = { L, tags, meshes, up: [], done: 0, want: L.st.filter(S => S.tags.length).length, mark: G.mark || "storeAt" }; WLS.push(W); return W; };
-  const wallEmpty = new THREE.DataTexture(new Uint8Array(4), 1, 1); wallEmpty.encoding = THREE.sRGBEncoding; wallEmpty.needsUpdate = true;
+  const wallEmpty = new THREE.DataTexture(new Uint8Array(4), 1, 1); wallEmpty.colorSpace = THREE.SRGBColorSpace; wallEmpty.needsUpdate = true;
   const WL = wallLayer(WALL_TAGS.tags.map(([word, x, y, w, turn, k, col]) => ({ word, x, y, w, turn, k, col, st: [] })), .002, -1, { mark: "wallAt" });
   function wallGot(W, i, bmp, [x, y, w, h]) { // a finished stretch: its painted part goes on its mesh, sized and placed to match
-    const t = new THREE.Texture(bmp); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; t.generateMipmaps = true; t.needsUpdate = true;
+    const t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.generateMipmaps = true; t.needsUpdate = true;
     W.up.push({ i, t, x, y, w, h }); }
   function wallUpload() { const W = WLS.find(W => W.up.length); if (!W) return; const u = W.up.shift(), { L } = W, me = W.meshes[u.i], m = me.material, ww = u.w / L.px, hh = u.h / L.px;
     const x0 = L.x0 + (L.sw * u.i + u.x) / L.px, y1 = L.y1 - u.y / L.px; me.scale.set(ww, hh, 1); me.position.set(x0 + ww / 2, y1 - hh / 2, me.position.z);

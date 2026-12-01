@@ -9,9 +9,9 @@
   catch (e) { // no 3D (graphics turned off, an old browser): never a dead end (signum L1), the same work is on the front (Tom 11-24)
     document.body.insertAdjacentHTML("beforeend", '<div class="nogl" role="main"><p>The walk needs 3D graphics, and this browser has them turned off.</p><a class="go" href="front.html">See the work without 3D</a>'
       + '<p class="ways"><a href="mailto:hello@ttdevs.com">hello@ttdevs.com</a><a href="https://github.com/tlxq" target="_blank" rel="noopener">GitHub ↗</a><a href="https://linkedin.com/in/tlxq" target="_blank" rel="noopener">LinkedIn ↗</a></p></div>'); return; }
-  THREE.ColorManagement.legacyMode = false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth / innerHeight < .8 ? 3 : 2)); renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth / innerHeight < .8 ? 3 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+  THREE.legacyLights(THREE.ShaderChunk); // the light model of three.js r147, kept (pitch/three-legacy.js): no light number in this page changed
   // loading progress for the bucket: every texture goes through the default manager
   let loadFrac = 0; THREE.DefaultLoadingManager.onProgress = (u, a, b) => { loadFrac = a / b; };
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080a); scene.fog = new THREE.FogExp2(0x0d0f13, .04);
@@ -21,8 +21,12 @@
 
   // night light from a real rooftop (Poly Haven, CC0), only for reflections
   const pmrem = new THREE.PMREMGenerator(renderer);
+  // since r163 a material's envMapIntensity only counts when the material holds the map itself (the scene's environment is read at scene.environmentIntensity, 1): the materials that set their own
+  // take ENVT, the sky's map. It is made now as an empty (dark) map of the sky's size and filled in place when env.jpg arrives, so nothing is rebuilt then.
+  const ENV_SIZE = 256; // a quarter of env.jpg's width: fromEquirectangular(t, envRT) fills a map of that size (checked when the picture arrives)
+  const envRT = pmrem.fromScene(new THREE.Scene(), 0, .1, 10, { size: ENV_SIZE }), ENVT = envRT.texture;
   let envFailed = false; // the sky's file did not come: the start goes on without it (nothing waits for it)
-  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { LOADER.release("assets/env.jpg"); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; scene.environment = pmrem.fromEquirectangular(t).texture; t.dispose(); }, undefined, () => { envFailed = true; }), () => { envFailed = true; });
+  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { LOADER.release("assets/env.jpg"); if (t.image.width / 4 !== ENV_SIZE) throw new Error("assets/env.jpg is " + t.image.width + " px wide: the sky's placeholder map is made for " + ENV_SIZE * 4); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.environment = pmrem.fromEquirectangular(t, envRT).texture; t.dispose(); }, undefined, () => { envFailed = true; }), () => { envFailed = true; });
 
   // the wall: scanned concrete (Poly Haven concrete_wall_003, CC0)
   const tl = new THREE.TextureLoader(), maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -57,14 +61,8 @@
         else LATE.run(() => gotU.then(bu => (LATE.chain = (LATE.chain || Promise.resolve()).catch(() => {}).then(() => LATE.img(bu, true)))).then(img => LATE.up(() => upload(img)), failed)); }
       else { c.base = new THREE.Texture(); gotU.then(bu => new THREE.ImageLoader().load(bu, img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { c.base.image = img; c.base.needsUpdate = true; done(); LOADER.release(u); })), () => {}); } }
     // a surface asking before the picture is in gets an empty texture that takes the picture on load: clone() marks it for upload at once, and an upload with no picture warns every frame
-    const t = !c.all.length ? c.base : c.base.image ? c.base.clone() : new THREE.Texture(); c.all.push(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(ox, oy); t.anisotropy = maxAniso; if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
+    const t = !c.all.length ? c.base : c.base.image ? c.base.clone() : new THREE.Texture(); c.all.push(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(ox, oy); t.anisotropy = maxAniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const WW = 90, WX = 24, WH = 10, GROUND = -2.2, TILE = 6;
-  // the concrete's bumps under a painting (Tom 11-24: black lines across EDGE and epaRadar): three.js r147 places every map of a material by the colour map's
-  // repeat and offset, so the bump texture was squeezed into the painting's own size and its joints fell where the wall has none. This reads it by its own.
-  const wallBump = m => { m.onBeforeCompile = sh => { m.normalMap.updateMatrix(); sh.uniforms.uNorT = { value: m.normalMap.matrix };
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform mat3 uNorT;").replace("#include <normal_fragment_maps>",
-      THREE.ShaderChunk.normal_fragment_maps.replaceAll("texture2D( normalMap, vUv )", "texture2D( normalMap, ( uNorT * vec3( vUv, 1. ) ).xy )")); };
-    m.customProgramCacheKey = () => "wallBump"; return m; };
   // downhill (Tom 11-16: scrolling down should go down): the street steps down 1.8 m twice, between the scenes
   const DROP = 1.8, G2 = GROUND - DROP, G3 = GROUND - 2 * DROP, STAIRS = [[5, 8, GROUND, G2]], RAMP = [8, 16], NSTEP = 12; // (Tom 11-27) the street goes down one flight of steps (5 to 8) and then a gentle ramp (8 to 16, 1.8 m over 8 m) to the street's wall at G3: no stairs or bridge between its two pieces
   // the workshop (Tom 11-26: a garage workshop, not a way down under the ground). A room built behind the street wall from HX0 to CX1: BD deep, RH high, its
@@ -86,18 +84,18 @@
   let up0 = 0; // the park at the last frame
   window.svY = sv => upPx() + (document.documentElement.scrollHeight - innerHeight - upPx()) * paceOf(sv, 0, 1) / WALK; // the checks scroll with this
   const HX0 = 34.5, CX1 = 67.5, BD = 9.5, RH = 4.4, WZ = -BD, WF = G3, DOOR_A = [35.6, 40.6], DOOR_B = [62.7, 67.1], DOOR_H = 3.3, END_X = 104;
-  const wallGeo = new THREE.PlaneGeometry(WW, WH + 2 * TILE); wallGeo.setAttribute("uv2", wallGeo.attributes.uv);
-  const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, WW / TILE, (WH + 2 * TILE) / TILE), normalMap: tex("assets/wall4_nor_gl.jpg", false, WW / TILE, (WH + 2 * TILE) / TILE), roughnessMap: tex("assets/wall4_rough.jpg", false, WW / TILE, (WH + 2 * TILE) / TILE), aoMap: tex("assets/wall4_ao.jpg", false, WW / TILE, (WH + 2 * TILE) / TILE), color: 0xc9ccd0, envMapIntensity: .3, normalScale: new THREE.Vector2(.7, .7) }));
+  const wallGeo = new THREE.PlaneGeometry(WW, WH + 2 * TILE);
+  const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, WW / TILE, (WH + 2 * TILE) / TILE), normalMap: tex("assets/wall4_nor_gl.jpg", false, WW / TILE, (WH + 2 * TILE) / TILE), roughnessMap: tex("assets/wall4_rough.jpg", false, WW / TILE, (WH + 2 * TILE) / TILE), aoMap: tex("assets/wall4_ao.jpg", false, WW / TILE, (WH + 2 * TILE) / TILE), color: 0xc9ccd0, envMap: ENVT, envMapIntensity: .3, normalScale: new THREE.Vector2(.7, .7) }));
   // the two garage doors' openings, cut through the street wall (the room's own front wall frames them, see the workshop)
   wall.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <map_fragment>", `#include <map_fragment>
       if (vWP.y > ${(G3 - .3).toFixed(2)} && vWP.y < ${(G3 + DOOR_H).toFixed(2)} && ((vWP.x > ${DOOR_A[0]} && vWP.x < ${DOOR_A[1]}) || (vWP.x > ${DOOR_B[0]} && vWP.x < ${DOOR_B[1]}))) discard;`); };
   wall.position.set(WX, GROUND - 2 * TILE + (WH + 2 * TILE) / 2, 0); wall.receiveShadow = true; scene.add(wall); // reaches down to the workshop floor
   // the bare stretch left of the visitors' wall (R3): the page's top starts on it; its twin past EDGE ends the walk on the same view
-  const WALL_ADD = (x0, x1, yb, yt, shift) => { const w = x1 - x0, h = yt - yb, ox = (x0 - shift.x - (WX - WW / 2)) / TILE, oy = (yb - shift.y - (GROUND - 2 * TILE)) / TILE, rx = w / TILE, ry = h / TILE, g = new THREE.PlaneGeometry(w, h); g.setAttribute("uv2", g.attributes.uv);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, rx, ry, ox, oy), normalMap: tex("assets/wall4_nor_gl.jpg", false, rx, ry, ox, oy), roughnessMap: tex("assets/wall4_rough.jpg", false, rx, ry, ox, oy), aoMap: tex("assets/wall4_ao.jpg", false, rx, ry, ox, oy), color: 0xc9ccd0, envMapIntensity: .3, normalScale: new THREE.Vector2(.7, .7) }));
+  const WALL_ADD = (x0, x1, yb, yt, shift) => { const w = x1 - x0, h = yt - yb, ox = (x0 - shift.x - (WX - WW / 2)) / TILE, oy = (yb - shift.y - (GROUND - 2 * TILE)) / TILE, rx = w / TILE, ry = h / TILE, g = new THREE.PlaneGeometry(w, h);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, rx, ry, ox, oy), normalMap: tex("assets/wall4_nor_gl.jpg", false, rx, ry, ox, oy), roughnessMap: tex("assets/wall4_rough.jpg", false, rx, ry, ox, oy), aoMap: tex("assets/wall4_ao.jpg", false, rx, ry, ox, oy), color: 0xc9ccd0, envMap: ENVT, envMapIntensity: .3, normalScale: new THREE.Vector2(.7, .7) }));
     m.position.set((x0 + x1) / 2, yb + h / 2, 0); m.receiveShadow = true; scene.add(m);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(w, .14, .46), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: .85, envMapIntensity: .3 })); cap.position.set((x0 + x1) / 2, yt - .02, -.17); scene.add(cap); return m; };
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w, .14, .46), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: .85, envMap: ENVT, envMapIntensity: .3 })); cap.position.set((x0 + x1) / 2, yt - .02, -.17); scene.add(cap); return m; };
   const bareL = WALL_ADD(-39, WX - WW / 2, GROUND - 2 * TILE, GROUND + WH, V());
   const PROF = (() => { const pts = [[-40, GROUND]]; for (const [a, b, h0, h1] of STAIRS) { const t = (b - a) / NSTEP, r = (h0 - h1) / NSTEP;
       pts.push([a, h0]); for (let k = 0; k < NSTEP; k++) { pts.push([a + k * t, h0 - (k + 1) * r], [a + (k + 1) * t, h0 - (k + 1) * r]); } } pts.push([RAMP[1], G3], [END_X, G3]); return pts; })();
@@ -107,8 +105,8 @@
       const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy), n = [-dy / l, dx / l, 0], u0 = (x0 + 28 + (GROUND - y0)) / 64, u1 = (x1 + 28 + (GROUND - y1)) / 64, v0 = 1 - z0 / 20, v1 = 1 - z1 / 20;
       const q = [[x0, y0, z0, u0, v0], [x0, y0, z1, u0, v1], [x1, y1, z1, u1, v1], [x0, y0, z0, u0, v0], [x1, y1, z1, u1, v1], [x1, y1, z0, u1, v0]];
       for (const [x, y, z, u, v] of q) { P.push(x, y, z); N.push(...n); U.push(u, v); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setAttribute("uv2", g.attributes.uv); return g; })();
-  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, 64 / TILE, 20 / TILE), normalMap: tex("assets/wall4_nor_gl.jpg", false, 64 / TILE, 20 / TILE), aoMap: tex("assets/wall4_ao.jpg", false, 64 / TILE, 20 / TILE), color: 0x7a7c80, roughness: .78, envMapIntensity: .35 }));
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); return g; })();
+  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: tex("assets/wall4_diff.jpg", true, 64 / TILE, 20 / TILE), normalMap: tex("assets/wall4_nor_gl.jpg", false, 64 / TILE, 20 / TILE), aoMap: tex("assets/wall4_ao.jpg", false, 64 / TILE, 20 / TILE), color: 0x7a7c80, roughness: .78, envMap: ENVT, envMapIntensity: .35 }));
   // pavement: 1.2 m slabs with sunk joints from the wall out to the curb, then darker asphalt (Tom 11-16: a real ground for the paint)
   const CURB_Z = 2.7;
   // the road: Poly Haven's aerial_asphalt_01 (CC0, Rob Tuytel), 4 m a tile, sampled by world place (Tom 11-16: the drawn cracks read as a map)
@@ -149,14 +147,14 @@
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, gJoint); roughnessFactor = mix(roughnessFactor, mix(.6, 1., texture2D(tRR, gUV).r), gRoad); roughnessFactor = mix(roughnessFactor, .04, gWet); roughnessFactor = mix(roughnessFactor, .5, gGrate);"); };
   // the curb has a broken gap; the paint from one puddle finds it and runs along the gutter into the drain (Tom 11-16)
   const GAP_X = NARROW ? .7 : 1.25, DRAIN_X = NARROW ? 1.55 : 2.3, X0 = WX - WW / 2, X1 = END_X; // the curb runs on over the workshop and past the exit
-  const curbM = new THREE.MeshStandardMaterial({ color: 0x8a8c90, roughness: .85, map: tex("assets/wall4_diff.jpg", true, WW / TILE, .3), normalMap: tex("assets/wall4_nor_gl.jpg", false, WW / TILE, .3), envMapIntensity: .3 });
+  const curbM = new THREE.MeshStandardMaterial({ color: 0x8a8c90, roughness: .85, map: tex("assets/wall4_diff.jpg", true, WW / TILE, .3), normalMap: tex("assets/wall4_nor_gl.jpg", false, WW / TILE, .3), envMap: ENVT, envMapIntensity: .3 });
   for (let i = 0; i < PROF.length - 1; i++) { const [p0, h] = PROF[i], [p1, h1] = PROF[i + 1]; if (h !== h1 || p1 <= p0) continue; // each flat piece of street; not on the treads or the ramp
     for (const [a, b] of [[X0, GAP_X - .22], [GAP_X + .2, X1]]) { const x0 = Math.max(a, p0), x1 = Math.min(b, p1); if (x1 - x0 < .01) continue; const c = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, .16, .34), curbM); c.position.set((x0 + x1) / 2, h + .02, CURB_Z + .17); scene.add(c); } }
   { const L = Math.hypot(RAMP[1] - RAMP[0], G3 - G2), c = new THREE.Mesh(new THREE.BoxGeometry(L, .16, .34), curbM); c.rotation.z = Math.atan2(G3 - G2, RAMP[1] - RAMP[0]); c.position.set((RAMP[0] + RAMP[1]) / 2, (G2 + G3) / 2 + .02, CURB_Z + .17); scene.add(c); } // the curb follows the ramp
   for (const [x, z, r, sy] of [[GAP_X - .27, CURB_Z + .5, .07, .6], [GAP_X + .3, CURB_Z + .1, .05, .7], [GAP_X - .1, CURB_Z - .12, .035, .8]]) { // broken bits of the curb
     const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r), curbM); b.scale.y = sy; b.position.set(x, GROUND + r * sy * .7, z); b.rotation.set(x * 3, z * 5, 1); scene.add(b); }
   // a street light on the pavement's edge, its pool of light on the road; the rain in the dips reflects it (Tom 11-16)
-  const POST = V(-4.4, 0, 2.45), postM = new THREE.MeshStandardMaterial({ color: 0x1a1b1d, metalness: .6, roughness: .55, envMapIntensity: .5 });
+  const POST = V(-4.4, 0, 2.45), postM = new THREE.MeshStandardMaterial({ color: 0x1a1b1d, metalness: .6, roughness: .55, envMap: ENVT, envMapIntensity: .5 });
   const bulbM = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd9a8, emissiveIntensity: 0 });
   const POSTMESH = []; // the street light's parts: by day, at the end, the pole is not in front of the painting
   { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, 6.6, 16), postM); pole.position.set(POST.x, GROUND + 3.3, POST.z);

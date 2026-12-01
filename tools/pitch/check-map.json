@@ -191,8 +191,8 @@
       "why": "this map; a wrong map must be tried on everything"
     },
     {
-      "match": "tools/pitch/vendor/",
-      "why": "three.js, answered to every page"
+      "match": "tools/pitch/three-bundle.mjs",
+      "why": "makes the three.js file every page loads"
     },
     {
       "match": "tools/walk/graphics.sh",
@@ -201,6 +201,14 @@
     {
       "match": "tools/serve.py",
       "why": "the server every check loads the page from"
+    },
+    {
+      "match": "package.json",
+      "why": "the three.js version and the bundler are named here"
+    },
+    {
+      "match": "pitch/three-legacy.js",
+      "why": "keeps the r147 light and bloom on r187: every 3D moment"
     },
     {
       "match": "package-lock.json",

@@ -15,7 +15,7 @@
     // (Tom 11-26: a dark line across the Toolbox paintings at waist height was the street wall's joint, drawn where the block wall has none)
     const mat = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .55, polygonOffset: true, polygonOffsetFactor: -2 });
     if (!zw) Object.assign(mat, { normalMap: tex("assets/wall4_nor_gl.jpg", false, w / TILE, h / TILE, (cx - w / 2 - (WX - WW / 2) - (cx > CX1 ? SEAM_D.x : 0)) / TILE, (cy - h / 2 - GROUND - (cx > CX1 ? SEAM_D.y : 0)) / TILE), normalScale: new THREE.Vector2(.4, .4) });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), zw ? mat : wallBump(mat));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     m.position.set(cx, cy, zw + z); scene.add(m);
     const at = (u, v) => V(cx - w / 2 + u * k, cy + h / 2 - v * k, zw);
     return { m, at, w, h, k, ready: () => texReady(file), protect: (name, [x0, y0, x1, y1]) => PROT.push([name, at(x0, y1), at(x1, y0)]), zw }; }
@@ -70,7 +70,7 @@
   const glyphsReady = new Promise(done => { const got = LOADER.url("assets/toolbox_glyphs.webp", { group: "walk", prio: 20 }); got.catch(() => {}); /* no handler until the tip: not an unhandled rejection */ LATE.run(() => got.then(bu => { GLYPH.src = bu; return GLYPH.decode(); }).catch(() => {}).then(() => { LOADER.release("assets/toolbox_glyphs.webp"); done(); LATE.got(); })); });
   function makeSpray(o) { const FONT = o.font || SPRAY_FONT, WT = o.weight || "", [x0, y0, x1, y1] = o.rect, w = x1 - x0, h = y1 - y0, PPM = 400, W = Math.round(w * PPM), H = Math.round(h * PPM);
     const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; }, out = mk(), og = out.getContext("2d", { willReadFrequently: true });
-    const map = new THREE.CanvasTexture(out); map.encoding = THREE.sRGBEncoding; map.anisotropy = maxAniso;
+    const map = new THREE.CanvasTexture(out); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .6, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
     mesh.position.set(x0 + w / 2, y0 + h / 2, (o.zw || 0) + (o.z ?? .004)); mesh.visible = false; scene.add(mesh); // o.z: on a raised panel (EDGE)
     PROT.push([o.name, V(x0, y0, o.zw || 0), V(x1, y1, o.zw || 0)]);
@@ -165,7 +165,7 @@
       return { lo, hi, s: Math.min(1, s) }; };
     let gl = noteGlyphs(n, N), r = reach(gl); if (r.s < 1) { gl = noteGlyphs(n, N, r.s); r = { ...reach(gl), s: r.s }; } return { gl, s: r.s, lo: ax + r.lo, hi: ax + r.hi, room: [bx0, bx1] }; }
   const NOTE_PARTS = NOTES.map((N, i) => { const [proj, nth, key, [ax, ay], tilt, , , , [bx0, by0, bx1, by1]] = N, [ST_X, street] = NOTE_AT[proj], pad = NARROW ? 48 : 12, X0 = bx0 - pad, Y0 = by0 - pad, W = Math.ceil((bx1 - bx0 + 2 * pad) * NOTE_PPW), H = Math.ceil((by1 - by0 + 2 * pad) * NOTE_PPW);
-    const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d", { willReadFrequently: true }), map = new THREE.CanvasTexture(cv); map.encoding = THREE.sRGBEncoding; map.anisotropy = maxAniso;
+    const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d", { willReadFrequently: true }), map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso;
     const wx0 = ST_X(X0), wx1 = ST_X(X0 + W / NOTE_PPW), wy1 = street + (WALL_FOOT - Y0) * SPX, wy0 = street + (WALL_FOOT - (Y0 + H / NOTE_PPW)) * SPX;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .6, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
     mesh.position.set((wx0 + wx1) / 2, (wy0 + wy1) / 2, .004); mesh.renderOrder = 2; mesh.visible = false; scene.add(mesh); // after the picture: both are see-through layers, and a note off to the side is farther than the picture's middle

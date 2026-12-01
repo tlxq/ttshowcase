@@ -35,7 +35,7 @@
   // swipe under WRITE, the address, GitHub and LinkedIn, Leave your tag, and the form's panel (Tom 11-23: only the flyer is left).
   // Dark paint on the day-lit concrete (the front's dark words on cream); words, not logos (Tom 11-22).
   const eCan = Object.assign(document.createElement("canvas"), { width: 1536, height: 960 });
-  const eTex = () => { const t = new THREE.CanvasTexture(eCan); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; return t; };
+  const eTex = () => { const t = new THREE.CanvasTexture(eCan); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t; };
   const eMapW = eTex(), eMapF = eTex(); eMapW.repeat.set(1, eHW); eMapW.offset.set(0, eHF); eMapF.repeat.set(1, eHF);
   function paintEnd(swipe) { const g = eCan.getContext("2d", { willReadFrequently: true }), W = 1536, H = 960, css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
     const DARK = css("--look-dark"), SOFT = css("--look-dark-soft"), CREAM = css("--look-cream"); let sd = 3; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -59,7 +59,7 @@
     eMapW.needsUpdate = eMapF.needsUpdate = true; }
   { const sw = new Image(); sw.onload = () => document.fonts.ready.then(() => Promise.all(['700 100px "Clash Display"', '600 40px "Inter"', '700 40px "Inter"'].map(f => document.fonts.load(f).catch(() => {})))).then(() => paintEnd(sw)); sw.onerror = () => paintEnd(null); sw.src = "assets/swipe.webp"; }
   for (const t of [eMapW, eMapF]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  const eWall = new THREE.Mesh(new THREE.PlaneGeometry(EPW, eWallH), wallBump(endMat({ map: eMapW, normalMap: tex("assets/wall4_nor_gl.jpg", false, EPW / TILE, eWallH / TILE, (ECX - EPW / 2 - (WX - WW / 2)) / TILE, 0), normalScale: new THREE.Vector2(.9, .9) })));
+  const eWall = new THREE.Mesh(new THREE.PlaneGeometry(EPW, eWallH), endMat({ map: eMapW, normalMap: tex("assets/wall4_nor_gl.jpg", false, EPW / TILE, eWallH / TILE, (ECX - EPW / 2 - (WX - WW / 2)) / TILE, 0), normalScale: new THREE.Vector2(.9, .9) }));
   eWall.position.set(ECX, GROUND + ELIFT + eWallH / 2, .003);
   const eFloor = new THREE.Mesh(new THREE.PlaneGeometry(EPW, eFD), endMat({ map: eMapF, roughness: .8 })); eFloor.rotation.x = -Math.PI / 2; eFloor.position.set(ECX, GROUND + .004, eFD / 2);
   eWall.visible = eFloor.visible = false; scene.add(eWall, eFloor);
@@ -127,7 +127,7 @@
     const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }), g = c.getContext("2d"), r = c.height * .2, cx = c.width - r * 1.25, cy = r * 1.25; g.drawImage(img, 0, 0);
     g.fillStyle = tok("--front-spray"); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = tok("--look-dark"); g.lineWidth = r * .3; g.lineCap = g.lineJoin = "round";
     g.beginPath(); g.moveTo(cx - r * .45, cy); g.lineTo(cx - r * .1, cy + r * .38); g.lineTo(cx + r * .48, cy - r * .35); g.stroke();
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; m.material.map = t; m.material.needsUpdate = true; }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; m.material.map = t; m.material.needsUpdate = true; }
   bombHot.addEventListener("click", () => sheetOpenFrom("pole")); corner.addEventListener("click", () => sheetOpenFrom("corner"));
   bombHot.addEventListener("pointerenter", () => { bombHot.dataset.hover = 1; }); bombHot.addEventListener("pointerleave", () => { delete bombHot.dataset.hover; });
   dim.addEventListener("click", sheetClose); flyX.addEventListener("click", sheetClose); addEventListener("keydown", e => { if (e.key === "Escape" && sheetOpen) sheetClose(); });
