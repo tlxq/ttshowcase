@@ -34,7 +34,7 @@ import { join } from "node:path";
 import { fromOurPage, isAdmin, usable } from "../src/tags/admin.ts";
 import { dbUrl } from "../src/tags/dbUrl.ts";
 
-/** A tag nobody approved or removed in this many days is deleted (on each send and each admin list load; no timer). */
+/** A tag nobody approved or removed in this many days is deleted (on each send and each admin list load, and once a day by the cron in api/sweep.ts). */
 export const WAITING_DAYS = 30;
 /** How long "Remove and block" keeps a device and an address from sending tags. */
 export const BLOCK_DAYS = 30;
@@ -124,6 +124,9 @@ export const wallOf = (t: { wall?: unknown }): Wall =>
   t.wall === "workshop" ? "workshop" : "street";
 export type Tag = NewTag & { id: string; created_at: string };
 
+/** What one sweep deleted. */
+export type Swept = { tags: number; sends: number; blocks: number };
+
 /** Everything the handlers need from the outside, so the tests can run them without a database or mail. */
 export type Deps = {
   db: {
@@ -143,8 +146,8 @@ export type Deps = {
     insert(
       tag: NewTag & { device: string; ip_hash: string },
     ): Promise<string | "one-tag" | "spot-taken">;
-    /** Deletes waiting tags older than WAITING_DAYS, send rows older than a day and blocks that have ended. Run on each send and each admin list load. */
-    sweep(): Promise<void>;
+    /** Deletes waiting tags older than WAITING_DAYS, send rows older than a day and blocks that have ended; says how many of each. Run on each send, each admin list load and daily by api/sweep.ts. */
+    sweep(): Promise<Swept>;
     /** A visitor takes their own tag down: deleted only when the id and the device both match (never a "tom:" device). True when one went. */
     takeDown(id: string, device: string): Promise<boolean>;
     /** Takes back the address's latest send: the tag never reached Tom (the mail failed), so it must not use up the day's quota. */
@@ -796,9 +799,11 @@ export function store(sql: NeonQueryFunction<false, false>): Deps["db"] {
       return r && r[0] ? (r[0].id as string) : "spot-taken";
     },
     async sweep() {
-      await sql`delete from tags where status = 'waiting' and created_at < now() - ${WAITING_DAYS} * interval '1 day'`;
-      await sql`delete from sends where at < now() - interval '1 day'`;
-      await sql`delete from blocks where until < now()`;
+      const tags =
+        await sql`delete from tags where status = 'waiting' and created_at < now() - ${WAITING_DAYS} * interval '1 day' returning id`;
+      const sends = await sql`delete from sends where at < now() - interval '1 day' returning at`;
+      const blocks = await sql`delete from blocks where until < now() returning until`;
+      return { tags: tags.length, sends: sends.length, blocks: blocks.length };
     },
     async takeDown(id, device) {
       const r =

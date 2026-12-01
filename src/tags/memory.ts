@@ -46,6 +46,7 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
         return id;
       },
       async sweep() {
+        const before = { tags: rows.length, sends: sends.length, blocks: blocks.length };
         for (let i = blocks.length - 1; i >= 0; i--)
           if (blocks[i]!.until < Date.now()) blocks.splice(i, 1);
         const old = Date.now() - WAITING_DAYS * 86_400_000;
@@ -57,6 +58,11 @@ export function memoryDeps(secret: string, mail: Deps["mail"], adminKey: string 
             sends.splice(i, 1);
             sendAt.splice(i, 1);
           }
+        return {
+          tags: before.tags - rows.length,
+          sends: before.sends - sends.length,
+          blocks: before.blocks - blocks.length,
+        };
       },
       async takeDown(id, device) {
         const i = rows.findIndex(
