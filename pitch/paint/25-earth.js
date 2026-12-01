@@ -280,7 +280,7 @@
       if (started) { if ((scene.environment || envFailed) && !warmGo) { warmGo = true; warmUp(); warmN = warmQ.length; }
         if (warmGo && !warmDone) { const t1 = performance.now(), ms = busy ? 0 : et > J0 ? FW.warmMsReveal : FW.warmMs; if (ms) warmStepL.begin(); while (warmQ.length && performance.now() - t1 < ms) warmStep(); warmStepL.set(warmN ? (warmN - warmQ.length) / warmN : 1); if (!warmQ.length) { warmDone = true; warmStepL.done(); document.documentElement.dataset.warmDone = Math.round(et * 1000); } } }
       if (faceWant && !busy && warmDone) { faceWant = false; document.documentElement.dataset.faceAt = Math.round(performance.now()); loadFace(); }
-      if (started) { et += rdt * rate; lt += rdt; }
+      if (started) { et += rdt * rate; lt += rdt; if (!vid.paused && !vid.ended && vid.currentTime > et) et = vid.currentTime; } // while the film plays the story's clock never falls behind it: a long frame (cut at a quarter second) or a busy page would leave the camera late, and the film would end still on screen
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
         const yRest = Math.min(proj0(O.x, yEdge3, -.52)[1], -.08 * H); cam1 = Ew - EDGE_UP - yRest / s; const glideAt = sp => buildGlide(cam1, sp, (Ew - gapOld / s) * sp / SPEED + TR - (J0 - J0_OLD)); glide = glideAt(s);
