@@ -28,6 +28,11 @@ test("the legacy lights fit three's own chunks and do what they say", () => {
   );
   assert.match(q, /irradiance \* diffuseBRDF;/, "the diffuse keeps all of the light");
   assert.doesNotMatch(p, /distanceFalloff/, "the new fall-off formula is gone");
+  assert.doesNotMatch(
+    C.bumpmap_pars_fragment,
+    /normalize\( dFd[xy]\( surf_pos/,
+    "the bump's surface steps are not normalized (r147's bump strength)",
+  );
 });
 
 test("a chunk that no longer has the text names the chunk", () => {
