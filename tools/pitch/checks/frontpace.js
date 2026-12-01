@@ -1,6 +1,6 @@
 // S-2: the front's poster (the canvas of lettered cells) draws every frame on a fast device, nothing while it is off screen,
 // and 30 a second on a slow one. "Slow" is measured (pitch/pace.js), so the slow case is made here with the browser's own CPU
-// slowdown (6x), not by a flag. Draws are counted as the canvas's full clear, which the poster does once per drawing.
+// slowdown (6x, then 12x and 20x if the poster is so light that it still keeps up), not by a flag. Draws are counted as the canvas's full clear, which the poster does once per drawing.
 // The unit side (when a device counts as slow, how often a slow one draws) is tools/pitch/pace.test.mjs.
 // Quiet load (Lighthouse found the main thread busy for good, 12-01): the WebGL layers of the later moments (the 3D photo, the washes, the
 // specks) are made when they are near or the visitor first scrolls, not at load; here none exists on the idle first screen and all three
@@ -34,11 +34,16 @@ async page => { const errs = [], res = { errs };
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(800);
   res.back = await rate(1000);
   if (res.back < 40 && !busy) errs.push('the poster did not start again when it came back (' + res.back + ' a second)');
-  const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-  await page.waitForTimeout(6000); // enough frames to know
-  res.slowFlag = await slow(); res.slow = await rate(2000);
+  // The poster now draws only round its window, so on a laptop it keeps up even at 6x: the slowdown goes up until the page itself says slow.
+  const cdp = await page.context().newCDPSession(page);
+  for (const slowdown of [6, 12, 20]) {
+    res.slowdown = slowdown; await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
+    await page.waitForTimeout(6000); // enough frames to know
+    res.slowFlag = await slow(); if (res.slowFlag) break;
+  }
+  res.slow = await rate(2000);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  if (!res.slowFlag) errs.push('a device with 6x slower CPU was not taken for slow');
+  if (!res.slowFlag) errs.push('a device with ' + res.slowdown + 'x slower CPU was not taken for slow');
   if (res.slow > 33) errs.push('the poster draws ' + res.slow + ' a second on a slow device, over 30');
   if (res.slow < 5) errs.push('the poster hardly draws on a slow device (' + res.slow + ' a second)');
   return JSON.stringify(res); }
