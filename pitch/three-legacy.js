@@ -58,6 +58,18 @@ export function legacyLights(C) {
     "irradiance * diffuseBRDF * ( 1.0 - F );",
     "irradiance * diffuseBRDF;",
   );
+  // r187's bump map normalizes the surface's screen-space steps, so a bump no longer grows as a pixel covers less of the surface: the garage shutter's ribs
+  // (bumpScale tuned on r147) came out nearly flat and lost their glints. r147's unnormalized steps are put back.
+  swap(
+    "bumpmap_pars_fragment",
+    "vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );",
+    "vec3 vSigmaX = dFdx( surf_pos.xyz );",
+  );
+  swap(
+    "bumpmap_pars_fragment",
+    "vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );",
+    "vec3 vSigmaY = dFdy( surf_pos.xyz );",
+  );
 }
 
 // r147's UnrealBloomPass, kept: its glow buffers were 8-bit, so a bright spot counted as 1 at most, and its blurs were [3, 5, 7, 9, 11] wide. r187 has
