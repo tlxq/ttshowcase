@@ -9,7 +9,7 @@ image decoder (Apache 2.0).
 
 The paint pitch (pitch/):
   Wall, road and night-light pictures from Poly Haven (CC0): concrete_wall_004, aerial_asphalt_01
-  and a night rooftop environment.
+  and the night environment rooftop_night (pitch/assets/env.jpg, polyhaven.com/a/rooftop_night).
   three.js 0.147.0 (MIT), loaded from jsDelivr.
   A copy is kept in tools/pitch/vendor for the checks.
   Clash Display by Indian Type Foundry (ITF Free Font License, fontshare.com) and Saira Stencil One
@@ -30,6 +30,8 @@ The paint pitch (pitch/):
   (pexels.com/video/7655134, Pexels License), with its water recoloured blue. The soil and soak pictures
   (earth.webp, soak.webp) were made from it on Tom's computer. The face frames (t00.webp to t21.webp) are
   Tom's head turn from his own studio photos.
+  The Omarchy sticker (pitch/assets/stickers/omarchy.webp) is Omarchy's logo (omarchy.org), shown because
+  Tom works in Omarchy. The other stickers and emblems are Tom's own.
   The intro's words (name-wide.webp, name-tall.webp) and the Leave your tag sticker (tag-e.webp) are
   lettered in Don Graffiti by Don Marciano (free for commercial use), rendered into pictures on Tom's
   computer. The font file is not in this repo and not served.
