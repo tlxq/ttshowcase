@@ -5,7 +5,7 @@ Confirmed by Tom 2026-11-08. Rewritten 2026-11-14 to match the site as it is now
 Two parts since 2026-11-21: the front, built against its Direction page, and the walk, the site as it was on 2026-11-14.
 
 ## The front
-Tom approved the Direction page on 2026-11-21. It is private; its link is in `~/.claude/plans/design-workflow.md`. It is the bar for every build of the front, and the design reviewer judges against it.
+Tom approved the Direction page on 2026-11-21. It is private; its link is at the top of `~/.claude/plans/ttshowcase.md`. It is the bar for every build of the front, and the design reviewer judges against it.
 
 - **Recruiter gate.** Before anything is made, an idea passes five rules: readable in 2 seconds; the effect stays behind the words; one effect per screen; the phone gets the same story, under 400 KB per moment; finished without motion.
 - **Grounds.** Cream (`--look-cream`) for the first screen, warm dark (`--look-dark-soft`) for the statement, black (`--look-ground`) for the work.
