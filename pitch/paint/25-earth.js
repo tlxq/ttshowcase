@@ -286,7 +286,7 @@
         const yRest = Math.min(proj0(O.x, yEdge3, -.52)[1], -.08 * H); cam1 = Ew - EDGE_UP - yRest / s; const glideAt = sp => buildGlide(cam1, sp, (Ew - gapOld / s) * sp / SPEED + TR - (J0 - J0_OLD)); glide = glideAt(s);
         // a screen much wider than the film shows it so large that the glide at SPEED would still have it on screen when it ends, and its last picture would stand still: the glide then takes the pace of a smaller screen, the largest that has the film's bottom gone by its end
         const left = g => { const i = Math.floor((vid.duration - J0) * 120); return (g.tab[Math.min(i, g.tab.length - 1)] || 0) >= FILM_H; };
-        if (vid.duration > J0 && !left(glide)) { let lo = 1, hi = s; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (left(glideAt(mid))) lo = mid; else hi = mid; } glide = glideAt(lo); }
+        if (vid.duration > J0 && !left(glide)) { let lo = s / 4, hi = s; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (left(glideAt(mid))) lo = mid; else hi = mid; } glide = glideAt(lo); }
         Tj = glide.T; win.style.height = (FRONT_LEAD * 100) + "%"; win.style.setProperty("--e", (320 * s).toFixed(1) + "px"); } // the window's lower edge is the soak's front (FRONT_LEAD of the screen), soft over 320 film px
       if (skipping && et >= J0 + Tj + 1.1) { skipping = false; rate = 1; vid.playbackRate = 1; }
       const camJ = camAt(et - J0), cam = camJ, fa = J0 + Tj + 1.1, dripA = J0 + Tj - .4, rt = readyAt ? (now - readyAt) / 1000 - (NARROW ? .6 : LEAVE_AT) : -1, lv = ease(clamp(rt / LEAVE_D));
