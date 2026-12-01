@@ -20,6 +20,13 @@ test("the legacy lights fit three's own chunks and do what they say", () => {
     p,
     /pow\( saturate\( - lightDistance \/ cutoffDistance \+ 1\.0 \), decayExponent \)/,
   );
+  const q = C.lights_physical_pars_fragment;
+  assert.doesNotMatch(
+    q,
+    /specularBRDF \* material.multiScatteringCompensation/,
+    "no multi-scattering lift on the direct specular",
+  );
+  assert.match(q, /irradiance \* diffuseBRDF;/, "the diffuse keeps all of the light");
   assert.doesNotMatch(p, /distanceFalloff/, "the new fall-off formula is gone");
 });
 

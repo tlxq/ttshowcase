@@ -46,6 +46,18 @@ export function legacyLights(C) {
     "light.color = spotLight.color * spotAttenuation;",
     "light.color = spotLight.color * spotAttenuation * PI;",
   );
+  // r187's direct light also (1) lifts the specular by a multi-scattering factor (up to 1.5 on rough metal) and (2) takes the specular's Fresnel share out of the diffuse; r147 did neither:
+  // lit walls came out about 5 to 10 % darker, and shiny things (metal, clearcoat, tiles) brighter. Both are taken out again.
+  swap(
+    "lights_physical_pars_fragment",
+    "irradiance * specularBRDF * material.multiScatteringCompensation;",
+    "irradiance * specularBRDF;",
+  );
+  swap(
+    "lights_physical_pars_fragment",
+    "irradiance * diffuseBRDF * ( 1.0 - F );",
+    "irradiance * diffuseBRDF;",
+  );
 }
 
 // r147's UnrealBloomPass, kept: its glow buffers were 8-bit, so a bright spot counted as 1 at most, and its blurs were [3, 5, 7, 9, 11] wide. r187 has
