@@ -86,7 +86,7 @@ html:has(.lk) body {
   list-style: none;
 }
 .lk-menu summary:focus-visible {
-  outline: 2px solid var(--look-spray);
+  outline: var(--focus-ring) solid var(--look-spray);
   outline-offset: 2px;
 }
 .lk-menu summary::-webkit-details-marker {
@@ -733,7 +733,7 @@ html:has(.lk) body {
   border-color: var(--look-spray);
 }
 .lk-run-open:focus-visible {
-  outline: 2px solid var(--look-spray);
+  outline: var(--focus-ring) solid var(--look-spray);
   outline-offset: 2px;
 }
 .lk-run-note {
@@ -1138,7 +1138,7 @@ html:has(.lk) body {
   border-color: var(--look-spray);
 }
 .lk-ask-links a:focus-visible {
-  outline: 2px solid var(--look-spray);
+  outline: var(--focus-ring) solid var(--look-spray);
   outline-offset: 2px;
 }
 .lk-ask-me {
@@ -1228,7 +1228,7 @@ html:has(.lk) body {
   border-color: var(--look-spray);
 }
 .lk-mail-send:focus-visible {
-  outline: 2px solid var(--look-spray);
+  outline: var(--focus-ring) solid var(--look-spray);
   outline-offset: 2px;
 }
 .lk-mail-send:disabled {
@@ -1378,8 +1378,8 @@ html:has(.lk) body {
   color: var(--look-cream);
 }
 .lk-missing-back:focus-visible {
-  outline: 2px solid var(--front-spray);
-  outline-offset: 3px;
+  outline: var(--focus-ring) solid var(--front-spray);
+  outline-offset: var(--focus-ring-offset);
 }
 @media (max-aspect-ratio: 4/5) {
   .lk-missing-path,
