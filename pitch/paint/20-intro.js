@@ -88,7 +88,7 @@
     frac() { PRE.poll(); const n = PRE.okN + PRE.left; return n ? PRE.okN / n : 1; }, done() { PRE.poll(); return !PRE.left; } };
   function warmUp() { warmQ = []; const seen = new Set(); scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine)) return; // one object per material: the rest share its shader
     const k = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : ''); if (!seen.has(k)) { seen.add(k); warmQ.push(o); } }); PRE.add(scene, warmRT); }
-  function warmStep() { if (!warmQ || !warmQ.length || !PRE.done()) return; // the draw below only finishes what is already built const m = warmQ.shift(), keep = new Set(); for (let o = m; o; o = o.parent) keep.add(o);
+  /* the one draw per object below only finishes what is already built */ function warmStep() { if (!warmQ || !warmQ.length || !PRE.done()) return; const m = warmQ.shift(), keep = new Set(); for (let o = m; o; o = o.parent) keep.add(o);
     const was = []; scene.traverse(o => { if (!o.isLight && !keep.has(o) && o.visible && o !== scene) was.push(o); }); was.forEach(o => o.visible = false);
     const anc = [...keep].map(o => [o, o.visible]); anc.forEach(([o]) => o.visible = true); const fc = m.frustumCulled; m.frustumCulled = false;
     const bg = scene.background; scene.background = null;
