@@ -58,9 +58,9 @@ export default function Privacy() {
       <section>
         <h2>Who else sees it</h2>
         <p>
-          Vercel runs the site, Neon keeps the tags, Resend carries the mail, jsDelivr serves the 3D
-          code and GitHub the live numbers. Some of them are in the USA, under the EU&apos;s
-          agreements for that. No tracking, no ads.
+          Vercel runs the site, Neon keeps the tags, Resend carries the mail and GitHub the live
+          numbers. Some of them are in the USA, under the EU&apos;s agreements for that. No
+          tracking, no ads.
         </p>
       </section>
       <section>
