@@ -9,14 +9,14 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   const rows = async () => (await api('/api/tags-local/rows')).j;
   const state = () => page.evaluate(() => window.admTest.state());
   const settle = async (want, n) => { for (let i = 0; i < (n || 60); i++) { const s = await state(); if (want(s)) return s; await page.waitForTimeout(150); } return state(); };
-  const start = async () => { await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  const start = async () => { await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
     for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250); await page.waitForTimeout(600); };
   const ours = { 'X-Admin': '1' }; // Origin is added by the browser
   const stroke = { tool: 'fat', col: '#ff4f1a', seed: 5, pts: [60, 80, 0, .5, 300, 200, 50, .5, 600, 120, 100, .5], dr: [] };
   const post = (x, y) => api('/api/tags', 'POST', { name: 'Visitor', device: 'visitor-device-' + Math.random().toString(16).slice(2), spot: { x, y, w: 2.4, h: 1.35, turn: 0 }, strokes: [stroke] });
 
   // ---- 1. a browser that is not Tom
-  await page.goto('__URL__'); await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} return fetch('/api/tags-local/reset', { method: 'POST' }); }); await page.goto('__URL__');
+  await page.goto(noFilm('__URL__')); await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} return fetch('/api/tags-local/reset', { method: 'POST' }); }); await page.goto(noFilm('__URL__'));
   await api('/api/tags-local/seed?n=1', 'POST'); const seeded = (await rows())[0];
   const wx = seeded.x < -11 ? -8 : -14.5, wy = 3.4;
   const sent = await post(wx, wy); if (sent.status !== 200) { errs.push('the waiting tag was not taken: ' + sent.status); return JSON.stringify(res); }

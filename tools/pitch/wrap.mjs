@@ -5,6 +5,8 @@
 // meets exactly what the site serves, and a page that asks for a script from outside fails the check.
 // It also gives every check the one start step, tipBucket(page): wait until the bucket is full (dataset.readyAt: the intro fills
 // it at the end of its film; before that a click only skips the film), then click the bucket, not the middle: only it tips (11-25).
+// tipBucket(page, { film: false }) is for a check that is not about the start: it opens the page with noFilm(url) (the page's own ?intro=old start: no film, the bucket fills in about a second)
+// and, before it tips, waits for the state the film's 12 s give a visitor: the start's and the walk's files all in (LOADER) and every shader built (dataset.warmDrained). The default stays the real film.
 // Reduced motion: no fill to wait for, and no start screen, nothing to tip.
 // --cover (a whole-set run, never a frame-speed check): the page's script coverage and the /assets/ files it asked for are added to the
 // result as "cov" (tools/pitch/coverage.mjs reads it). Counted from the page's load event on, so what every page load runs is not counted.
@@ -32,8 +34,11 @@ export function wrap(script, cover = false) {
     const url = route.request().url();
     outside.push(url); return route.abort('blockedbyclient');
   });
-  const bucketFull = p => p.waitForFunction(() => { const b = window.bucketAt && window.bucketAt(), still = matchMedia("(prefers-reduced-motion: reduce)").matches; return b && (b.x > 0 ? (document.documentElement.dataset.readyAt || still) && b : still && getComputedStyle(document.querySelector(".start")).display === "none" && b); }, null, { timeout: 40000 }).then(h => h.jsonValue());
-  const tipBucket = p => bucketFull(p).then(b => p.mouse.click(b.x, b.y));
+  const noFilm = u => u + (u.includes('?') ? '&' : '?') + 'intro=old';
+  const filmGone = async p => { if (!/[?&]intro=old/.test(p.url())) throw new Error('tipBucket(page, { film: false }) needs the page opened with noFilm(url)');
+    await p.waitForFunction(() => { const L = window.__loader, still = matchMedia("(prefers-reduced-motion: reduce)").matches; return L && L.complete("start") && L.complete("walk") && (document.documentElement.dataset.warmDrained || still); }, null, { timeout: 40000 }); };
+  const bucketFull = (p, o = {}) => (o.film === false ? filmGone(p) : Promise.resolve()).then(() => p.waitForFunction(() => { const b = window.bucketAt && window.bucketAt(), still = matchMedia("(prefers-reduced-motion: reduce)").matches; return b && (b.x > 0 ? (document.documentElement.dataset.readyAt || still) && b : still && getComputedStyle(document.querySelector(".start")).display === "none" && b); }, null, { timeout: 40000 }).then(h => h.jsonValue()))
+  const tipBucket = (p, o) => bucketFull(p, o).then(b => p.mouse.click(b.x, b.y));
 ${cover ? COVER_START : ""}  let out, thrown;
   try { out = await (
 ${script}

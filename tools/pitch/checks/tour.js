@@ -3,8 +3,7 @@
 // on the way up, and the sticker in the screen's corner) doesn't open the flyer with a working form and three 48 px tabs, or a phone turned with the flyer open breaks it.
 async page => { const W = page.viewportSize().width, H = page.viewportSize().height, errs = [], res = { errs };
   page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && m.text().startsWith('THREE.'))) errs.push(m.text()); }); page.on('pageerror', e => errs.push(String(e)));
-  await page.goto('__URL__'); await page.waitForTimeout(3500);
-  await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   const go = sv => page.evaluate(sv => scrollTo(0, svY(sv)), sv);
   for (const sv of [128, 432, 540, 590, 615, 700, 770, 840, 910, 960, 995, 1045, 1110, 1180]) { await go(sv); await page.waitForTimeout(sv >= 700 ? 3200 : 1500);

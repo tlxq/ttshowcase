@@ -11,7 +11,7 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
       for (const p of pics) { if (p.only && !e.matches(p.only)) continue; const w = Math.min(r.right, p.r) - Math.max(r.left, p.l), h = Math.min(r.bottom, p.b) - Math.max(r.top, p.t);
         if (w > 6 && h > 6) bad.push(name + ' covers ' + p.name + ' by ' + Math.round(w) + ' x ' + Math.round(h) + ' px (' + where + ')'); } }
     return { plates: plates.length, pictures: pics.length, bad }; }, [where, stripe]);
-  await page.goto('__URL__'); await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  await page.goto(noFilm('__URL__')); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
   for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250);
   { let on = false; for (let i = 0; i < 120 && !(on = await page.evaluate(() => window.plateTest.nameWhole() !== null)); i++) await page.waitForTimeout(250); // the start wall: the poured name is whole (no plate there since 11-29: the tags say the name)
     await page.waitForTimeout(900); const r = await look('the start wall', false); res.plates += r.plates; res.pictures += r.pictures; res.stops++;

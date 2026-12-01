@@ -86,7 +86,7 @@
     const anc = [...keep].map(o => [o, o.visible]); anc.forEach(([o]) => o.visible = true); const fc = m.frustumCulled; m.frustumCulled = false;
     const bg = scene.background; scene.background = null;
     try { renderer.setRenderTarget(warmRT); renderer.render(scene, camera); } catch (e) {} renderer.setRenderTarget(null);
-    scene.background = bg; m.frustumCulled = fc; anc.forEach(([o, v]) => o.visible = v); was.forEach(o => o.visible = true); }
+    scene.background = bg; m.frustumCulled = fc; anc.forEach(([o, v]) => o.visible = v); was.forEach(o => o.visible = true); if (!warmQ.length) document.documentElement.dataset.warmDrained = "1"; /* every shader is built (the checks read it) */ }
   function fallsAt(ic) { const free = t => WALL_TOP - .05 - 4.9 * Math.pow(Math.max(0, t) / TS, 2);
     const cu = curtain.u, on = ic > CUR.c0 && ic < CUR.tailLand + .1; curtain.me.visible = on;
     if (on) { cu.uFront.value = Math.max(GROUND - .1, free(ic - CUR.c0)); cu.uTail.value = ic < CUR.c1 ? WALL_TOP + .1 : free(ic - CUR.c1); cu.uW.value = .045 + .11 * left(Math.min(ic, CUR.c1)) /* thinner where it leaves the lip */; cu.uTm.value = ic; }

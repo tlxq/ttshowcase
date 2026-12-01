@@ -6,13 +6,13 @@
 async page => { const W = page.viewportSize().width, phone = W < 600, errs = [], res = { errs };
   const DOOR_FLOOR = 100, DOOR_PIECE = 85;
   page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  const open = async url => { await page.goto(url); await page.waitForTimeout(3500); await tipBucket(page) /* wrap.mjs: once the bucket is full */;
+  const open = async url => { await page.goto(url); await tipBucket(page, { film: false }) /* wrap.mjs: once the bucket is full */;
     for (let i = 0; i < 40 && !(await page.evaluate(() => document.documentElement.style.overflow === '')); i++) await page.waitForTimeout(250); };
   const go = sv => page.evaluate(sv => scrollTo(0, svY(sv)), sv);
   const state = async till => { let s = null; for (let i = 0; i < 60; i++) { s = await page.evaluate(() => siteTest()); if (till(s)) return s; await page.waitForTimeout(250); } return s; };
   const LINKS = [['edgeflow.se', 'https://edgeflow.se/'], ['app-utveckling.se', 'https://app-utveckling.se/'], ['mjukvaruutvecklare.com', 'https://mjukvaruutvecklare.com/']];
   // ---- night
-  await open('__URL__'); await go(990);
+  await open(noFilm('__URL__')); await go(990);
   let s = await state(s => s.shown && (phone || s.hots.every(h => h.shown)));
   res.night = s;
   if (!s.shown) errs.push('the Edge piece is not painted on the container at its stop');
@@ -46,7 +46,7 @@ async page => { const W = page.viewportSize().width, phone = W < 600, errs = [],
     if (!ex.inScene) errs.push("the back door's work lamp is not in the scene"); else if (!(ex.on > 0)) errs.push("the back door's work lamp is not lit at night on the way out (sv 900): " + JSON.stringify(ex)); if (ex.x < 62.7 || ex.x > 67.1) errs.push("the back door's work lamp is not over the back door: x " + ex.x); if (ex.reach > 6.6) errs.push("the back door's work lamp reaches " + ex.reach + ' m, to the container across the street (8.4 m)'); }
   await doorView('night');
   // ---- day
-  await open('__URL__'.replace('hour=23', 'hour=13')); await go(990);
+  await open(noFilm('__URL__').replace('hour=23', 'hour=13')); await go(990);
   s = await state(s => s.shown); res.day = { lamps: s.lamps, work: s.work };
   if (s.lamps.some(v => v > 0) || s.work > 0) errs.push('by day the site lamps or the work lights are on: ' + JSON.stringify(res.day));
   await doorView('day');
@@ -56,5 +56,5 @@ async page => { const W = page.viewportSize().width, phone = W < 600, errs = [],
   if (Math.min(...res.sky) < DOOR_FLOOR) errs.push('the view out of the back door by day is a dark frame: the sky and the street show a mean brightness of ' + Math.min(...res.sky) + ' of 255 (sv 936, 940: ' + res.sky.join(', ') + '), under ' + DOOR_FLOOR);
   await page.screenshot({ path: '__SHOTS__pitch-site-' + W + '-door-day.png' });
   // ---- the narrowest phone, 320 x 568, and a taller one: the pan still shows each link whole, 48 px or more
-  if (phone) for (const [w, h] of [[320, 568], [320, 700]]) { await page.setViewportSize({ width: w, height: h }); await open('__URL__'); await go(990); await state(s => s.shown) /* the picture is late-loaded: its links come with it */; res['pan ' + w + 'x' + h] = await panCheck('at ' + w + ' x ' + h + ' '); }
+  if (phone) for (const [w, h] of [[320, 568], [320, 700]]) { await page.setViewportSize({ width: w, height: h }); await open(noFilm('__URL__')); await go(990); await state(s => s.shown) /* the picture is late-loaded: its links come with it */; res['pan ' + w + 'x' + h] = await panCheck('at ' + w + ' x ' + h + ' '); }
   return JSON.stringify(res); }
