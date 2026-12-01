@@ -53,7 +53,7 @@
       baked = true; veinX = -1; if (et < J0) shapeKey = ""; }
     Promise.all([[strip, "earth.webp"], [soakSrc, "soak.webp"]].map(([im, f]) => { const st = LOADER.step("start", "decoding " + f, 30000); return LOADER.url("assets/intro/" + f, { group: "start", prio: 1 }).then(u => { st.begin(); im.src = u; return im.decode().catch(() => {}).then(() => LOADER.release("assets/intro/" + f)); }, () => {}).then(() => st.done()); })).then(bake); // both pictures are fetched through the queue and decoded before anything moves
     const fail = () => { E.on = false; E.rest = E.rx = E.rz = E.dy = 0; setPR(PR_WALK); faceEnd(); box.remove(); if (loadEl) loadEl.remove(); document.documentElement.classList.remove("earth-on"); if (LOADER.ring) LOADER.ring.dismiss(); };
-    vid.addEventListener("error", fail); strip.addEventListener("error", fail);
+    vid.addEventListener("error", fail); vid.addEventListener("loadedmetadata", () => { if (et < J0) shapeKey = ""; }); /* the glide is fitted to the film's length once it is known */ strip.addEventListener("error", fail);
     // the film comes through the loader (its real bytes are the ring's percent) and plays from the blob it made: one request, nothing left to stall, and the ring's "film is whole" is true (267 KB: no need to play while it arrives)
     LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0 }).then(b => { vid.src = URL.createObjectURL(b); vid.load(); filmReady = true; }, fail);
     // the ring opens into the film once its first picture is really drawn (requestVideoFrameCallback; the 'playing' event where there is none, and at the latest a second and a half on)
@@ -283,7 +283,11 @@
       if (started) { et += rdt * rate; lt += rdt; }
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
-        const yRest = Math.min(proj0(O.x, yEdge3, -.52)[1], -.08 * H); cam1 = Ew - EDGE_UP - yRest / s; glide = buildGlide(cam1, s, (Ew - gapOld / s) * s / SPEED + TR - (J0 - J0_OLD)); Tj = glide.T; win.style.height = (FRONT_LEAD * 100) + "%"; win.style.setProperty("--e", (320 * s).toFixed(1) + "px"); } // the window's lower edge is the soak's front (FRONT_LEAD of the screen), soft over 320 film px
+        const yRest = Math.min(proj0(O.x, yEdge3, -.52)[1], -.08 * H); cam1 = Ew - EDGE_UP - yRest / s; const glideAt = sp => buildGlide(cam1, sp, (Ew - gapOld / s) * sp / SPEED + TR - (J0 - J0_OLD)); glide = glideAt(s);
+        // a screen much wider than the film shows it so large that the glide at SPEED would still have it on screen when it ends, and its last picture would stand still: the glide then takes the pace of a smaller screen, the largest that has the film's bottom gone by its end
+        const left = g => { const i = Math.floor((vid.duration - J0) * 120); return (g.tab[Math.min(i, g.tab.length - 1)] || 0) >= FILM_H; };
+        if (vid.duration > J0 && !left(glide)) { let lo = 1, hi = s; for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (left(glideAt(mid))) lo = mid; else hi = mid; } glide = glideAt(lo); }
+        Tj = glide.T; win.style.height = (FRONT_LEAD * 100) + "%"; win.style.setProperty("--e", (320 * s).toFixed(1) + "px"); } // the window's lower edge is the soak's front (FRONT_LEAD of the screen), soft over 320 film px
       if (skipping && et >= J0 + Tj + 1.1) { skipping = false; rate = 1; vid.playbackRate = 1; }
       const camJ = camAt(et - J0), cam = camJ, fa = J0 + Tj + 1.1, dripA = J0 + Tj - .4, rt = readyAt ? (now - readyAt) / 1000 - (NARROW ? .6 : LEAVE_AT) : -1, lv = ease(clamp(rt / LEAVE_D));
       const s0 = Math.min(s, H / FILM_H), zq = s0 < s ? ease(clamp(cam / FW.zoomCam)) : 1, z = s0 * Math.pow(s / s0, zq), zx = (W - FILM_W * z) * (s0 < s ? .5 + ((NARROW ? CAN_SHIFT : .5) - .5) * zq : NARROW ? CAN_SHIFT : .5); // zq: 0 = the whole film upright in the middle, 1 = as wide as the screen
