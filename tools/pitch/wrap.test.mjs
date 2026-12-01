@@ -100,7 +100,7 @@ test("a script that ends in a // comment still wraps", async () => {
 test("the runners use the wrapper and the one set of stand-in numbers", () => {
   for (const f of ["tools/pitch/run.sh", "tools/pitch/sheet.sh"]) {
     const sh = readFileSync(join(root, f), "utf8");
-    assert.match(sh, /node tools\/pitch\/wrap\.mjs/, `${f} no longer wraps its script`);
+    assert.match(sh, /node "?(\$tools|tools)\/pitch\/wrap\.mjs/, `${f} no longer wraps its script`);
     assert.match(sh, /standin-numbers\.json/, `${f} has its own numbers`);
   }
   assert.doesNotMatch(
