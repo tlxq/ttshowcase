@@ -8,7 +8,7 @@
     if (!box || REDUCED || Q.get("intro") === "old") { if (box) box.remove(); if (loadEl) loadEl.remove(); if (LOADER.ring) LOADER.ring.dismiss(); return E; } // reduced motion: the start as it is, no journey
     const world = document.getElementById("eWorld"), vid = document.getElementById("eVid"), strip = document.getElementById("eStrip"), soakSrc = document.getElementById("eSoakSrc"), world2 = document.getElementById("eWorld2"), win = document.getElementById("eWin"),
       cvTop = document.getElementById("eTop"), cvT = document.getElementById("eCv"), cvSoak = document.getElementById("eSoak"), cT = cvT.getContext("2d"), loadT = document.getElementById("eLoadT");
-    const FILM_W = 1080, FILM_H = 1920, STRIP_Y = 1560, SOAK_END = [541, STRIP_Y + 1570], POUR_AT = [440, 1548], EDGE_UP = 95, EDGE_M = NARROW ? 2.8 : 1.15, // film pixels; where the baked soak of the root picture ends; the soil edge's height above the outlet in metres
+    const FILM_W = 1080, FILM_H = 1920, STRIP_Y = 1560, SOAK_END = [541, STRIP_Y + 1570], EDGE_UP = 95, EDGE_M = NARROW ? 2.8 : 1.15, // film pixels; where the baked soak of the root picture ends; the soil edge's height above the outlet in metres
       SPEED = NARROW ? 320 : 700, TR = .9, J0 = 2.3, J0_OLD = .4, SOIL_FROM = 1500, FRONT_LEAD = .55, GAP_UP = NARROW ? .27 : .33, GAP_MIN = .2, GAP_MAX = .42, OUT_UP = NARROW ? .1 : .12, // the outlet sits OUT_UP H above the bucket's top
       COUNT_JOURNEY = .6, FILL_FAST = 2.2, DROP_PERIOD = 1.05, LATE_FIRST = 3, LATE_PERIOD = 7.5, LEAVE_AT = .25, LEAVE_D = 1.1, CAN_SHIFT = .8, PIPE_DZ = .09; // the phone's window leans to the film's right so the can is whole; the outlet's mouth stands PIPE_DZ proud of the wall
     // a screen wider than the film's shape (round 11): the film stands upright and whole in the middle at first, a still grey copy of its first picture fills the sides (drawn once, small, blurred: nothing the browser redraws while the film plays);
@@ -54,7 +54,7 @@
     Promise.all([[strip, "earth.webp"], [soakSrc, "soak.webp"]].map(([im, f]) => { const st = LOADER.step("start", "decoding " + f, 30000); return LOADER.url("assets/intro/" + f, { group: "start", prio: 1 }).then(u => { st.begin(); im.src = u; return im.decode().catch(() => {}).then(() => LOADER.release("assets/intro/" + f)); }, () => {}).then(() => st.done()); })).then(bake); // both pictures are fetched through the queue and decoded before anything moves
     const fail = () => { E.on = false; E.rest = E.rx = E.rz = E.dy = 0; setPR(PR_WALK); faceEnd(); box.remove(); if (loadEl) loadEl.remove(); document.documentElement.classList.remove("earth-on"); if (LOADER.ring) LOADER.ring.dismiss(); };
     vid.addEventListener("error", fail); vid.addEventListener("loadedmetadata", () => { if (et < J0) shapeKey = ""; }); /* the glide is fitted to the film's length once it is known */ strip.addEventListener("error", fail);
-    // the film comes through the loader (its real bytes are the ring's percent) and plays from the blob it made: one request, nothing left to stall, and the ring's "film is whole" is true (267 KB: no need to play while it arrives)
+    // the film comes through the loader (its real bytes are the ring's percent) and plays from the blob it made: one request, nothing left to stall, and the ring's "film is whole" is true (it is small: no need to play while it arrives)
     LOADER.fetch("assets/intro/film.mp4", { group: "film", prio: 0 }).then(b => { vid.src = URL.createObjectURL(b); vid.load(); filmReady = true; }, fail);
     // the ring opens into the film once its first picture is really drawn (requestVideoFrameCallback; the 'playing' event where there is none, and at the latest a second and a half on)
     const beginReveal = () => { if (revealAt || !E.on) return; revealAt = performance.now(); opening = true; document.documentElement.dataset.introAt = Math.round(revealAt - t0); performance.mark("intro"); LOADER.firstLook = true; LOADER.pump(); /* the walk's files may start now */
@@ -237,14 +237,12 @@
       const main = mkp(resamp(ctrl, 4), 1, 8), br = []; for (let b = 0; b < 4; b++) { const at = .1 + .7 * hash(b, 3), p = main[Math.min(main.length - 1, Math.round(at * main.length))], dir = (b % 2 ? 1 : -1) * (.3 + .7 * hash(b, 5)), len = 90 + 160 * hash(b, 7), bc = [];
         for (let i = 0; i <= 20; i++) { const q = i / 20; bc.push([p.x + Math.sin(dir) * len * q + 12 * Math.sin(q * 10 + b), p.y + Math.cos(dir) * len * q * .85 + 4 * Math.sin(q * 17 + b)]); }
         br.push({ at, pts: mkp(resamp(bc, 4), .5, 40 + b).map((o, i, a) => ({ ...o, r: o.r * (1 - .7 * i / a.length) })) }); }
-      const preC = []; for (let i = 0; i <= 24; i++) { const q = i / 24; preC.push([POUR_AT[0] + (524 - POUR_AT[0]) * ease(q) + 8 * Math.sin(q * 9), POUR_AT[1] + (STRIP_Y + 300 - POUR_AT[1]) * q]); }
-      return { main, br, pre: mkp(resamp(preC, 4), 1.25, 12), x: xOut, yEnd }; }
+      return { main, br, x: xOut, yEnd }; }
     function drawSeg(list, i0, i1) { for (let i = i0; i < i1; i++) { const b = list[i], R = b.r * 38 * (1 + .9 * i / list.length), f = i > list.length - 10 ? .6 : 1; stamp(cA, spS, b.x, b.y, R * 2.6, .08 * f); stamp(cA, spS, b.x, b.y, R * 1.5, .11 * f);
         for (let k = 0; k < 2; k++) { const a = hash(i, k + 70) * 6.283, d = R * (.3 + 1.1 * hash(i, k + 71)); stamp(cA, spS, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 6 + 12 * hash(i, k + 72), .3 * f); } } }
     // the sprites gather on a small canvas of their own (as before); the patch of eCv they touch is then made again: the bare soil, and the gathered blue screened onto it (what the CSS blend mode did on every frame, now only where and when the soak grows)
-    function growVeins(pv, pre) { if (!veins || !baked) return; const first = !drawn; if (first) { drawn = { main: 0, pre: 0, br: veins.br.map(() => 0) }; cA.clearRect(0, 0, acc.width, acc.height); }
+    function growVeins(pv) { if (!veins || !baked) return; const first = !drawn; if (first) { drawn = { main: 0, br: veins.br.map(() => 0) }; cA.clearRect(0, 0, acc.width, acc.height); }
       dirty = [1e9, 1e9, -1e9, -1e9];
-      const np = Math.floor(veins.pre.length * pre); if (np > drawn.pre) { drawSeg(veins.pre, drawn.pre, np); drawn.pre = np; }
       const n = Math.floor(veins.main.length * pv); if (n > drawn.main) { drawSeg(veins.main, drawn.main, n); drawn.main = n; }
       veins.br.forEach((b, i) => { const m = Math.floor(b.pts.length * clamp((pv - b.at) * 2.6)); if (m > drawn.br[i]) { drawSeg(b.pts, drawn.br[i], m); drawn.br[i] = m; } });
       const d = dirty; dirty = null; if (!first && d[2] < d[0]) return;
@@ -292,7 +290,7 @@
       cNow = counter(); if (!E.streamOn && et >= fa && cNow >= COUNT_JOURNEY - .001) { E.streamOn = true; streamT = et; }
       const wx = (outlet.position.x ? (proj0(O.x, O.y, -.52)[0] - xOff) / s : 540); if (Math.abs(wx - veinX) > 3) { veinX = wx; veins = buildVeins(clamp(wx, 90, 990)); drawn = null; }
       const frontW = camJ + FRONT_LEAD * H / s, pv = clamp((frontW - SOAK_END[1]) / (veins.yEnd - SOAK_END[1]));
-      growVeins(pv, 0);
+      growVeins(pv);
       // the parts of the journey and whether the film and the soil hide the whole 3D scene (then it is not drawn: skip3d)
       E.part = E.streamOn ? 4 : (Ew - EDGE_UP - cam) * s < H / 2 ? 3 : (FILM_H - cam) * s < H / 2 ? 2 : cam > 0 ? 1 : 0;
       E.cover = baked && opaqueH > 0 && (vid.readyState >= 2 || cam >= FILM_H) && (STRIP_Y + opaqueH - cam) * s > H * (1 + RESUME);
