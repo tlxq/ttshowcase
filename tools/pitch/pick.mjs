@@ -86,15 +86,16 @@ export function say(r, names, nFiles) {
 
 export function changedFiles(cwd) {
   const git = (...a) => spawnSync("git", a, { cwd, encoding: "utf8" });
+  // the newest merge-base wins: the local master is often behind origin/master (work happens in worktrees and the
+  // main checkout is seldom pulled), and an old base counts other merged PRs' files as this branch's
   let base = "";
   for (const ref of process.env.PITCH_BASE
     ? [process.env.PITCH_BASE]
     : ["master", "origin/master"]) {
     const r = git("merge-base", "HEAD", ref);
-    if (r.status === 0) {
-      base = r.stdout.trim();
-      break;
-    }
+    if (r.status !== 0) continue;
+    const mb = r.stdout.trim();
+    if (!base || git("merge-base", "--is-ancestor", base, mb).status === 0) base = mb;
   }
   if (!base) return null;
   const diff = git("diff", "--name-only", "--no-renames", base);

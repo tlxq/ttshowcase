@@ -11,7 +11,7 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
   let answer = null; // null: the answer fails
   // the page's saved numbers (the build's last known ones, tools/pitch/saved-numbers.mjs) are swapped for this case's own, so the live path alone is what cases 1 to 5 see, and case 6 sees the saved ones (the page's script rule is lifted for the swapped copy)
   let saved = {};
-  await page.route('**/paint.html*', async route => { const r = await route.fetch(); let body = await r.text(); const at = /const SAVED_NUMBERS = \{.*?\}(?=; \/\/ the last numbers the build saw)/;
+  await page.route('**/paint.html*', async route => { const r = await route.fetch(); let body = await r.text(); const at = /const SAVED_NUMBERS ?= ?\{.*?\}(?=;)/;
     if (!at.test(body)) return route.fulfill({ status: 500, body: 'the page has no SAVED_NUMBERS line' });
     body = body.replace(at, () => 'const SAVED_NUMBERS = ' + JSON.stringify(saved)).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
     const headers = Object.fromEntries(Object.entries(r.headers()).filter(([k]) => !['content-security-policy', 'content-length', 'content-encoding'].includes(k))); await route.fulfill({ status: r.status(), headers, body }); });

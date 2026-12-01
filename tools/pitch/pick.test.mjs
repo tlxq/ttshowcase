@@ -203,6 +203,47 @@ test("the changed files: the branch's commits, uncommitted edits and new files, 
   }
 });
 
+test("the changed files: against the newer of master and origin/master, so a stale local master doesn't add other PRs' files", () => {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+  );
+  Object.assign(env, {
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@e.com",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@e.com",
+  });
+  const repo = mkdtempSync(join(tmpdir(), "pick-"));
+  const git = (...a) => execFileSync("git", ["-C", repo, ...a], { env, encoding: "utf8" }).trim();
+  try {
+    git("init", "-q", "-b", "master");
+    mkdirSync(join(repo, "pitch"));
+    writeFileSync(join(repo, "pitch/a.js"), "1\n");
+    writeFileSync(join(repo, "pitch/b.js"), "1\n");
+    git("add", "-A");
+    git("commit", "-qm", "base");
+    // another PR merged on GitHub: origin/master moves on, the local master stays behind
+    git("checkout", "-qb", "other");
+    writeFileSync(join(repo, "pitch/a.js"), "2\n");
+    git("commit", "-qam", "other PR");
+    git("update-ref", "refs/remotes/origin/master", "HEAD");
+    git("checkout", "-qb", "feat");
+    writeFileSync(join(repo, "pitch/b.js"), "2\n");
+    git("commit", "-qam", "this PR");
+    assert.deepEqual(changedFiles(repo), ["pitch/b.js"], "only this PR's file, not the other PR's");
+    // and the other way round: a local master ahead of a stale origin/master
+    git("update-ref", "refs/heads/master", "refs/remotes/origin/master");
+    git("update-ref", "refs/remotes/origin/master", "HEAD~2");
+    assert.deepEqual(
+      changedFiles(repo),
+      ["pitch/b.js"],
+      "local master newer: still only this PR's file",
+    );
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test("the paint parts run every check that shows the paint page, not the front's; the set-up, loader, rail and style run all", () => {
   for (const f of ["pitch/paint/20-intro.js", "pitch/paint/85-stripe.js"]) {
     const r = pick([f], names);

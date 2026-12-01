@@ -244,7 +244,7 @@ export const lookLive: {
     links: [{ label: "Open the site", href: "https://raddavarfruberga.se" }],
     screens: {
       laptop: "/projects/raddavarfruberga-laptop.webp",
-      phone: { src: "/projects/raddavarfruberga-phone.webp", height: 2013 },
+      phone: { src: "/projects/raddavarfruberga-phone.webp", height: 789 },
       // raddavarfruberga.se's frame-ancestors (its PR #34, 11-14)
       frame: {
         src: "https://raddavarfruberga.se",

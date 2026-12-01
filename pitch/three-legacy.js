@@ -58,6 +58,18 @@ export function legacyLights(C) {
     "irradiance * diffuseBRDF * ( 1.0 - F );",
     "irradiance * diffuseBRDF;",
   );
+  // r187's bump map normalizes the surface's screen-space steps, so a bump no longer grows as a pixel covers less of the surface: the garage shutter's ribs
+  // (bumpScale tuned on r147) came out nearly flat and lost their glints. r147's unnormalized steps are put back.
+  swap(
+    "bumpmap_pars_fragment",
+    "vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );",
+    "vec3 vSigmaX = dFdx( surf_pos.xyz );",
+  );
+  swap(
+    "bumpmap_pars_fragment",
+    "vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );",
+    "vec3 vSigmaY = dFdy( surf_pos.xyz );",
+  );
 }
 
 // r147's UnrealBloomPass, kept: its glow buffers were 8-bit, so a bright spot counted as 1 at most, and its blurs were [3, 5, 7, 9, 11] wide. r187 has
@@ -105,4 +117,20 @@ export function legacyBloom(bloom, UnsignedByteType) {
     return m;
   });
   old.forEach((m) => m.dispose());
+}
+
+// r147 ran the film curve (the renderer's tone mapping) in every material, wherever it drew: the scene came out of the curve into the composer's
+// buffers, and the page's lens pass ran it again on screen. r187 runs it only on screen or into a target marked as XR, so the curve ran once: a lit wall
+// no longer flattened out at the top (the toolbox wall's lamp spot came out 2 to 3 times wider) and dark areas came out lighter. Marking the page's own
+// targets (the composer's two buffers, the warm-up's) as XR gives back r147's second curve. r187 reads the mark in four more places, all about colour
+// space: the target's colour space is set to the working one, which is what r187 uses for an unmarked target, so nothing else changes.
+export function legacyToneMapping(targets, LinearSRGBColorSpace) {
+  for (const t of targets) {
+    if (!t?.isRenderTarget)
+      throw new Error(
+        "three.js's render targets changed: the r147 tone mapping in pitch/three-legacy.js no longer fits",
+      );
+    t.isXRRenderTarget = true;
+    t.texture.colorSpace = LinearSRGBColorSpace;
+  }
 }

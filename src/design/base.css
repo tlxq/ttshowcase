@@ -16,6 +16,6 @@ button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 2px solid var(--look-spray);
-  outline-offset: 3px;
+  outline: var(--focus-ring) solid var(--look-spray);
+  outline-offset: var(--focus-ring-offset);
 }

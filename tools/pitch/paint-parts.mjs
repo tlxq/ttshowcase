@@ -7,10 +7,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const CSS_MARKER = "/* __PAINT_CSS__ */\n";
+export const PART_MARK = "/*! @@part ";
 export const JS_MARKER = "/* __PAINT_JS__ */\n";
 
 // Reads pitch/paint/: the order list against the files, in both directions, so nothing is left out or forgotten.
-export function readParts(dir) {
+export function readParts(dir, markParts = false) {
   const order = readFileSync(join(dir, "order.txt"), "utf8")
     .split("\n")
     .map((l) => l.trim())
@@ -30,7 +31,10 @@ export function readParts(dir) {
   if (!existsSync(join(dir, "style.css"))) throw new Error("pitch/paint/style.css is missing");
   return {
     css: readFileSync(join(dir, "style.css"), "utf8"),
-    js: order.map((n) => readFileSync(join(dir, n), "utf8")).join(""),
+    // markParts: a marker before each part, so the build can say where each part ends up in the shipped script (tools/pitch/strip-comments.mjs takes the markers out again)
+    js: order
+      .map((n) => (markParts ? `${PART_MARK}${n} */\n` : "") + readFileSync(join(dir, n), "utf8"))
+      .join(""),
   };
 }
 

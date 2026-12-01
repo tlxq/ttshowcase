@@ -18,7 +18,7 @@
   cursor: grabbing;
 }
 .wall-street:focus-visible {
-  outline: 2px solid var(--look-spray);
+  outline: var(--focus-ring) solid var(--look-spray);
   outline-offset: -2px;
 }
 .wall-close {
@@ -37,7 +37,7 @@
   text-transform: uppercase;
 }
 .wall-close:focus-visible {
-  outline: 2px solid var(--look-spray);
+  outline: var(--focus-ring) solid var(--look-spray);
   outline-offset: 2px;
 }
 .wall-note {

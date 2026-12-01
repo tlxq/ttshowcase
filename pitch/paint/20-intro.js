@@ -78,7 +78,7 @@
   // warm-up while the bucket waits: every object is drawn once, for real, into a 4 x 4 image the way the page draws (HalfFloat target,
   // as the composer). compile() alone built the screen variants, and the phone only finishes a shader on its first draw (S23 cold run 11-16:
   // 525 ms on arriving at epaRadar, 234 ms at the break)
-  let warmQ = null; const warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  let warmQ = null; const warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); THREE.legacyToneMapping([warmRT], THREE.LinearSRGBColorSpace); /* marked like the composer's buffers (pitch/three-legacy.js), so the warm-up builds the same shaders */
   function warmUp() { warmQ = []; const seen = new Set(); scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine)) return; // one object per material: the rest share its shader
     const k = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : ''); if (!seen.has(k)) { seen.add(k); warmQ.push(o); } }); }
   function warmStep() { if (!warmQ || !warmQ.length) return; const m = warmQ.shift(), keep = new Set(); for (let o = m; o; o = o.parent) keep.add(o);
@@ -373,6 +373,7 @@
   // lens: bloom on the light, then depth of field, colour fringe at the edges, grain and the film curve
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); const composer = new THREE.EffectComposer(renderer, rt);
   [composer.renderTarget1, composer.renderTarget2].forEach(r => { r.depthTexture = new THREE.DepthTexture(); r.depthTexture.type = THREE.UnsignedIntType; });
+  THREE.legacyToneMapping([composer.renderTarget1, composer.renderTarget2], THREE.LinearSRGBColorSpace); // r147's film curve in every material, then again in the lens pass (pitch/three-legacy.js)
   composer.addPass(new THREE.RenderPass(scene, camera));
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .35 / 3, .5, .92); composer.addPass(bloom);
   THREE.legacyBloom(bloom, THREE.UnsignedByteType); // r147's bloom kept (pitch/three-legacy.js): 8-bit glow buffers, narrow blurs; its strength above is r147's .35 divided by the 3 r187's composite multiplies in

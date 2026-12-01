@@ -2,7 +2,7 @@
 
 Tom's portfolio, the `tlxq` site, live at ttdevs.com since 2026-11-15.
 
-Read `brief.md` for what it is and `docs/design.md` for how it looks and moves. The new front is built against its Direction page (private; its link is in `~/.claude/plans/design-workflow.md`; Tom approved 2026-11-21): what the blue becomes at each moment, and the recruiter gate every idea passes first.
+Read `brief.md` for what it is and `docs/design.md` for how it looks and moves. The new front is built against its Direction page (private; its link is at the top of `~/.claude/plans/ttshowcase.md`; Tom approved 2026-11-21): what the blue becomes at each moment, and the recruiter gate every idea passes first.
 
 ## Rules
 - One PR per change; small fixes go together in one batch PR a day, a big visual moment gets its own. GitHub runs `mise run check` on every PR (Tom 11-17). Before merge: the check is green and the walks and pitch checks for what changed pass on the desk; the PR names them. Squash merge.

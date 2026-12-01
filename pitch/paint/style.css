@@ -10,7 +10,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 /* the one plate (Tom 11-18): every label, the form, the tag bars and the menus sit on it, beside what they describe and never over a picture (the plate check) */
 .tag, .mail, .pick .top, .pick .bar, .pick .menu, .adm { background: var(--look-plate); border: 1px solid var(--look-plate-edge); border-radius: 3px; color: var(--look-text); font-family: ui-monospace, "IBM Plex Mono", monospace; font-size: var(--look-label); }
 @media (max-aspect-ratio: 4/5) { .tag, .mail, .pick .top, .pick .bar, .pick .menu, .adm, .mail label, .pick .menu small { font-size: var(--look-label-phone); } }
-#tagBucket:focus-visible { outline: 2px solid var(--look-text); outline-offset: 3px; } /* the start, reached with Tab (Tom 11-24, audit 4b) */
+#tagBucket:focus-visible { outline: var(--focus-ring) solid var(--look-text); outline-offset: var(--focus-ring-offset); } /* the start, reached with Tab (Tom 11-24, audit 4b) */
 .tag { position: absolute; font-weight: 500; line-height: 1.5; letter-spacing: .06em; padding: 7px 10px; text-transform: uppercase; white-space: nowrap; opacity: 0; transition: opacity .6s; }
 .tag.wrap { white-space: normal; width: min(300px, 70vw); }
 /* the facts label: the label word small and uppercase, the sentences in sentence case (signum K3) */
@@ -21,7 +21,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 #nameLbl.act { pointer-events: auto; }
 #nameLbl button, #downBox button { display: inline-block; margin: var(--s1) var(--s1) 0 0; font: inherit; color: var(--look-text); background: transparent; border: 1px solid var(--look-plate-edge); border-radius: 2px; min-height: 44px; padding: 0 var(--s2); cursor: pointer; }
 #nameLbl button[hidden], #downBox[hidden] { display: none; }
-#nameLbl button:focus-visible, #downBox button:focus-visible, #downIn:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+#nameLbl button:focus-visible, #downBox button:focus-visible, #downIn:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 /* the question before anything that can't be undone (signum L4): centred, on the plate; the destructive button is the only red (the form-error colour) */
 .ask { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 42; pointer-events: auto; width: min(340px, 86vw); box-sizing: border-box; padding: var(--s2); background: var(--look-plate); border: 1px solid var(--look-plate-edge); border-radius: 3px; color: var(--look-text); font-family: ui-monospace, "IBM Plex Mono", monospace; font-size: var(--look-label); line-height: 1.5; }
 .ask[hidden] { display: none; }
@@ -31,7 +31,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 .ask #askE { color: var(--look-form-error); }
 .ask button { margin: var(--s2) var(--s1) 0 0; font: inherit; color: var(--look-text); background: transparent; border: 1px solid var(--look-plate-edge); border-radius: 2px; min-height: 44px; padding: 0 var(--s2); cursor: pointer; }
 .ask button.bad { color: var(--look-form-error); border-color: var(--look-form-error); }
-.ask button:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.ask button:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 @media (max-aspect-ratio: 4/5) { .ask { font-size: var(--look-label-phone); } }
 #downBox { left: var(--s2); bottom: var(--s2); top: auto; pointer-events: auto; text-transform: none; transition: opacity .2s; }
 #downIn { display: block; width: 100%; box-sizing: border-box; margin-top: var(--s1); font: inherit; color: var(--look-text); background: transparent; border: 1px solid var(--look-plate-edge); border-radius: 2px; padding: var(--s1); }
@@ -40,7 +40,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 .tag.facts span { color: var(--look-quiet); }
 .tag b { display: block; font-weight: 500; color: var(--look-text); }
 .hot { position: absolute; pointer-events: auto; display: block; border-radius: 2px; }
-.hot:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.hot:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 .hot { cursor: pointer; transition: background 200ms cubic-bezier(.2, 0, 0, 1); }
 .hot:hover { background: radial-gradient(closest-side, color-mix(in srgb, var(--front-spray) 16%, transparent), transparent); }
 .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -51,7 +51,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 .mail b { font-weight: 500; color: var(--look-text); text-transform: uppercase; letter-spacing: .08em; }
 .mail label { display: grid; gap: 2px; color: var(--look-soft); letter-spacing: .04em; }
 .mail input, .mail textarea { font: inherit; font-size: 15px; color: var(--look-text); background: transparent; border: 0; border-bottom: 1px solid rgba(239, 233, 220, .35); border-radius: 0; padding: 10px 0; min-height: 48px; box-sizing: border-box; resize: none; }
-.mail input:focus-visible, .mail textarea:focus-visible, .mail button:focus-visible, .mail a:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.mail input:focus-visible, .mail textarea:focus-visible, .mail button:focus-visible, .mail a:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 .mail .trap { position: absolute; left: -9999px; }
 .mail button { font: inherit; color: var(--look-text); background: transparent; border: 1px solid var(--front-spray); border-radius: 2px; min-height: 48px; cursor: pointer; transition: background 200ms cubic-bezier(.2, 0, 0, 1); }
 .mail button:hover { background: color-mix(in srgb, var(--front-spray) 16%, transparent); }
@@ -70,7 +70,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 .pick .bar button[hidden], .pick .top button[hidden] { display: none; }
 .pick .frame.locked { border-style: solid; border-color: var(--front-spray); cursor: default; }
 .pick .frame.taken, .pick .frame.taken.small, .pick .frame.taken.locked { border-color: var(--look-ask); } /* a spot that stays clear is yellow, whatever else the frame is */
-.pick .frame:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.pick .frame:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 .pick .top, .pick .bar { position: absolute; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; font-weight: 500; line-height: 1.5; }
 .pick .top { top: 16px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; } /* Cancel ends tagging from any step, so it sits with the words, apart from the step's own buttons */
 .pick .hint { margin: 0; flex: 1 1 auto; min-width: 0; }
@@ -80,12 +80,12 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 .pick .bar .go { border-color: var(--front-spray); }
 .pick .bar .go:disabled { opacity: .45; cursor: default; }
 .pick .top button { flex: none; }
-.pick .bar button:focus-visible, .pick .top button:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.pick .bar button:focus-visible, .pick .top button:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 /* Tom's wall (PR7b): only he ever sees these */
 .adm { position: fixed; left: 16px; bottom: 16px; box-sizing: border-box; max-width: calc(100vw - 16px - var(--look-sticker-left) - 8px); /* ends clear of the Write to me sticker (its left edge is --look-sticker-left in from the right) */ flex-wrap: wrap; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; font-weight: 500; line-height: 1.5; }
 .adm[hidden] { display: none; }
 .adm button, #admSel button, #admFrames button { font: inherit; color: var(--look-text); background: transparent; border: 1px solid transparent; border-radius: 2px; min-height: 48px; padding: 0 14px; cursor: pointer; }
-.adm button:focus-visible, #admSel button:focus-visible, #admFrames button:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.adm button:focus-visible, #admSel button:focus-visible, #admFrames button:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 #admSel button[hidden] { display: none; }
 #admSel .go { border-color: var(--front-spray); }
 #admFrames { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -114,7 +114,7 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 .pick .menu[hidden] { display: none; }
 .pick .menu button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; font: inherit; text-align: left; color: var(--look-text); background: transparent; border: 0; border-radius: 2px; cursor: pointer; }
 .pick .menu button[aria-pressed="true"] { background: color-mix(in srgb, var(--front-spray) 16%, transparent); }
-.pick .menu button:focus-visible { outline: 2px solid var(--front-spray); outline-offset: -2px; }
+.pick .menu button:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: -2px; }
 .pick .menu small { display: block; color: var(--look-soft); }
 .pick .menu.cols { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 4px; }
 .pick .menu.cols button { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 0; text-align: center; font-weight: 400; white-space: nowrap; letter-spacing: -.02em; } /* a name never wraps */
@@ -124,14 +124,14 @@ html { overscroll-behavior-y: none; } /* the top of the page is the way round to
 #tagName { flex: 1 1 100%; min-height: 48px; box-sizing: border-box; padding: 0 12px; font: 500 16px/1.3 ui-monospace, "IBM Plex Mono", monospace; color: var(--look-text); background: rgba(239, 233, 220, .06); border: 1px solid rgba(239, 233, 220, .3); border-radius: 2px; user-select: text; -webkit-user-select: text; }
 #tagSend .pv { display: inline-flex; align-items: center; min-height: var(--tap); font: 400 var(--look-label)/1 var(--front-code); color: var(--look-soft); }
 #tagName::placeholder { color: var(--look-soft); opacity: 1; }
-#tagName:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 2px; }
+#tagName:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: 2px; }
 @media (max-aspect-ratio: 4/5) { .mail { right: 16px; left: 16px; width: auto; top: auto; bottom: 16px; transform: none; padding: 12px 16px; gap: 4px; } .mail textarea { min-height: 72px; } }
 .nogl { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: 0 var(--gutter); text-align: center; background: var(--look-dark); color: var(--look-text); font: 400 17px/1.5 "Inter", system-ui, sans-serif; }
 .nogl p { margin: 0; max-width: 36ch; }
 .nogl a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--look-text); }
 .nogl .go { padding: 0 var(--s3); border: 1px solid var(--front-spray); border-radius: 2px; font-weight: 600; text-decoration: none; }
 .nogl .go:hover { background: var(--front-spray); color: var(--look-dark); }
-.nogl a:focus-visible { outline: 2px solid var(--look-text); outline-offset: 3px; }
+.nogl a:focus-visible { outline: var(--focus-ring) solid var(--look-text); outline-offset: var(--focus-ring-offset); }
 .nogl .ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s3); font-size: 15px; color: var(--look-soft); }
 .pitch-svg { position: absolute; width: 0; height: 0; }
 /* ==== PROJECT LABELS (Tom 11-19): one sentence per project, beside its painting (the plates check); the numbers and the stack are sprayed on the wall, not here. ==== */
@@ -162,7 +162,7 @@ form#mail button { grid-column: 2; grid-row: 3; justify-self: end; position: rel
 form#mail button:hover { background: var(--acc); color: var(--look-dark); } form#mail input, form#mail textarea { caret-color: var(--look-dark); } /* the front's Send: cream words, a blue edge, filled blue on hover */
 form#mail button:disabled { opacity: .7; cursor: default; }
 form#mail .pv { grid-column: 1; grid-row: 3; align-self: center; justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap); font: 400 var(--look-label)/1 var(--front-code); color: var(--ink2); } form#mail .err:not([hidden]) + .pv { display: none; } /* the small privacy word beside Send; an error takes its place */
-form#mail button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+form#mail button:focus-visible { outline: var(--focus-ring) solid var(--ink); outline-offset: var(--focus-ring-offset); }
 form#mail .fields > p[role="status"] { grid-column: 1 / -1; align-self: center; margin: 0; font: 500 20px/1.35 "Inter", system-ui, sans-serif; color: var(--ink); text-align: center; }
 /* wall: no box; the fields are lines sprayed on the dark panel, typed text in clean light letters, a sprayed button */
 :root form#mail label::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 3px; border-radius: 2px; background: var(--line); opacity: .4; filter: url(#rough); transition: background 160ms, box-shadow 160ms; }
@@ -175,7 +175,7 @@ form#mail .fields > p[role="status"] { grid-column: 1 / -1; align-self: center; 
 :root .tag.facts { text-transform: none; }
 /* the sticker bomb's Write to me (pitch 11-23, the motion): tap the sticker and it peels off and unfolds into the flyer. The sticker is the flyer folded once: the folded half has the sticker's shape */
 .stk { position: fixed; z-index: 6; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
-.stk:focus-visible { outline: 2px solid var(--front-spray); outline-offset: 3px; }
+.stk:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }
 #bombHot { display: none; }
 #corner { right: 12px; bottom: 12px; width: 92px; min-height: 48px; rotate: -7deg; filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--look-dark) 55%, transparent)); transition: rotate var(--toggle) var(--ease), translate var(--toggle) var(--ease), opacity var(--toggle) var(--ease); }
 #corner img { display: block; width: 100%; height: auto; transition: transform var(--toggle) var(--ease); transform-origin: 100% 100%; }
@@ -197,9 +197,9 @@ form#mail .fields > p[role="status"] { grid-column: 1 / -1; align-self: center; 
 #sheet .bot .paper { inset: 0; height: 100%; background-position: 0 100%; }
 #sheet .bot .back { inset: 0; height: 100%; background: var(--look-cream); filter: brightness(.86); transform: rotateX(180deg); }
 #sheet .x { position: absolute; right: 2%; top: 5%; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--look-cream); color: var(--look-dark); font: 400 34px/48px "Inter", system-ui, sans-serif; cursor: pointer; opacity: 0; }
-#sheet .x:focus-visible { outline: 2px solid var(--look-dark); }
+#sheet .x:focus-visible { outline: var(--focus-ring) solid var(--look-dark); }
 #sheet .tab { position: absolute; display: block; opacity: 0; }
-#sheet .tab:focus-visible { opacity: 1; outline: 2px solid var(--look-dark); outline-offset: -4px; }
+#sheet .tab:focus-visible { opacity: 1; outline: var(--focus-ring) solid var(--look-dark); outline-offset: -4px; }
 #sheet.open .x { opacity: 1; }
 /* the start (Tom 11-25): on black, only the bucket in the work light, Tom's photo beside it and his name; the paint then shows the wall */
 .start { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; } /* shown once it is placed round the bucket: before the 3D runs it has nowhere to be */
@@ -239,8 +239,7 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 .earth #eBack { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } /* a wide screen: the film's first picture, small, grey and blurred, drawn once behind the upright film (25-earth.js, drawBack) */
 /* the blue's window: it stands still on the screen (its lower edge is the soak's front, soft over --e) and the wet picture moves inside it, so the reveal costs no repaint */
 .earth .eWin { position: absolute; left: 0; top: 0; width: 100%; height: 55%; overflow: hidden; --e: 140px; -webkit-mask-image: linear-gradient(#000 calc(100% - var(--e)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--e)), transparent); }
-.earth .eDrop { position: absolute; left: 0; top: 0; width: 10px; height: 10px; opacity: 0; transform-origin: 50% 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; }
-.earth .eRip { position: absolute; width: 74px; height: 22px; border-radius: 50%; border: 1.5px solid rgba(214, 232, 255, .6); opacity: 0; }
+.earth .eRip { position: absolute; width: 74px; height: 22px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--front-ripple) 60%, transparent); opacity: 0; }
 /* the quiet line (round 8): typed in the picture's letters, bottom right under the bucket on a laptop, bottom centre on a phone; ready, it gets a blue ">" and a blinking cursor. The keyboard's focus (on #tagBucket) shows its ring here */
 /* loading 1 (Tom 11-30): in the page itself, so it is the first thing drawn. The veil is the dark ground; the earth (the film) plays under it and shows through the opening (00-loader.js, reveal: an svg path with a hole). */
 .eVeil { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: var(--look-ground); }
@@ -268,7 +267,7 @@ html.flow .stripe { opacity: 0; visibility: hidden; }
 @keyframes eCur { 50% { opacity: 0; } }
 @media (max-aspect-ratio: 4/5) { .eLoad { font-size: min(var(--look-label-phone), 3.55vw); bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px)); } }
 html.earth-on #tagBucket { opacity: 0 !important; }
-html.earth-on:has(#tagBucket:focus-visible) .eLoad { outline: 2px solid var(--look-text); outline-offset: 3px; }
+html.earth-on:has(#tagBucket:focus-visible) .eLoad { outline: var(--focus-ring) solid var(--look-text); outline-offset: var(--focus-ring-offset); }
 html:not(.earth-on) .eLoad { display: none; }
 html.earth-on .start .num, html.earth-on .start .go { display: none; }
 html.earth-on .stripe, html.earth-on .stk { opacity: 0 !important; transition: none; }

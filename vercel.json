@@ -12,6 +12,12 @@
       "includeFiles": "src/design/tokens.css"
     }
   },
+  "crons": [
+    {
+      "path": "/api/sweep",
+      "schedule": "17 3 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/admin",
