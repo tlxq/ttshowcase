@@ -104,7 +104,6 @@
   --front-intro-face-glow: 0.1;
   --front-intro-face-light: 0.8; /* how much of the wall's light his paint takes */
   --front-intro-face-look: 0.86; /* where in the head turn he rests (0 to 1) */
-  --front-intro-face-window: 0.4; /* the photo window's radius */
   --front-intro-face-stencil: 400; /* px: the stencil's width */
   --front-intro-face-cut: 0.94; /* the part of his height kept */
   --front-intro-face-blur: 2.2; /* px of a 760 px frame */
