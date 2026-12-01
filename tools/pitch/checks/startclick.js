@@ -3,6 +3,7 @@
 async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.push(String(e)));
   await page.goto('__URL__');
   for (let i = 0; i < 80 && !(await page.evaluate(() => document.documentElement.dataset.readyAt)); i++) await page.waitForTimeout(250);
+  const cw = () => page.evaluate(() => document.querySelector('canvas').width), cw0 = await cw(); // the render size at ready: it must not change until the pour is over (S23 12-01: a size change in the pour's first seconds drains the graphics card, one frame of 117 to 183 ms)
   const open = () => page.evaluate(() => document.documentElement.style.overflow === '');
   const spots = await page.evaluate(() => { const c = e => { const b = document.querySelector(e).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }; return { photo: c('.start img'), name: c('.start h2'), dark: { x: 8, y: innerHeight - 8 }, bucket: window.bucketAt() }; });
   for (const k of ['photo', 'name', 'dark']) { await page.mouse.move(spots[k].x, spots[k].y); const cur = await page.evaluate(() => document.body.style.cursor);
@@ -13,4 +14,5 @@ async page => { const errs = [], res = { errs }; page.on('pageerror', e => errs.
   await page.mouse.click(spots.bucket.x, spots.bucket.y);
   let ok = false; for (let i = 0; i < 60 && !(ok = await open()); i++) await page.waitForTimeout(250);
   if (!ok) errs.push('a click on the bucket did not open the walk');
+  await page.waitForTimeout(3000); res.cw = [cw0, await cw()]; if (res.cw[0] !== res.cw[1]) errs.push('the render size changed between ready and the pour: ' + res.cw.join(' to '));
   res.spots = spots; return JSON.stringify(res); }
