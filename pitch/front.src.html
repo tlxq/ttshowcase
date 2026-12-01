@@ -609,8 +609,7 @@ __LIBS__
   // Work that only a later moment needs is set up when that moment is near, not at load: a WebGL 2 layer is a full-screen drawing buffer on the
   // graphics card plus its shaders, and four of them at load held the main thread for the first second. `lazyInit` runs `init` once, when one of
   // `els` is within a screen of the viewport, or (so a jump down the page never finds it missing) at once after the first scroll,
-  // touch or key (`first`) or a little after it, one init every 150 ms. The first screen's own 3D photo is `first`: it shows within the first
-  // 150 px of scrolling.
+  // touch or key (`first`) or a little after it, one init every 150 ms. The first screen's own 3D photo starts at load.
   const waiting = [];
   const lazyInit = (els, init, first = false) => {
     let done = false;
@@ -1239,13 +1238,13 @@ __LIBS__
       [...Array(TURN).keys()].filter((i) => i !== TURN_MID).sort((a, b) => Math.abs(a - TURN_MID) - Math.abs(b - TURN_MID)).forEach((i, n) => setTimeout(() => {
         const f = new Image(); f.src = `assets/turn/t${String(i).padStart(2, "0")}.webp`; f.decode().then(() => { turnFrames[i] = f; }).catch(() => {}); }, 400 + n * 20));
       document.documentElement.classList.add("has-gl");
+      gsap.to(look, { ribbon: 1, duration: 1.5, ease: "power1.inOut", delay: 0.6 }); // at a hand's speed, once
       addEventListener("resize", size);
       requestAnimationFrame(draw);
     }).catch(() => {});
     return true;
   };
-  gsap.to(look, { ribbon: 1, duration: 1.5, ease: "power1.inOut", delay: 0.6 }); // at a hand's speed, once: from load, as before the 3D photo waited for the first scroll
-  lazyInit([], () => { try { startGL(); } catch (e) { console.warn("3D photo off:", e.message); } }, true);
+  try { startGL(); } catch (e) { console.warn("3D photo off:", e.message); } // the first screen's own: at load, so it looks as it always has
 
   const pane = document.querySelector(".pane"), inner = document.querySelector(".inner"), photo = document.querySelector(".photo.col");
   let tl;
