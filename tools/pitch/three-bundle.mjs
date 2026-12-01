@@ -19,6 +19,7 @@ export const ADDONS = {
 export const EXTRAS = {
   legacyLights: "pitch/three-legacy.js",
   legacyBloom: "pitch/three-legacy.js",
+  legacyToneMapping: "pitch/three-legacy.js",
 };
 
 /** The THREE.<Name>s the paint parts use, sorted. */

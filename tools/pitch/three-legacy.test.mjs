@@ -5,7 +5,15 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
-import { BLOOM_KERNELS, legacyBloom, legacyLights } from "../../pitch/three-legacy.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import {
+  BLOOM_KERNELS,
+  legacyBloom,
+  legacyLights,
+  legacyToneMapping,
+} from "../../pitch/three-legacy.js";
 
 test("the legacy lights fit three's own chunks and do what they say", () => {
   const C = { ...THREE.ShaderChunk }; // a copy: the real chunks stay as three has them
@@ -74,5 +82,30 @@ test("a pass that changed shape fails with a sentence, not a wrong picture", () 
   assert.throws(
     () => legacyBloom(noClamp, THREE.UnsignedByteType),
     /LuminosityHighPassShader changed/,
+  );
+});
+
+test("the legacy tone mapping marks the page's targets the one way r187 still tone maps into a target", () => {
+  // the shader is built in three's renderer, not in a chunk: its own text is checked, in the file the page's bundle takes
+  const main = fileURLToPath(import.meta.resolve("three")); // build/three.module.js, which imports three.core.js beside it
+  const both =
+    readFileSync(main, "utf8") +
+    readFileSync(main.replace(/three\.module\.js$/, "three.core.js"), "utf8");
+  assert.match(
+    both,
+    /if \( material\.toneMapped \) \{\s*if \( currentRenderTarget === null \|\| currentRenderTarget\.isXRRenderTarget === true \) \{\s*toneMapping = renderer\.toneMapping;/,
+    "three still tone maps into a target marked as XR",
+  );
+  const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  legacyToneMapping([t], THREE.LinearSRGBColorSpace);
+  assert.equal(t.isXRRenderTarget, true);
+  assert.equal(
+    t.texture.colorSpace,
+    THREE.ColorManagement.workingColorSpace,
+    "the colour space r187 gives an unmarked target",
+  );
+  assert.throws(
+    () => legacyToneMapping([{}], THREE.LinearSRGBColorSpace),
+    /render targets changed/,
   );
 });

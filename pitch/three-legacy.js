@@ -118,3 +118,19 @@ export function legacyBloom(bloom, UnsignedByteType) {
   });
   old.forEach((m) => m.dispose());
 }
+
+// r147 ran the film curve (the renderer's tone mapping) in every material, wherever it drew: the scene came out of the curve into the composer's
+// buffers, and the page's lens pass ran it again on screen. r187 runs it only on screen or into a target marked as XR, so the curve ran once: a lit wall
+// no longer flattened out at the top (the toolbox wall's lamp spot came out 2 to 3 times wider) and dark areas came out lighter. Marking the page's own
+// targets (the composer's two buffers, the warm-up's) as XR gives back r147's second curve. r187 reads the mark in four more places, all about colour
+// space: the target's colour space is set to the working one, which is what r187 uses for an unmarked target, so nothing else changes.
+export function legacyToneMapping(targets, LinearSRGBColorSpace) {
+  for (const t of targets) {
+    if (!t?.isRenderTarget)
+      throw new Error(
+        "three.js's render targets changed: the r147 tone mapping in pitch/three-legacy.js no longer fits",
+      );
+    t.isXRRenderTarget = true;
+    t.texture.colorSpace = LinearSRGBColorSpace;
+  }
+}
