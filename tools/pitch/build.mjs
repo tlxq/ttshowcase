@@ -191,7 +191,7 @@ const parts = {
 // the page's style and script come first, from their parts (pitch/paint/): they hold the __HAND__ etc. filled below
 let page = fillParts(
   readFileSync(join(root, "pitch/paint.src.html"), "utf8"),
-  readParts(join(root, "pitch/paint")),
+  readParts(join(root, "pitch/paint"), true),
 );
 for (const [key, value] of Object.entries(parts)) {
   if (!page.includes(key))
@@ -260,7 +260,13 @@ function withScriptRule(html) {
   return html.replace(at, `${at}<meta http-equiv="Content-Security-Policy" content="${rule}">\n`);
 }
 fontsOk(page, "the walk");
-writeFileSync(join(out, "paint.html"), withScriptRule(withBotId(await stripComments(page))));
+const shipped = {};
+writeFileSync(
+  join(out, "paint.html"),
+  withScriptRule(withBotId(await stripComments(page, shipped))),
+);
+// where each part of pitch/paint is in that page's script, for the coverage guard (tools/pitch/coverage.mjs)
+writeFileSync(join(out, "paint.layout.json"), JSON.stringify(shipped));
 
 // The front page (pitch, 11-20, landonorris.com's techniques): the same fonts and tokens, no 3D. /next/front on the
 // site. GSAP (ScrollTrigger) and Lenis go into the page from node_modules as inline scripts, so the script rule

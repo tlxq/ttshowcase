@@ -22,6 +22,7 @@ import { loadMap, pick } from "./pick.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 export const MEASURED = join(root, ".cache/pitch/measured-map.json");
+export const LAYOUT = join(root, ".cache/pitch/paint.layout.json");
 export const RECORDED = join(import.meta.dirname, "check-map.measured.json");
 
 // a job's name is "<check>-desktop" or "<check>-phone"; the map speaks of the check
@@ -53,18 +54,18 @@ export function layout(script, parts) {
   };
 }
 
-// the paint script's layout from the built page (.cache/pitch/paint.html) and the parts (pitch/paint/order.txt)
-export function layoutOfBuild(page, dir) {
-  const order = readFileSync(join(dir, "order.txt"), "utf8")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const parts = order.map((name) => ({ name, text: readFileSync(join(dir, name), "utf8") }));
-  for (const m of page.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)) {
-    const l = layout(m[1], parts);
-    if (l) return l;
+// the paint script's layout from the build: the build says where each part starts in the script it ships (.cache/pitch/paint.layout.json,
+// tools/pitch/strip-comments.mjs), because the shipped script has no comments and the source text is no longer in it
+export function layoutOfBuild(page, dir = "", file = LAYOUT) {
+  const lay = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  if (lay) {
+    for (const m of page.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g))
+      if (m[1].length === lay.length) return lay;
+    throw new Error(
+      "The build's part layout doesn't fit the built page (run: mise run pitch:build)",
+    );
   }
-  throw new Error("Couldn't find the paint script in the built page (run: mise run pitch:build)");
+  throw new Error("Couldn't find the paint script's layout (run: mise run pitch:build)");
 }
 
 // the parts a set of function start offsets lies in (a function belongs to the part its text starts in)

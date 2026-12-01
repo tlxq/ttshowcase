@@ -23,3 +23,19 @@ test("comments in html, style and script are gone; legal comments, strings and l
   assert.match(out, /url\(.?assets\/x\.webp.?\)/, "css url lost");
   assert.ok(out.includes('"./three.js"'), "module import changed");
 });
+
+test("part markers come out of the script and say where each part starts in what ships", async () => {
+  const html =
+    "<script>/*! @@part a.js */\n(() => {\n  var a = 1; // one\n/*! @@part b.js */\n  var b = 2;\n})();\n</script>";
+  const found = {};
+  const out = await stripComments(html, found);
+  assert.ok(!out.includes("@@part"), "a marker shipped");
+  const script = out.slice("<script>".length, -"</script>".length);
+  assert.equal(found.length, script.length);
+  assert.deepEqual(
+    found.parts.map((p) => p.name),
+    ["a.js", "b.js"],
+  );
+  assert.ok(script.slice(found.parts[1].start).startsWith("var b"), "b starts at its code");
+  assert.equal(found.parts[0].end, found.parts[1].start);
+});
