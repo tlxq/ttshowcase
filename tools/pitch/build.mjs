@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 import { fontProblems } from "./fonts-used.mjs";
 import { nodeProblem } from "./need-node.mjs";
 import { fillParts, readParts } from "./paint-parts.mjs";
+import { stripComments } from "./strip-comments.mjs";
 import { threeBundle } from "./three-bundle.mjs";
 import { paths as numberPaths, savedNumbers } from "./saved-numbers.mjs";
 
@@ -190,7 +191,7 @@ const parts = {
 // the page's style and script come first, from their parts (pitch/paint/): they hold the __HAND__ etc. filled below
 let page = fillParts(
   readFileSync(join(root, "pitch/paint.src.html"), "utf8"),
-  readParts(join(root, "pitch/paint")),
+  readParts(join(root, "pitch/paint"), true),
 );
 for (const [key, value] of Object.entries(parts)) {
   if (!page.includes(key))
@@ -259,7 +260,13 @@ function withScriptRule(html) {
   return html.replace(at, `${at}<meta http-equiv="Content-Security-Policy" content="${rule}">\n`);
 }
 fontsOk(page, "the walk");
-writeFileSync(join(out, "paint.html"), withScriptRule(withBotId(page)));
+const shipped = {};
+writeFileSync(
+  join(out, "paint.html"),
+  withScriptRule(withBotId(await stripComments(page, shipped))),
+);
+// where each part of pitch/paint is in that page's script, for the coverage guard (tools/pitch/coverage.mjs)
+writeFileSync(join(out, "paint.layout.json"), JSON.stringify(shipped));
 
 // The front page (pitch, 11-20, landonorris.com's techniques): the same fonts and tokens, no 3D. /next/front on the
 // site. GSAP (ScrollTrigger) and Lenis go into the page from node_modules as inline scripts, so the script rule
@@ -283,7 +290,7 @@ let front = readFileSync(join(root, "pitch/front.src.html"), "utf8")
 if (/__[A-Z_]{3,}__/.test(front))
   throw new Error("pitch/front.src.html asks for a part the build doesn't fill");
 fontsOk(front, "the front");
-writeFileSync(join(out, "front.html"), withScriptRule(withBotId(front))); // the site copy below is changed first, then hashed
+writeFileSync(join(out, "front.html"), withScriptRule(withBotId(await stripComments(front)))); // the site copy below is changed first, then hashed
 // its product screens: /projects/ on the site (public/projects); the same path in the local pitch folder
 rmSync(join(out, "projects"), { force: true, recursive: true });
 symlinkSync(join(root, "public/projects"), join(out, "projects"));
@@ -320,7 +327,7 @@ if (process.argv.includes("--site")) {
   // the page's three.js import is relative to the page: on /next that would be /three.<hash>.js, so it is made /next/three.<hash>.js
   const onNext = nextPage.replaceAll(`"./${three.name}"`, `"/next/${three.name}"`);
   if (onNext === nextPage) throw new Error("Couldn't point the page's three.js at /next");
-  writeFileSync(join(site, "next.html"), withScriptRule(withBotId(onNext)));
+  writeFileSync(join(site, "next.html"), withScriptRule(withBotId(await stripComments(onNext))));
   const siteAssets = join(site, "next/assets");
   rmSync(siteAssets, { force: true, recursive: true });
   mkdirSync(siteAssets, { recursive: true });
@@ -334,10 +341,12 @@ if (process.argv.includes("--site")) {
     join(site, "next/front.html"),
     withScriptRule(
       withBotId(
-        front
-          .replace(/(["'`])assets\//g, "$1/next/assets/")
-          .replace(/(["'`])projects\//g, "$1/projects/")
-          .replace(/(["'`])paint\.html/g, "$1/next"),
+        await stripComments(
+          front
+            .replace(/(["'`])assets\//g, "$1/next/assets/")
+            .replace(/(["'`])projects\//g, "$1/projects/")
+            .replace(/(["'`])paint\.html/g, "$1/next"),
+        ),
       ),
     ),
   );

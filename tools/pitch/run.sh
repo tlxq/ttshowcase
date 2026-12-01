@@ -43,7 +43,7 @@ if [ -z "$only" ]; then
 fi
 [ -z "$plan" ] || exit 1 # --plan: exit 0 = nothing to run (said why), 1 = run it
 [ -f .cache/pitch/paint.html ] || { echo "Couldn't find the pitch build. Run: mise run pitch:build" >&2; exit 1; }
-grep -q "const SAVED_NUMBERS = {};" .cache/pitch/paint.html || { echo "The pitch build carries saved numbers, which the checks must not see. Run: PITCH_NUMBERS=off mise run pitch:build (mise run pitch:check does it)" >&2; exit 1; }
+grep -qE "const SAVED_NUMBERS ?= ?\{\};" .cache/pitch/paint.html || { echo "The pitch build carries saved numbers, which the checks must not see. Run: PITCH_NUMBERS=off mise run pitch:build (mise run pitch:check does it)" >&2; exit 1; }
 mkdir -p .cache/shots .cache/walk
 . tools/walk/graphics.sh || exit 1
 

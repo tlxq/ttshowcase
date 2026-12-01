@@ -403,7 +403,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
         <span class="cap">raddavarfruberga.se</span>
         <p class="count"><span class="n" aria-hidden="true">1,024</span><span class="sr">1,024</span> <span class="w">signatures</span></p>
         <p class="note" aria-hidden="true"><span>let them stay</span><svg viewBox="0 0 130 90"><path pathLength="1" d="M118 10 C 92 8, 52 22, 16 70"/><path pathLength="1" d="M16 70 L 17 50 M16 70 L 34 62"/></svg></p>
-        <div class="tall" data-speed="1"><img src="projects/raddavarfruberga-phone.webp" alt="The site on a phone" width="780" height="5233" loading="lazy"></div>
+        <div class="tall" data-speed="1"><img src="projects/raddavarfruberga-phone.webp" alt="The site on a phone" width="780" height="2050" loading="lazy"></div>
         <div class="txt">
           <span class="no">02 / 03 · Built alone, for a parents' group</span>
           <h3 id="p2">Rädda Vårfruberga</h3>
@@ -1318,7 +1318,7 @@ __LIBS__
       document.querySelectorAll(".mk").forEach((m) => extras.push(gsap.fromTo(m, { x: (+m.dataset.cx ? 1 : -1) * 16, y: (+m.dataset.cy ? 1 : -1) * 16, opacity: 0 }, { x: 0, y: 0, opacity: 0.55, ease: "power2.out",
         scrollTrigger: { trigger: m.big, start: "top 90%", end: "top 55%", scrub: true } })));
       const tall = document.querySelector(".tall img");
-      extras.push(gsap.to(tall, { yPercent: -60, ease: "none", scrollTrigger: { trigger: tall.parentElement, start: "top bottom", end: "bottom top", scrub: true } }));
+      extras.push(gsap.to(tall, { yPercent: -17, ease: "none", scrollTrigger: { trigger: tall.parentElement, start: "top bottom", end: "bottom top", scrub: true } }));
       return;
     }
     workTl = gsap.to(track, { x: () => -(track.scrollWidth - innerWidth), ease: "none", onUpdate: countFromSite, scrollTrigger: { trigger: work, start: "top top", end: "bottom bottom", scrub: true } });
@@ -1336,7 +1336,7 @@ __LIBS__
     extras.push(gsap.fromTo(film, { scale: 0.66 }, { scale: 1, ease: "power1.out", scrollTrigger: { trigger: film, containerAnimation: workTl, start: "left 85%", end: "left 25%", scrub: true } }));
     // the long raddavarfruberga shot scrolls inside its phone as it passes
     const tall = document.querySelector(".tall img");
-    extras.push(gsap.to(tall, { yPercent: -70, ease: "none", scrollTrigger: { trigger: tall.parentElement, containerAnimation: workTl, start: "left right", end: "right left", scrub: true } }));
+    extras.push(gsap.to(tall, { yPercent: -17, ease: "none", scrollTrigger: { trigger: tall.parentElement, containerAnimation: workTl, start: "left right", end: "right left", scrub: true } }));
   };
   // keyboard: a focused link inside the track brings its project to the screen (the page scrolls the track, which is
   // pinned; the stage itself can't scroll). One scroll pixel moves the track one pixel, so its place is its left edge
