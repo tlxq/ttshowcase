@@ -375,13 +375,7 @@
   [composer.renderTarget1, composer.renderTarget2].forEach(r => { r.depthTexture = new THREE.DepthTexture(); r.depthTexture.type = THREE.UnsignedIntType; });
   composer.addPass(new THREE.RenderPass(scene, camera));
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .35 / 3, .5, .92); composer.addPass(bloom);
-  // r147's bloom (kept): its glow buffers were 8-bit, so a bright spot counted as 1 at most, and its blurs were [3, 5, 7, 9, 11] wide. r187 has half-float buffers and blurs twice as wide: a lamp or a lit painting
-  // glowed far brighter and wider. The buffers are set back before the first draw (nothing is allocated yet); the blurs are made by the pass's own function.
-  // r187's composite also multiplies the glow by 3 (r147 did not), so the strength is .35 / 3: that was most of the glare.
-  { if (typeof bloom._getSeparableBlurMaterial !== "function") throw new Error("three.js's UnrealBloomPass changed: the r147 bloom in pitch/paint/20-intro.js no longer fits");
-    for (const t of [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) t.texture.type = THREE.UnsignedByteType;
-    bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace("gl_FragColor = mix( outputColor, texel, alpha );", "gl_FragColor = min( mix( outputColor, texel, alpha ), 1.0 ); // the 8-bit buffer's top"); bloom.materialHighPassFilter.needsUpdate = true;
-    bloom.separableBlurMaterials.forEach(m => m.dispose()); bloom.separableBlurMaterials = [3, 5, 7, 9, 11].map(k => bloom._getSeparableBlurMaterial(k)); }
+  THREE.legacyBloom(bloom, THREE.UnsignedByteType); // r147's bloom kept (pitch/three-legacy.js): 8-bit glow buffers, narrow blurs; its strength above is r147's .35 divided by the 3 r187's composite multiplies in
   const lens = new THREE.ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2() }, uFocus: { value: 6 }, uNear: { value: camera.near }, uFar: { value: camera.far }, uTime: { value: 0 }, uAper: { value: 1 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `

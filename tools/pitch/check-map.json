@@ -203,6 +203,14 @@
       "why": "the server every check loads the page from"
     },
     {
+      "match": "package.json",
+      "why": "the three.js version and the bundler are named here"
+    },
+    {
+      "match": "pitch/three-legacy.js",
+      "why": "keeps the r147 light and bloom on r187: every 3D moment"
+    },
+    {
       "match": "package-lock.json",
       "why": "tool versions change every check"
     },

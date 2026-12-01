@@ -15,6 +15,12 @@ export const ADDONS = {
   UnrealBloomPass: "postprocessing/UnrealBloomPass.js",
 };
 
+// ours: what keeps the r147 look (pitch/three-legacy.js), by the name the page uses
+export const EXTRAS = {
+  legacyLights: "pitch/three-legacy.js",
+  legacyBloom: "pitch/three-legacy.js",
+};
+
 /** The THREE.<Name>s the paint parts use, sorted. */
 export function namesUsed(dir) {
   const names = new Set();
@@ -25,8 +31,8 @@ export function namesUsed(dir) {
 }
 
 /** The entry file's text: one export line per name. */
-export function entry(names, known) {
-  const unknown = names.filter((n) => !(n in ADDONS) && !known.has(n));
+export function entry(names, known, root = "") {
+  const unknown = names.filter((n) => !(n in ADDONS) && !(n in EXTRAS) && !known.has(n));
   if (unknown.length)
     throw new Error(
       `pitch/paint uses THREE.${unknown.join(", THREE.")}, which three r187 has no export of. Rename it, or add an addon to ADDONS in tools/pitch/three-bundle.mjs`,
@@ -35,7 +41,9 @@ export function entry(names, known) {
     .map((n) =>
       n in ADDONS
         ? `export { ${n} } from "three/examples/jsm/${ADDONS[n]}";`
-        : `export { ${n} } from "three";`,
+        : n in EXTRAS
+          ? `export { ${n} } from ${JSON.stringify(join(root, EXTRAS[n]))};`
+          : `export { ${n} } from "three";`,
     )
     .join("\n");
 }
@@ -45,7 +53,7 @@ export async function threeBundle(root) {
   const known = new Set(Object.keys(await import("three")));
   const names = namesUsed(join(root, "pitch/paint"));
   const out = await build({
-    stdin: { contents: entry(names, known), resolveDir: root, loader: "js" },
+    stdin: { contents: entry(names, known, root), resolveDir: root, loader: "js" },
     bundle: true,
     format: "esm",
     target: "es2022",

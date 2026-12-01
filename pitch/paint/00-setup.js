@@ -11,15 +11,7 @@
       + '<p class="ways"><a href="mailto:hello@ttdevs.com">hello@ttdevs.com</a><a href="https://github.com/tlxq" target="_blank" rel="noopener">GitHub ↗</a><a href="https://linkedin.com/in/tlxq" target="_blank" rel="noopener">LinkedIn ↗</a></p></div>'); return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth / innerHeight < .8 ? 3 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
-  // The light model of three.js r147 (renderer.useLegacyLights, removed in r155), kept: every light's colour was times PI, and a light with a cut-off fell off as (1 - distance / cut-off) ^ decay (none at all with no cut-off).
-  // Every light number in this page was tuned to that. It is put back once, in the shader chunks, so no intensity here changes; tuning the real lights is its own step. The sky's light (the environment map) is not touched: it had the same PI in both.
-  { const C = THREE.ShaderChunk, swap = (k, from, to) => { const t = C[k].replace(from, () => to); if (t === C[k]) throw new Error("three.js's " + k + " chunk changed: the legacy lights in pitch/paint/00-setup.js no longer fit"); C[k] = t; };
-    swap("lights_pars_begin", "vec3 irradiance = ambientLightColor;", "vec3 irradiance = ambientLightColor * PI;");
-    swap("lights_pars_begin", "vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );", "vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight ) * PI;");
-    swap("lights_pars_begin", /float getDistanceAttenuation\([^)]*\)\s*\{[\s\S]*?return distanceFalloff;\s*\}/, "float getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );\n\treturn 1.0;\n}");
-    swap("lights_pars_begin", "light.color = directionalLight.color;", "light.color = directionalLight.color * PI;");
-    swap("lights_pars_begin", "light.color = pointLight.color;", "light.color = pointLight.color * PI;");
-    swap("lights_pars_begin", "light.color = spotLight.color * spotAttenuation;", "light.color = spotLight.color * spotAttenuation * PI;"); }
+  THREE.legacyLights(THREE.ShaderChunk); // the light model of three.js r147, kept (pitch/three-legacy.js): no light number in this page changed
   // loading progress for the bucket: every texture goes through the default manager
   let loadFrac = 0; THREE.DefaultLoadingManager.onProgress = (u, a, b) => { loadFrac = a / b; };
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080a); scene.fog = new THREE.FogExp2(0x0d0f13, .04);
@@ -31,9 +23,10 @@
   const pmrem = new THREE.PMREMGenerator(renderer);
   // since r163 a material's envMapIntensity only counts when the material holds the map itself (the scene's environment is read at scene.environmentIntensity, 1): the materials that set their own
   // take ENVT, the sky's map. It is made now as an empty (dark) map of the sky's size and filled in place when env.jpg arrives, so nothing is rebuilt then.
-  const envRT = pmrem.fromScene(new THREE.Scene(), 0, .1, 10, { size: 256 }), ENVT = envRT.texture;
+  const ENV_SIZE = 256; // a quarter of env.jpg's width: fromEquirectangular(t, envRT) fills a map of that size (checked when the picture arrives)
+  const envRT = pmrem.fromScene(new THREE.Scene(), 0, .1, 10, { size: ENV_SIZE }), ENVT = envRT.texture;
   let envFailed = false; // the sky's file did not come: the start goes on without it (nothing waits for it)
-  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { LOADER.release("assets/env.jpg"); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.environment = pmrem.fromEquirectangular(t, envRT).texture; t.dispose(); }, undefined, () => { envFailed = true; }), () => { envFailed = true; });
+  LOADER.url("assets/env.jpg", { group: "start", prio: 1 }).then(u => new THREE.TextureLoader().load(u, t => { LOADER.release("assets/env.jpg"); if (t.image.width / 4 !== ENV_SIZE) throw new Error("assets/env.jpg is " + t.image.width + " px wide: the sky's placeholder map is made for " + ENV_SIZE * 4); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.environment = pmrem.fromEquirectangular(t, envRT).texture; t.dispose(); }, undefined, () => { envFailed = true; }), () => { envFailed = true; });
 
   // the wall: scanned concrete (Poly Haven concrete_wall_003, CC0)
   const tl = new THREE.TextureLoader(), maxAniso = renderer.capabilities.getMaxAnisotropy();
