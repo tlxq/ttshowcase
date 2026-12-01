@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Proves the security rules are on the built site (out/), served by tools/serve.py with vercel.json's headers: the page
-# rules (CSP: no framing, no plugins, scripts only from here, and every inline script by its hash, never 'unsafe-inline'), Permissions-Policy, nosniff; /next's own
-# script rule matches its inline script by hash; security.txt is there and not out of date. Part of `mise run check`.
+# rules (CSP: no framing, no plugins, scripts only from here, and every inline script by its hash, never 'unsafe-inline'), Permissions-Policy, nosniff; the front's and
+# the walk's own script rule match their inline scripts by hash; the old addresses redirect for good, to pages that exist; security.txt is there and not out of date. Part of `mise run check`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -f out/next.html ] || { echo "header-check: no out/next.html. Run: mise run build" >&2; exit 1; }
+[ -f out/showcase.html ] || { echo "header-check: no out/showcase.html. Run: mise run build" >&2; exit 1; }
 
 port=$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-key="check-$RANDOM$RANDOM"
-PREVIEW_KEY="$key" SERVE_DIR=out python3 -I tools/serve.py 127.0.0.1 "$port" >/dev/null 2>&1 &
+SERVE_DIR=out python3 -I tools/serve.py 127.0.0.1 "$port" >/dev/null 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null' EXIT
 base="http://127.0.0.1:$port"
@@ -18,9 +17,8 @@ fail=0
 no() { echo "header-check: $*" >&2; fail=1; }
 jar=$(mktemp)
 trap 'kill "$server" 2>/dev/null; rm -f "$jar"' EXIT
-curl -s -o /dev/null -c "$jar" "$base/next?key=$key"
-for p in / /admin /no-such-page /next; do
-  h=$(curl -sI -b "$jar" "$base$p" | tr -d '\r')
+for p in / /admin /no-such-page /showcase; do
+  h=$(curl -sI "$base$p" | tr -d '\r')
   csp=$(grep -i '^content-security-policy:' <<<"$h" || true)
   [ -n "$csp" ] || { no "$p has no Content-Security-Policy"; continue; }
   for want in "frame-ancestors 'none'" "object-src 'none'" "base-uri 'self'" "default-src 'self'"; do
@@ -38,19 +36,19 @@ for p in / /admin /no-such-page /next; do
   grep -qi '^x-frame-options: DENY' <<<"$h" || no "$p can be framed (no X-Frame-Options: DENY)"
 done
 
-# the CSP manifest is code the middleware imports, never a public file: one would list /next, /next/front, /admin and /wall (audit N-42)
+# the CSP manifest is code the middleware imports, never a public file: one would list /showcase and /admin (audit N-42)
 find out -name 'csp-manifest*' | grep -q . && no "a CSP manifest file is in out/ (it would be public): $(find out -name 'csp-manifest*' | head -3 | tr '\n' ' ')"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/csp-manifest.json")" = 404 ] || no "/csp-manifest.json is served (the manifest must be built into the middleware, not a public file)"
-grep -rlE '"/(next/front|admin|wall)":' out --include='*.json' | grep -q . && no "a public .json file lists the private paths (/next/front, /admin, /wall): $(grep -rlE '"/(next/front|admin|wall)":' out --include='*.json' | head -3 | tr '\n' ' ')"
+grep -rlE '"/(showcase|admin)":' out --include='*.json' | grep -q . && no "a public .json file lists the pages' script hashes (/showcase, /admin): $(grep -rlE '"/(showcase|admin)":' out --include='*.json' | head -3 | tr '\n' ' ')"
 
 # every page's header CSP: no 'unsafe-inline' for scripts, and the hash of every inline script it carries (the build's
 # manifest is not trusted: the hashes are worked out again here from the page itself)
-python3 -I - out "$base" "$key" <<'PY' || fail=1
+python3 -I - out "$base" <<'PY' || fail=1
 import base64, hashlib, pathlib, re, sys, urllib.request
-out, base, key = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+out, base = pathlib.Path(sys.argv[1]), sys.argv[2]
 bad = []
 def head(path):
-    req = urllib.request.Request(base + path, headers={"Cookie": "next_key=" + key})
+    req = urllib.request.Request(base + path)
     try:
         r = urllib.request.urlopen(req)
     except urllib.error.HTTPError as e:
@@ -92,31 +90,31 @@ if bad:
     sys.exit("header-check: " + "\n".join(bad))
 PY
 
-# /next: its meta rule names the hash of exactly the inline script it carries
-python3 -I - out/next.html <<'PY' || fail=1
-import base64, hashlib, re, sys
-page = open(sys.argv[1], encoding="utf-8").read()
-rule = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', page)
-if not rule:
-    sys.exit("header-check: /next has no script rule of its own")
-named = set(re.findall(r"'(sha256-[^']+)'", rule.group(1)))
-inline = {"sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in re.findall(r'<script(?: type="module")?>([\s\S]*?)</script>', page)}
-if not inline or named != inline:
-    sys.exit("header-check: /next's script rule doesn't match its inline scripts (tools/pitch/build.mjs)")
-import json
-if "url(data:font" in page and not re.search(r"font-src [^;]*data:", json.load(open(".cache/csp-manifest.json", encoding="utf-8"))["/next"]):
-    sys.exit("header-check: /next embeds its fonts as data:, but the site's font-src doesn't allow data: (tools/csp/manifest.mjs)")
-if "'unsafe-inline'" in rule.group(1) or "'unsafe-eval'" in rule.group(1):
-    sys.exit("header-check: /next's script rule allows any inline script")
+# the front (/) and the walk (/showcase): each one's meta rule names the hash of exactly the inline scripts it carries
+python3 -I - out/index.html / out/showcase.html /showcase <<'PY' || fail=1
+import base64, hashlib, json, re, sys
+for file, name in zip(sys.argv[1::2], sys.argv[2::2]):
+    page = open(file, encoding="utf-8").read()
+    rule = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', page)
+    if not rule:
+        sys.exit(f"header-check: {name} has no script rule of its own")
+    named = set(re.findall(r"'(sha256-[^']+)'", rule.group(1)))
+    inline = {"sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() for s in re.findall(r'<script(?: type="module")?>([\s\S]*?)</script>', page)}
+    if not inline or named != inline:
+        sys.exit(f"header-check: {name}'s script rule doesn't match its inline scripts (tools/pitch/build.mjs)")
+    if "url(data:font" in page and not re.search(r"font-src [^;]*data:", json.load(open(".cache/csp-manifest.json", encoding="utf-8"))[name]):
+        sys.exit(f"header-check: {name} embeds its fonts as data:, but the site's font-src doesn't allow data: (tools/csp/manifest.mjs)")
+    if "'unsafe-inline'" in rule.group(1) or "'unsafe-eval'" in rule.group(1):
+        sys.exit(f"header-check: {name}'s script rule allows any inline script")
 PY
 
 # caching (N-31): only the content-hashed files under /_next/static/ are cached for good; every page stays "ask again"
-# (the walk's /next/assets, /projects and /images keep fixed names, so a repainted picture must reach returning visitors: no long cache for them)
+# (the pages' /assets, /projects and /images keep fixed names, so a repainted picture must reach returning visitors: no long cache for them)
 hashed=$(cd out && find _next/static -type f -name '*.js' | sort | head -1)
 [ -n "$hashed" ] || no "no hashed script in out/_next/static to check the cache rule on"
 cc=$(curl -sI "$base/$hashed" | tr -d '\r' | grep -i '^cache-control:' || true)
 grep -qiE 'max-age=31536000' <<<"$cc" && grep -qi 'immutable' <<<"$cc" || no "/$hashed (content-hashed) is not cached for good: '${cc:-no Cache-Control}'"
-for p in / /privacy /index.html /privacy.html; do
+for p in / /showcase /privacy /index.html /showcase.html /privacy.html; do
   cc=$(curl -sI "$base$p" | tr -d '\r' | grep -i '^cache-control:' || true)
   grep -qiE 'immutable|max-age=([1-9])' <<<"$cc" && no "$p (a page) must not be cached for good: '$cc'"
   grep -qiE 'no-cache|no-store|max-age=0' <<<"$cc" || no "$p (a page) has no revalidating Cache-Control: '${cc:-none}'"
@@ -131,7 +129,10 @@ alt=$(node -e 'import("./src/head/head.ts").then((m) => process.stdout.write(m.S
 want=$(cat tools/icons/favicon.source.sha256 2>/dev/null || true)
 [ "$(sha256sum out/icon.svg | cut -d' ' -f1)" = "$want" ] ||
   no "public/favicon.ico is stale: the tab icon changed. Run: npm run build; node tools/icons/favicon.mjs --render (re-makes tools/icons/assets/mark-16.png and mark-32.png, the hash and public/favicon.ico); cp out/icon.svg tools/icons/mark.svg; have Tom approve the new marks; commit all of them. The 48 px piece (tools/icons/assets/piece-48.png) and the apple piece (app/apple-icon.png/assets/piece-180.png) are approved pictures: they stay until Tom approves new ones"
-DESC="$desc" ALT="$alt" python3 -I - out <<'PY' || fail=1
+walk_title=$(node -e 'import("./src/head/head.ts").then((m) => process.stdout.write(m.WALK_TITLE))')
+walk_path=$(node -e 'import("./src/head/head.ts").then((m) => process.stdout.write(m.WALK_PATH))')
+[ -n "$walk_title" ] && [ -n "$walk_path" ] || no "could not read WALK_TITLE and WALK_PATH from src/head/head.ts"
+DESC="$desc" ALT="$alt" WALK_TITLE="$walk_title" WALK_PATH="$walk_path" python3 -I - out <<'PY' || fail=1
 import html as htmllib, os, pathlib, re, sys, json
 out = pathlib.Path(sys.argv[1])
 bad = []
@@ -147,16 +148,22 @@ def title(html):
     return m.group(1) if m else ""
 def noindex(html):
     return any("noindex" in t for t in re.findall(r'<meta name="robots" content="([^"]*)"', html))
-for name, private in [("index.html", False), ("privacy.html", False), ("admin.html", True), ("wall.html", True), ("404.html", True)]:
+for name, private in [("index.html", False), ("showcase.html", False), ("privacy.html", False), ("admin.html", True), ("404.html", True)]:
     html = page(name)
     t = title(html)
     if name == "index.html":
         if t != "Tom Larsson, product engineer": bad.append(f"{name}: title is '{t}'")
+    elif name == "showcase.html":
+        if t != os.environ["WALK_TITLE"]: bad.append(f"{name}: title is '{t}', not WALK_TITLE of src/head/head.ts")
     elif not re.fullmatch(r"[^·<>]+ · Tom Larsson", t):
         bad.append(f"{name}: title '{t}' is not 'Page · Tom Larsson'")
     if noindex(html) != private:
         bad.append(f"{name}: " + ("private page without noindex" if private else "public page with noindex"))
-    if '<meta name="theme-color" content="#' not in html: bad.append(f"{name}: no theme-color")
+    if name not in ("index.html", "showcase.html") and '<meta name="theme-color" content="#' not in html: bad.append(f"{name}: no theme-color")
+    if name in ("index.html", "showcase.html"):
+        want = "https://ttdevs.com/" if name == "index.html" else "https://ttdevs.com" + os.environ["WALK_PATH"]
+        if re.findall(r'<link rel="canonical" href="([^"]*)">', html) != [want]: bad.append(f"{name}: the canonical is not {want}")
+        if re.findall(r'<meta property="og:url" content="([^"]*)">', html) != [want]: bad.append(f"{name}: og:url is not {want}")
     blocks = re.findall(r'<script type="application/ld\+json">([^<]*)</script>', html)
     if len(blocks) != (1 if name == "index.html" else 0):
         bad.append(f"{name}: {len(blocks)} structured data blocks")
@@ -185,15 +192,34 @@ if (out / "icon.svg").read_bytes() != pathlib.Path("tools/icons/mark.svg").read_
 if (out / "apple-icon.png").read_bytes() != pathlib.Path("app/apple-icon.png/assets/piece-180.png").read_bytes(): bad.append("apple-icon.png is not the approved piece-180.png")
 if (out / "share.jpg").read_bytes() != pathlib.Path("pitch/assets/share.jpg").read_bytes(): bad.append("share.jpg differs from the new front's pitch/assets/share.jpg")
 locs = re.findall(r"<loc>([^<]*)</loc>", (out / "sitemap.xml").read_text(encoding="utf-8"))
-if sorted(locs) != ["https://ttdevs.com/", "https://ttdevs.com/privacy"]:
+if sorted(locs) != ["https://ttdevs.com/", "https://ttdevs.com/privacy", "https://ttdevs.com/showcase"]:
     bad.append(f"sitemap.xml lists {locs}")
 ico = (out / "favicon.ico").read_bytes()
 if ico[:4] != b"\0\0\1\0" or ico[4] != 3: bad.append("favicon.ico is not an icon with 3 sizes")
 if bad: sys.exit("header-check: " + "\n".join(bad))
 PY
-for p in /admin /next; do
-  grep -qi 'noindex' <(curl -sI -b "$jar" "$base$p" | tr -d '\r' | grep -i '^x-robots-tag:') || no "$p sends no noindex header"
+grep -qi 'noindex' <(curl -sI "$base/admin" | tr -d '\r' | grep -i '^x-robots-tag:') || no "/admin sends no noindex header"
+# the public pages send none (a host that is not ttdevs.com, a Vercel preview, gets it from vercel.json's host rule, which this server leaves out)
+for p in / /showcase; do
+  ! grep -qi 'noindex' <(curl -sI "$base$p" | tr -d '\r' | grep -i '^x-robots-tag:') || no "$p sends a noindex header"
 done
+# the old addresses move for good (N-55), in one hop, to a page that exists; the host rule for previews stays
+node -e '
+const v = require("./vercel.json"), fs = require("fs");
+const want = { "/look": "/", "/wall": "/", "/next": "/showcase", "/next/front": "/", "/next/assets/:path*": "/assets/:path*" };
+const bad = [];
+for (const [from, to] of Object.entries(want)) {
+  const r = (v.redirects ?? []).find((x) => x.source === from);
+  if (!r || r.destination !== to || r.permanent !== true) bad.push(from + " should redirect for good to " + to + ": " + JSON.stringify(r));
+}
+for (const r of v.redirects ?? []) if (!(r.source in want)) bad.push("an unexpected redirect " + r.source);
+for (const to of ["index.html", "showcase.html"]) if (!fs.existsSync("out/" + to)) bad.push("no out/" + to);
+for (const r of v.redirects ?? []) if (v.redirects.some((o) => o.source === r.destination)) bad.push(r.source + " goes through a second redirect");
+const hdr = (v.headers ?? []).filter((h) => /^\/next/.test(h.source));
+if (hdr.length) bad.push("a header block for " + hdr[0].source + " is left");
+if (!(v.headers ?? []).some((h) => (h.missing ?? []).some((m) => m.type === "host" && m.value === "ttdevs.com") && h.headers.some((x) => x.key === "X-Robots-Tag" && /noindex/.test(x.value)))) bad.push("the noindex rule for hosts other than ttdevs.com is gone (previews)");
+if (bad.length) { console.error("header-check: " + bad.join("\nheader-check: ")); process.exit(1); }' || no "redirects or noindex rules in vercel.json"
+
 cc=$(curl -sI "$base/favicon.ico" | tr -d '\r' | grep -i '^cache-control:' || true)
 grep -qiE 'max-age=([1-9][0-9]{4,})' <<<"$cc" || no "/favicon.ico has no long cache: '${cc:-none}'"
 
@@ -214,5 +240,5 @@ if (!base || !has(base + "/a-4-a/c.js", "https://api.vercel.com/bot-protection/"
   { console.error("header-check: BotID loads from " + base + ", but vercel.json has no rewrite for it (README of botid)"); process.exit(1); }' ||
   no "BotID's rewrites"
 
-[ "$fail" = 0 ] && echo "header-check: page rules, /next's script hash, security.txt and BotID's rewrites in place"
+[ "$fail" = 0 ] && echo "header-check: page rules, the front's and the walk's script hash, redirects, security.txt and BotID's rewrites in place"
 exit "$fail"

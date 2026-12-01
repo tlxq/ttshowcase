@@ -62,7 +62,7 @@ export const TAG_LIMITS = {
 };
 
 /** Where the wall is on the site: the mail's second link opens it on the wall itself. One constant, so the launch can move it. */
-export const WALL_PATH = "/next";
+export const WALL_PATH = "/showcase";
 
 /**
  * How low a tag's middle may sit. A visitor's frame is kept inside the visitor area (the pitch's AREA: the wall's ground, -2.2 m, plus

@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# Opens /next, the new site behind its secret link: once per browser, then the cookie remembers it.
-#   tools/next.sh live   ttdevs.com/next (Vercel)
+# Opens the walk, /showcase (public since go-live, Tom 12-01; it was /next behind a key before).
+#   tools/next.sh live   ttdevs.com/showcase (Vercel)
 #   tools/next.sh dev    this PC's Tailscale dev server (mise run dev), port from PORT (default 3000)
 #   tools/next.sh preview [PR#]   a PR's Vercel preview (the current branch's PR when none is named): prints the link and a QR
 # --print (anywhere in the line) or NEXT_PRINT=1 prints the link instead of opening a browser: for the phone, and for scripts
-# and checkers, which must never get a browser tab on the desk. The key comes from Proton Pass via ttpass sync.
+# and checkers, which must never get a browser tab on the desk. A preview stays closed to everyone else (Vercel's login):
+# the link carries its bypass secret from Proton Pass via ttpass sync.
 set -euo pipefail
 print="${NEXT_PRINT:-}"
 args=()
 for a in "$@"; do if [ "$a" = --print ]; then print=1; else args+=("$a"); fi; done
 set -- "${args[@]+"${args[@]}"}"
-key_file="$HOME/.config/ttdevs/ttshowcase-next.key"
-[ -r "$key_file" ] || { echo "Couldn't find /next's key in $key_file. Run: ttpass sync" >&2; exit 1; }
 if [ "${1:-}" = preview ]; then
   # Previews sit behind Vercel's login. The bypass secret (Protection Bypass for Automation) lets the phone in.
   # The link holds secrets, so it goes to the terminal only, never into a file or log.
@@ -32,11 +31,10 @@ rows = [d for d in json.loads(raw[raw.index("{"):])["deployments"] if d.get("sta
 if rows: print(rows[0]["meta"].get("branchAlias") or rows[0]["url"])') || true
   [ -n "$host" ] || { echo "Couldn't find a ready preview for $branch. Wait for Vercel to build the PR, then run this again" >&2; exit 1; }
   quote() { python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read().strip(), safe=""))'; }
-  next_key=$(quote <"$key_file")
   if [ -r "$bypass_file" ]; then
-    url="https://$host/next?x-vercel-protection-bypass=$(quote <"$bypass_file")&x-vercel-set-bypass-cookie=true&key=$next_key"
+    url="https://$host/showcase?x-vercel-protection-bypass=$(quote <"$bypass_file")&x-vercel-set-bypass-cookie=true"
   else
-    url="https://$host/next?key=$next_key"
+    url="https://$host/showcase"
     echo "Couldn't find the bypass secret in $bypass_file, so this link stops at Vercel's login." >&2
     echo "Create it in Vercel > Settings > Deployment Protection > Protection Bypass for Automation, save it in Pass as \"Dev/ttshowcase vercel bypass\", then run: ttpass sync" >&2
   fi
@@ -52,12 +50,11 @@ case "${1:-live}" in
     base="http://$name:${PORT:-3000}" ;;
   *) echo "Usage: tools/next.sh live|dev [--print] | preview [PR#]  (NEXT_PRINT=1 is the same as --print)" >&2; exit 2 ;;
 esac
-# percent-encoded: Pass may put symbols in the key
-url="$base/next?key=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read().strip(), safe=""))' <"$key_file")"
+url="$base/showcase"
 if [ -n "$print" ]; then
   echo "$url"
   if command -v qrencode >/dev/null; then qrencode -t ansiutf8 "$url"; fi # as an if: a bare && made the script end with 1 on a PC without qrencode
 else
   xdg-open "$url" >/dev/null 2>&1 &
-  echo "Opened $base/next in the browser"
+  echo "Opened $url in the browser"
 fi

@@ -33,19 +33,6 @@
       ]
     },
     {
-      "source": "/next(.*)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
-          "key": "Cache-Control",
-          "value": "private, no-store"
-        }
-      ]
-    },
-    {
       "source": "/favicon.ico",
       "headers": [
         {
@@ -117,12 +104,27 @@
     {
       "source": "/look",
       "destination": "/",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/wall",
       "destination": "/",
-      "permanent": false
+      "permanent": true
+    },
+    {
+      "source": "/next",
+      "destination": "/showcase",
+      "permanent": true
+    },
+    {
+      "source": "/next/front",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/next/assets/:path*",
+      "destination": "/assets/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [

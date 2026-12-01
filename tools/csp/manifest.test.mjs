@@ -29,7 +29,7 @@ test("the policy names the hashes and never allows any inline script", () => {
 test("file names become the addresses Vercel serves", () => {
   assert.equal(pathOf("index.html"), "/");
   assert.equal(pathOf("privacy.html"), "/privacy");
-  assert.equal(pathOf("next/front.html"), "/next/front");
+  assert.equal(pathOf("showcase.html"), "/showcase");
   assert.equal(pathOf("a/index.html"), "/a");
 });
 

@@ -7,7 +7,12 @@ import {
   NOINDEX,
   PRIVATE_PATHS,
   PUBLIC_PAGES,
+  SITE,
+  SHARE_ALT,
   SHARE_IMAGE,
+  WALK_DESCRIPTION,
+  WALK_PATH,
+  WALK_TITLE,
   pageTitle,
   personJsonLd,
   personJsonLdText,
@@ -25,10 +30,58 @@ test("the description is Tom's text, and it is written in one place", () => {
     "Tom Larsson, product engineer from Sweden. I build and run web and mobile products myself, from sketch to live, with AI in the work every day.",
   );
   assert.equal(FRONT_TITLE, "Tom Larsson, product engineer");
-  const front = read("app/page.tsx");
-  assert.doesNotMatch(front, /product engineer from/); // no second copy
-  assert.match(front, /twitter: \{\s*card: "summary_large_image",\s*title,\s*description,/);
-  assert.match(front, /openGraph: \{[\s\S]*title,\s*description,/);
+  assert.equal(WALK_TITLE, "The walk · Tom Larsson");
+  // the front (/) and the walk (/showcase) are the pitch pages; their heads carry these words, each once, never another text
+  const meta = (html: string, tag: string) =>
+    [...html.matchAll(new RegExp(`<meta ${tag} content="([^"]*)">`, "g"))].map((m) => m[1]);
+  const front = read("pitch/front.src.html");
+  assert.match(front, new RegExp(`<title>${FRONT_TITLE}</title>`));
+  for (const tag of [
+    'name="description"',
+    'property="og:description"',
+    'name="twitter:description"',
+  ])
+    assert.deepEqual(meta(front, tag), [DESCRIPTION], `front ${tag}`);
+  for (const tag of ['property="og:title"', 'name="twitter:title"'])
+    assert.deepEqual(meta(front, tag), [FRONT_TITLE], `front ${tag}`);
+  const walk = read("pitch/paint.src.html");
+  assert.match(walk, new RegExp(`<title>${WALK_TITLE}</title>`));
+  for (const tag of [
+    'name="description"',
+    'property="og:description"',
+    'name="twitter:description"',
+  ])
+    assert.deepEqual(meta(walk, tag), [WALK_DESCRIPTION], `walk ${tag}`);
+  for (const tag of ['property="og:title"', 'name="twitter:title"'])
+    assert.deepEqual(meta(walk, tag), [WALK_TITLE], `walk ${tag}`);
+  assert.ok(WALK_DESCRIPTION.length >= 100, "LinkedIn wants 100 characters or more");
+});
+
+test("each public page names its own address, and none says noindex (go-live, Tom 12-01)", () => {
+  for (const [file, address] of [
+    ["pitch/front.src.html", SITE + "/"],
+    ["pitch/paint.src.html", SITE + WALK_PATH],
+  ] as const) {
+    const html = read(file);
+    assert.deepEqual(
+      [...html.matchAll(/<link rel="canonical" href="([^"]*)">/g)].map((m) => m[1]),
+      [address],
+      file,
+    );
+    assert.deepEqual(
+      [...html.matchAll(/<meta property="og:url" content="([^"]*)">/g)].map((m) => m[1]),
+      [address],
+      file,
+    );
+    assert.doesNotMatch(html, /<meta name="robots"/, file);
+    for (const tag of [
+      'name="twitter:card" content="summary_large_image"',
+      `name="twitter:image" content="${SHARE_IMAGE}"`,
+      `property="og:image" content="${SHARE_IMAGE}"`,
+    ])
+      assert.ok(html.includes(`<meta ${tag}>`), `${file}: ${tag}`);
+    assert.ok(html.includes(`content="${SHARE_ALT}"`), file);
+  }
 });
 
 test("the JSON-LD block is valid JSON with exactly the approved fields", () => {
@@ -63,7 +116,12 @@ test("the JSON-LD block is valid JSON with exactly the approved fields", () => {
 test("the block is data for the CSP: it needs no hash, and the front page carries it once", () => {
   const html = `<script type="application/ld+json">${personJsonLdText()}</script>`;
   assert.deepEqual(inlineHashes(html), []);
-  assert.equal((read("app/page.tsx").match(/application\/ld\+json/g) ?? []).length, 1);
+  const front = read("pitch/front.src.html");
+  assert.equal((front.match(/application\/ld\+json/g) ?? []).length, 1);
+  // the front's block is the approved one, field for field (src/head/head.ts)
+  const inPage = /<script type="application\/ld\+json">([^<]*)<\/script>/.exec(front)?.[1] ?? "";
+  assert.deepEqual(JSON.parse(inPage), JSON.parse(personJsonLdText()));
+  assert.equal((read("pitch/paint.src.html").match(/ld\+json/g) ?? []).length, 0);
   assert.doesNotMatch(read("app/layout.tsx"), /ld\+json/);
 });
 
@@ -80,7 +138,6 @@ test("every other page is 'Page · Tom Larsson'", () => {
   for (const [file, name] of [
     ["app/privacy/page.tsx", "Privacy"],
     ["app/admin/page.tsx", "Sign in"],
-    ["app/wall/page.tsx", "The wall"],
     ["app/not-found.tsx", "Page not found"],
   ] as const) {
     assert.match(read(file), new RegExp(`title: pageTitle\\("${name}"\\)`), file);
@@ -89,13 +146,13 @@ test("every other page is 'Page · Tom Larsson'", () => {
 
 test("private pages say noindex, and no private path is in the sitemap list", () => {
   assert.deepEqual(NOINDEX, { index: false, follow: false });
-  for (const file of ["app/admin/page.tsx", "app/wall/page.tsx"]) {
+  for (const file of ["app/admin/page.tsx"]) {
     assert.match(read(file), /robots: NOINDEX/, file);
   }
   const headers: { source: string; headers: { key: string; value: string }[] }[] = JSON.parse(
     read("vercel.json"),
   ).headers;
-  for (const source of ["/admin", "/next(.*)"]) {
+  for (const source of ["/admin"]) {
     const rule = headers.find((h) => h.source === source);
     assert.match(
       rule?.headers.find((h) => h.key === "X-Robots-Tag")?.value ?? "",
@@ -103,7 +160,7 @@ test("private pages say noindex, and no private path is in the sitemap list", ()
       source,
     );
   }
-  assert.deepEqual([...PUBLIC_PAGES], ["/", "/privacy"]);
+  assert.deepEqual([...PUBLIC_PAGES], ["/", "/showcase", "/privacy"]);
   for (const page of PUBLIC_PAGES as readonly string[]) {
     assert.ok(!PRIVATE_PATHS.some((p) => page === p || page.startsWith(p + "/")), page);
   }

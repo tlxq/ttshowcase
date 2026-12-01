@@ -13,8 +13,8 @@ export const COMMANDS = [
   },
   { name: "dev", about: "live editing on Tailscale, link + QR", menu: true },
   { name: "pitch", about: "the paint walk with your own local tag wall", menu: true },
-  { name: "next", about: "open /next: live, dev, or preview [PR]", menu: true },
-  { name: "check", about: "the whole check, or one part: check walk look-phone", menu: true },
+  { name: "next", about: "open the walk (/showcase): live, dev, or preview [PR]", menu: true },
+  { name: "check", about: "the whole check, or one part: check walk front-phone", menu: true },
   { name: "doctor", about: "is this PC ready", menu: true },
   { name: "status", about: "branch, what runs, what's live, saved passes", menu: false },
   { name: "stop", about: "stop what showcase started: stop [dev|pitch]", menu: true },
@@ -48,7 +48,7 @@ export const HELP = {
     "showcase pitch",
   ],
   next: [
-    "Opens /next behind its key: live (ttdevs.com), dev (this PC's dev server) or a PR's preview with a QR.",
+    "Opens the walk, /showcase: live (ttdevs.com), dev (this PC's dev server) or a PR's preview with a QR.",
     "showcase next",
     "showcase next dev --print",
     "showcase next preview 45",
@@ -57,7 +57,7 @@ export const HELP = {
     "The whole check before a PR: code, then the walks, then the pitch checks. A part that passed on these files is skipped.",
     "showcase check",
     "showcase check --quick",
-    "showcase check walk look-phone",
+    "showcase check walk front-phone",
     "showcase check pitch contrast-phone",
   ],
   doctor: [

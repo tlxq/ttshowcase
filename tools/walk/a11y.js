@@ -1,5 +1,5 @@
 async page=>{ const errs=[], res={errs};
- // Accessibility: axe-core on the built front page and /wall (at this width), then again with reduced motion.
+ // Accessibility: axe-core on the built front page (/) and the 404 page (at this width), then again with reduced motion.
  // Serious and critical findings fail the walk; lesser ones are only listed.
  res.found={};
  // The 404 page (a static host serves it at /404.html) has a tab title of its own, not the bare address.
@@ -12,7 +12,7 @@ async page=>{ const errs=[], res={errs};
  if(res.notFound.ways.join()!=='Back to the start'||res.notFound.tapH<48||res.notFound.labelPx<13||!res.notFound.struck||res.notFound.addressPx<13||res.notFound.sayPx<13) errs.push('the 404 page has not one "Back to the start" of 48 px, a struck address and 13 px text: '+JSON.stringify(res.notFound));
  if(!res.notFound.noBar) errs.push('the 404 address still has a bar over its letters');
  const run=async(label)=>{
-  for(const p of ['/','/wall.html','/404.html']){
+  for(const p of ['/','/404.html']){
    await page.goto('__WALK_URL__'+p); await page.waitForTimeout(2500);
    // axe goes in by evaluate, not as a script tag: the page's CSP (no inline scripts) blocks a tag but not the test runner
    await page.evaluate(__AXE_SOURCE__);

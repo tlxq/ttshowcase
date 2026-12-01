@@ -16,12 +16,21 @@ export const DESCRIPTION =
 /** Every other page: "Page · Tom Larsson". */
 export const pageTitle = (page: string) => `${page} · ${NAME}`;
 
-/** Pages meant for search, with the address each one is listed under (sitemap.xml). */
-export const PUBLIC_PAGES = ["/", "/privacy"] as const;
+/** The walk's address (Tom 12-01): the front is /, the walk along the wall is /showcase. */
+export const WALK_PATH = "/showcase";
 
-/** Pages and files search must never list: Tom's sign-in, the wall (it redirects to the front), the closed /next and its
- * sub-pages. The page's own robots tag says it, and vercel.json sends the same as a header for /admin and /next. */
-export const PRIVATE_PATHS = ["/admin", "/wall", "/next"] as const;
+/** The walk's own title and description for search and shared links (pitch/paint.src.html carries the same words; a test
+ * holds them equal). The share picture is the front's. */
+export const WALK_TITLE = pageTitle("The walk");
+export const WALK_DESCRIPTION =
+  "A walk along a wall at night, through Tom Larsson's work and the tags visitors left. Leave your own on the way.";
+
+/** Pages meant for search, with the address each one is listed under (sitemap.xml). */
+export const PUBLIC_PAGES = ["/", WALK_PATH, "/privacy"] as const;
+
+/** Pages and files search must never list: Tom's sign-in. Its own robots tag says it, and vercel.json sends the same as a
+ * header. The old addresses (/look, /wall, /next, /next/front) only redirect (vercel.json). */
+export const PRIVATE_PATHS = ["/admin"] as const;
 
 /** The robots tag of a private page. */
 export const NOINDEX = { index: false, follow: false } as const;
@@ -66,7 +75,7 @@ export function tokenColour(css: string, name: string): string {
 }
 
 /** The browser bar's colour. The live page has no day and night switch (it is one dark page; the day blue exists only in
- * the closed /next pitch), so there is one value: the page's own ground, so the bar and the page are one black. */
+ * the walk), so there is one value: the page's own ground, so the bar and the page are one black. */
 export function themeColor(): string {
   return tokenColour(readFileSync("src/design/tokens.css", "utf8"), "--look-ground");
 }

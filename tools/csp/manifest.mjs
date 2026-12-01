@@ -2,7 +2,7 @@
 // scripts, so a header can only drop 'unsafe-inline' if it names each script by its hash. This reads every page in
 // out/, hashes its inline scripts and writes { "/privacy": "<whole policy>", ... } as a module the middleware imports
 // (csp-manifest.generated.js at the repo root, not in git) and, for tools/serve.py on this PC, as .cache/csp-manifest.json.
-// Nothing is written into out/: a public file would list /next, /next/front, /admin and /wall (audit N-42).
+// Nothing is written into out/: a public file would list /showcase and /admin (audit N-42).
 // middleware.ts (Vercel) and tools/serve.py send the entry for the page's path; "default" (the 404 page's)
 // goes to any path without a page. This is the only place the policy is written. Run by `npm run build`, last.
 // `--stub` writes an empty module when there is none, so `next dev` and the tests can import it before any build.
@@ -46,7 +46,7 @@ export function inlineHashes(html) {
   return [...found].sort();
 }
 
-/** "/privacy" for out/privacy.html, "/next/front" for out/next/front.html, "/" for out/index.html. */
+/** "/privacy" for out/privacy.html, "/showcase" for out/showcase.html, "/" for out/index.html. */
 export function pathOf(file) {
   const p = "/" + file.replace(/\\/g, "/").replace(/\.html$/, "");
   return p === "/index" ? "/" : p.replace(/\/index$/, "");
