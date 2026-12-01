@@ -273,8 +273,8 @@
       // (envFailed: without the sky, its file did not come, the shaders are built without it) heavy work keeps clear of the opening: no shader building from the film's start to FW.quiet after the opening ends (the long frames there were seen, on a cold phone); then the shaders, and after them his face frames
       const busy = !revealAt || opening || performance.now() - revealEndAt < FW.quiet;
       if (started) { if ((scene.environment || envFailed) && !warmGo) { warmGo = true; warmUp(); warmN = warmQ.length; }
-        if (warmGo && !warmDone) { const t1 = performance.now(), ms = busy ? 0 : et > J0 ? FW.warmMsReveal : FW.warmMs; if (ms) warmStepL.begin(); while (warmQ.length && performance.now() - t1 < ms) warmStep(); warmStepL.set(warmN ? (warmN - warmQ.length) / warmN : 1); if (!warmQ.length) { warmDone = true; warmStepL.done(); document.documentElement.dataset.warmDone = Math.round(et * 1000); } } }
-      if (faceWant && !busy && warmDone) { faceWant = false; document.documentElement.dataset.faceAt = Math.round(performance.now()); loadFace(); }
+        if (warmGo && !warmDone) { const t1 = performance.now(), ms = busy ? 0 : et > J0 ? FW.warmMsReveal : FW.warmMs; if (ms) warmStepL.begin(); while (warmQ.length && performance.now() - t1 < ms && PRE.done()) warmStep(); warmStepL.set(warmN ? .9 * PRE.frac() + .1 * (warmN - warmQ.length) / warmN : 1); /* a program counts when it is built (.9), and the object's one draw when it is drawn (.1) */ if (!warmQ.length) { warmDone = true; warmStepL.done(); document.documentElement.dataset.warmDone = Math.round(et * 1000); } } }
+      if (faceWant && !busy) { faceWant = false; document.documentElement.dataset.faceAt = Math.round(performance.now()); loadFace(); }
       if (started) { et += rdt * rate; lt += rdt; if (!vid.paused && !vid.ended && vid.currentTime > et) et = vid.currentTime; } // while the film plays the story's clock never falls behind it: a long frame (cut at a quarter second) or a busy page would leave the camera late, and the film would end still on screen
       const W = innerWidth, H = innerHeight, s = Math.max(W / FILM_W, H / FILM_H), xOff = (W - FILM_W * s) * (NARROW ? CAN_SHIFT : .5), bucketTop = topNow0(), Ew = STRIP_Y + stripH, key = W + "x" + H;
       if (key !== shapeKey) { shapeKey = key; const gapOld = clamp(bucketTop - GAP_UP * H, GAP_MIN * H, GAP_MAX * H); placeOutlet(clamp(bucketTop - OUT_UP * H, .3 * H, (NARROW ? .62 : .5) * H)); placeName(); drawBack();
@@ -324,7 +324,7 @@
     // ---- the 3D scene behind the film and the soil: it is drawn for the first frames (shaders, pictures), then not at all while they hide it; it is drawn again RESUME screens before the soil's open edge reaches the frame.
     // While it rests the scene's and the camera's places are still worked out (the journey reads them), and a picture that arrives is sent to the graphics card through one tiny drawing, as a full frame did before.
     let r3 = 0, warmKey = "";
-    E.skip3d = () => { if (!E.on || !E.cover || r3 < 12) { r3++; return false; } const k = loadFrac + "|" + nameIn + "|" + !!scene.environment;
+    E.skip3d = () => { PRE.poll(); if (!PRE.open) return true; /* nothing is drawn until the first shaders are built beside the page (PRE, 20-intro.js) */ if (!E.on || !E.cover || r3 < 12) { r3++; return false; } const k = loadFrac + "|" + nameIn + "|" + !!scene.environment;
       if (k !== warmKey) { warmKey = k; try { renderer.setRenderTarget(warmRT); renderer.render(scene, camera); } catch (e) {} renderer.setRenderTarget(null); } else { scene.updateMatrixWorld(); camera.updateMatrixWorld(); } return true; };
     return E;
   })();

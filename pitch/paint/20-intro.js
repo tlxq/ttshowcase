@@ -79,9 +79,16 @@
   // as the composer). compile() alone built the screen variants, and the phone only finishes a shader on its first draw (S23 cold run 11-16:
   // 525 ms on arriving at epaRadar, 234 ms at the break)
   let warmQ = null; const warmRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); THREE.legacyToneMapping([warmRT], THREE.LinearSRGBColorSpace); /* marked like the composer's buffers (pitch/three-legacy.js), so the warm-up builds the same shaders */
+  // Shaders are linked beside the page, not in it (KHR_parallel_shader_compile; weak laptop GPU, Mesa: one link at a time held the page for 0.5 to 1.6 s each, 29 s in all, and the first picture for 11 s). PRE.add(scene, target) issues every program of a
+  // scene (renderer.compile only issues the link, three asks for the result when it draws) for the target the draw will use (its output colour space is part of the program), and PRE.poll() counts the programs that are ready. Without the extension nothing is issued early: the
+  // links happen at the first draw, one object at a time as before.
+  const PAR = renderer.extensions.has("KHR_parallel_shader_compile"), PRE = { set: new Set(), okN: 0, left: 0, at: 0, open: !PAR, from: performance.now(),
+    add(sc, target) { if (!PAR) return; const prev = renderer.getRenderTarget(); renderer.setRenderTarget(target); try { renderer.compile(sc, camera).forEach(m => PRE.set.add(m)); } catch (e) {} renderer.setRenderTarget(prev); PRE.at = 0; PRE.poll(); },
+    poll() { const t = performance.now(); if (t - PRE.at < 4) return; PRE.at = t; for (const m of PRE.set) { const pr = renderer.properties.get(m).currentProgram; if (!pr || pr.isReady()) { PRE.set.delete(m); PRE.okN++; } } PRE.left = PRE.set.size; if (!PRE.left || t - PRE.from > 90000) PRE.open = true; /* a card that never answers does not hold the page for ever */ },
+    frac() { PRE.poll(); const n = PRE.okN + PRE.left; return n ? PRE.okN / n : 1; }, done() { PRE.poll(); return !PRE.left; } };
   function warmUp() { warmQ = []; const seen = new Set(); scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine)) return; // one object per material: the rest share its shader
-    const k = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : ''); if (!seen.has(k)) { seen.add(k); warmQ.push(o); } }); }
-  function warmStep() { if (!warmQ || !warmQ.length) return; const m = warmQ.shift(), keep = new Set(); for (let o = m; o; o = o.parent) keep.add(o);
+    const k = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' : ''); if (!seen.has(k)) { seen.add(k); warmQ.push(o); } }); PRE.add(scene, warmRT); }
+  function warmStep() { if (!warmQ || !warmQ.length || !PRE.done()) return; // the draw below only finishes what is already built const m = warmQ.shift(), keep = new Set(); for (let o = m; o; o = o.parent) keep.add(o);
     const was = []; scene.traverse(o => { if (!o.isLight && !keep.has(o) && o.visible && o !== scene) was.push(o); }); was.forEach(o => o.visible = false);
     const anc = [...keep].map(o => [o, o.visible]); anc.forEach(([o]) => o.visible = true); const fc = m.frustumCulled; m.frustumCulled = false;
     const bg = scene.background; scene.background = null;
@@ -399,6 +406,8 @@
         gl_FragColor.rgb += (hash(vUv * uRes + fract(uTime) * 91.) - .5) * .045;
       }` });
   composer.addPass(lens);
+  // the first picture is drawn only when its shaders are ready: the scene as it stands (the sky's light comes later and is built by the warm-up) and each pass's, for the buffer it draws into
+  PRE.add(scene, composer.readBuffer); for (const [mat, tg] of [[bloom.materialHighPassFilter, bloom.renderTargetBright], ...bloom.separableBlurMaterials.map(m => [m, bloom.renderTargetsHorizontal[0]]), [bloom.compositeMaterial, bloom.renderTargetsHorizontal[0]], [bloom.blendMaterial, composer.readBuffer], [lens.material, null]]) { const s2 = new THREE.Scene(); s2.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)); PRE.add(s2, tg); }
 
   const fit = () => {
     const w = innerWidth, h = innerHeight; camera.aspect = w / h;
