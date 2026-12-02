@@ -22,6 +22,23 @@ async page => { const W = page.viewportSize().width, errs = [], res = { errs, st
   if (!res.count[0] || res.count[0] !== res.count[1]) errs.push('the signature count ended at ' + res.count[0] + ', not ' + res.count[1]);
   res.notes = await page.evaluate(() => [...document.querySelectorAll('.note')].map(n => n.classList.contains('on') || !n.classList.contains('wait')));
   if (res.notes.includes(false)) errs.push('a handwritten note never wrote itself: ' + JSON.stringify(res.notes));
+  // a phone's address bar coming and going (the window's height changes, the layout doesn't) must not rebuild the scroll animations: that
+  // moved the portrait and the rows of words under the finger (Tom's S23, 12-02). A real change of layout (another width) still rebuilds.
+  await page.evaluate(() => scrollTo(0, Math.round(innerHeight * 0.5))); await page.waitForTimeout(900);
+  const hero = () => page.evaluate(() => { window.__first = window.__first || ScrollTrigger.getAll()[0];
+    return { same: ScrollTrigger.getAll()[0] === window.__first, row: getComputedStyle(document.querySelector('.row')).transform, pane: getComputedStyle(document.querySelector('.pane')).transform }; });
+  const before = await hero();
+  await page.evaluate(() => { const h = innerHeight + 56; window.__ih = Object.getOwnPropertyDescriptor(window, 'innerHeight'); Object.defineProperty(window, 'innerHeight', { get: () => h, configurable: true }); dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(700); const bar = await hero();
+  await page.evaluate(() => { Object.defineProperty(window, 'innerHeight', window.__ih); dispatchEvent(new Event('resize')); }); await page.waitForTimeout(700);
+  res.bar = { same: bar.same, row: bar.row === before.row, pane: bar.pane === before.pane };
+  if (!bar.same) errs.push('the address bar hiding rebuilt the scroll animations');
+  if (bar.row !== before.row || bar.pane !== before.pane) errs.push('the address bar hiding moved the first screen: rows ' + before.row + ' -> ' + bar.row + ', portrait ' + before.pane + ' -> ' + bar.pane);
+  const vp = page.viewportSize(); await page.setViewportSize({ width: vp.width - 40, height: vp.height }); await page.waitForTimeout(900);
+  res.relayout = !(await hero()).same; if (!res.relayout) errs.push('a narrower window did not rebuild the scroll animations');
+  await page.evaluate(() => { window.__first = ScrollTrigger.getAll()[0]; }); await page.setViewportSize({ width: vp.width - 40, height: vp.height - 120 }); await page.waitForTimeout(900);
+  res.shorter = !(await hero()).same; if (!res.shorter) errs.push('a shorter window did not rebuild the scroll animations'); // a new height that is a new layout (100svh changed), unlike the address bar
+  await page.setViewportSize(vp); await page.waitForTimeout(900);
   await page.screenshot({ path: '__SHOTS__front-' + W + '-end.png' });
   // a send past the day's limit says so (it said "The mail service didn't answer." before 11-24), and keeps the message
   await page.route('**/api/contact', r => r.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"too-many"}' }));
