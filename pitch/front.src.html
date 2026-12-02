@@ -1379,13 +1379,15 @@ __LIBS__
     inkTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 1, onUpdate: bloom.draw }, 0);
     // 3: then the ink drifts down to the screen's middle while the words leave, keeps spreading, and becomes epaRadar's ground: the wash comes in
     // under it as it thins out (Tom 11-21: "ink grows into it").
-    const el = bloom.el;
-    gsap.set(el, { clearProps: "transform,opacity" });
+    const el = bloom.el, words = [...box.children].filter((c) => c !== el); // the label and the sentence, as two whole things (their words belong to the rise)
+    gsap.set([el, ...words], { clearProps: "transform,opacity" });
     handTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: left, end: () => work.getBoundingClientRect().top + scrollY, scrub: true, invalidateOnRefresh: true } });
     const toMiddle = () => { // keep pace with the scroll, plus the way from where the ink sits as the hold ends to the screen's middle
       const st = handTl.scrollTrigger, at = boxTop() + holdPx() + el.offsetTop + el.offsetHeight / 2 - st.start;
       return st.end - st.start + (innerHeight / 2 - at);
     };
+    // the sentence goes first: it lifts and fades over the first quarter of the way, so the work comes into the ink alone, not past the words
+    handTl.fromTo(words, { y: 0, opacity: 1 }, { y: () => -innerHeight * 0.06, opacity: 0, duration: 0.26, ease: "power1.in", immediateRender: false }, 0);
     handTl.fromTo(el, { y: 0 }, { y: toMiddle, duration: 1, ease: "power1.inOut" }, 0)
       .fromTo(el, { scale: 1 }, { scale: 2.2, duration: 1, ease: "power1.in" }, 0)
       .fromTo(el, { opacity: 0.35 }, { opacity: 0, duration: 0.5 }, 0.5)
