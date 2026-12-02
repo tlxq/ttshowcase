@@ -15,42 +15,8 @@ Tom approved the Direction page on 2026-11-21. It is private; its link is at the
 - **Handwriting.** Each project's note is Tom's own hand, traced like the signature. Never AI handwriting.
 - **Assets.** Made on the desk's graphics card first (Z-Image, BiRefNet, Depth Anything, potrace), then moved by small shaders. No video models.
 
-### How the front is made
-Tom's standing rules for building it. Where a rule is already above or in `CLAUDE.md`, only the part that is new is here.
-
-**Start from the reader and a reference**
-- From a reference take the technique (motion, timing, type, rhythm), never its content or tone. Record references as clips, write down how they are built (tools, easing, type, how pictures sit), then rebuild with those tools on our content.
-- GSAP, ScrollTrigger and Lenis are approved. A blocked install means ask Tom; never hand-roll it silently.
-- Mocks are direction only. Once Tom has picked, build it in the real site with its own parts, take frames on laptop and phone, and measure motion on the desk's graphics card.
-- Never fake UI when real screens exist. Build one moment to finished quality before the next.
-
-**Assets and detail**
-- Every moment gets an asset list before code: something in front, something behind, a texture, one small mark. Name the technique for each layer. Tools on the desk GPU: Z-Image Turbo (pictures), rembg (cut-outs), Depth Anything V2 (depth), SF3D or TripoSR (one picture to a 3D object), outpaint (extending a photo), vtracer (lines).
-- Detail parity: for every element with a counterpart on the reference, crop both at the same size side by side and list the differences (edges, cut-out or box, line smoothness, stroke width, colour, grain, spacing) before Tom sees it. The design reviewer gets the crop list first.
-- Photos of Tom are clean cut-outs. Handwriting is smoothed to vector quality before it is shown big.
-- Hide a draw-on line a full line width past its start, or its round cap shows as a dot. Check frames before a moment starts, not only during it.
-
-**Words and motion**
-- No AI look: no pop-up chips, invented captions, pulsing dots or marketing lines. Visible text is dry facts, and Tom confirms each line word for word.
-- Å, Ä and Ö in tight display type need a line height of at least 1.36.
-- Every screen has plain words that say what it is, and a scroll moment where several things move at once, both ways. Never strip motion to fix clarity.
-- Each section is its own scene. Scroll never waits for an animation. Labels sit on a dark plate and are readable on the S23.
-- Judge speed on the weakest machine (T14s, S23). Serve test builds with no-store.
-
-**No copies**
-- A thing Tom likes stays special in its one place; the next moment gets its own idea. Each hand note and each printed fact appears once per page.
-- The line is one unbroken object that never restarts, and everything moves from one scroll value.
-- Before building a rule about what a visitor experiences, walk each visitor moment (send, refresh, return, other visitors, approve, remove, cleared browser) with Tom as a picker, even if a plan line exists.
-
-**The walk's walls**
-- One painting per wall, one artist's style per wall, links painted in that wall's style. Everything is painted; nothing 3D stands in front. Objects stay real.
-- Numbers on a wall are drawn at runtime over the painting, never part of the picture.
-
-**Numbers**
+### Numbers
 - Every number a visitor sees is fetched live from a public source when the page loads. If the fetch fails the number is hidden, never an old one. Only public repos give numbers.
-
-**Serve and look order (from Tom, 11-25 and 11-26)**
-- Tom never starts a server or types a PR number; the link comes with the work (`CLAUDE.md` › Rules). A full `pitch:check` or `walk` never runs on a visual branch Tom has not judged: a full run before his look is wasted when he asks for changes.
 
 ## The walk
 The rules below are the walk's. The orange spray (`--look-spray`) stays the walk's colour.
