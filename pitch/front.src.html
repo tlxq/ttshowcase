@@ -125,7 +125,13 @@ a:focus-visible, .form button:focus-visible { outline: 2px solid currentColor; o
 .say .run { display: inline-block; }
 /* the ink (Tom picked 11-21): one GPU still of ink in water, tinted blue, opened by a small shader as the words arrive;
    it sits behind the whole statement (every rising word is its own layer), placed from where RUN lands */
-section.say > .bloom { position: absolute; opacity: .35; pointer-events: none; }
+section.say .bloom { position: absolute; opacity: .35; pointer-events: none; }
+/* the hold: once its last line has landed, the statement stays for --say-hold of scroll while the ink opens behind it; only then
+   does it leave and the work come in. The words and the ink share one sticky box; the script sets where it stays (--say-top:
+   the sentence in the screen's middle) and switches the hold on (.holds). Without the script or with reduced motion: plain scroll */
+.say { --say-hold: 34svh; }
+.say .hold { position: sticky; top: var(--say-top, auto); }
+.say.holds::after { content: ""; display: block; height: var(--say-hold); }
 
 /* moment 4: the work. The ground goes from warm dark to black; one pinned track moves sideways while you scroll down.
    Screens sit unframed at two sizes and two speeds, each with a tiny caption; phone: the same as a vertical scatter */
@@ -134,7 +140,7 @@ section.say > .bloom { position: absolute; opacity: .35; pointer-events: none; }
 .ground { position: absolute; pointer-events: none; user-select: none; opacity: .13; max-width: none; height: auto;
   -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); } /* no edge: the sheet fades out before its border */
 .ground.g2 { left: 50%; top: 50%; width: 118vw; translate: -50% -50%; opacity: 0; }
-.say > :not(.ground) { position: relative; }
+.say .hold > * { position: relative; }
 .say { overflow-x: clip; } /* the line sheets are wider than the screen: never a sideways scroll */
 .night { position: fixed; inset: 0; z-index: -1; background: var(--look-ground); opacity: 0; pointer-events: none; }
 /* the ink becomes each project's ground: one fixed layer over the black, under everything else; each project its own wash
@@ -321,7 +327,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
   /* N-21 (night audit 11-27): on a phone "what he built" came after 6.3 swipes, the hero alone took 4. The hero's whole motion is scrubbed
      over its length, so a shorter hero is the same motion in less scroll: 290 -> 180svh; the statement's and the work's padding shrink too */
   .hero { height: 180svh; }
-  .say { padding-top: 8svh; padding-bottom: 18svh; }
+  .say { padding-top: 8svh; padding-bottom: 18svh; --say-hold: 24svh; }
   .track { padding-top: 8svh; gap: 10svh; }
   .name { top: calc(100svh - var(--hp) - var(--name-size, 15vw) * 1.2); }
   .photo { left: 70%; }
@@ -387,9 +393,11 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
     </div>
   </section>
   <section class="say" aria-labelledby="say-h">
-    <canvas class="bloom" aria-hidden="true"></canvas>
-    <p class="label">How I work</p>
-    <h2 id="say-h">I <span class="q">build and</span> <span class="run">run</span> <span class="q">things</span> myself, <span class="q">from</span> data model <span class="q">to</span> server</h2>
+    <div class="hold">
+      <canvas class="bloom" aria-hidden="true"></canvas>
+      <p class="label">How I work</p>
+      <h2 id="say-h">I <span class="q">build and</span> <span class="run">run</span> <span class="q">things</span> myself, <span class="q">from</span> data model <span class="q">to</span> server</h2>
+    </div>
   </section>
   <section class="work" aria-labelledby="work-h">
     <div class="stage"><div class="track">
@@ -1339,25 +1347,38 @@ __LIBS__
       parts.forEach((s, i) => { const w = document.createElement("span"); w.className = "w"; w.textContent = s; node.appendChild(w); if (i < parts.length - 1) node.appendChild(document.createTextNode(" ")); });
     }
   }
-  let sayTl, handTl;
+  let sayTl, inkTl, handTl;
   const buildSay = () => {
-    sayTl?.scrollTrigger?.kill(); sayTl?.kill(); handTl?.scrollTrigger?.kill(); handTl?.kill();
+    [sayTl, inkTl, handTl].forEach((t) => { t?.scrollTrigger?.kill(); t?.kill(); });
     const ws = [...h2.querySelectorAll(".w, .run")];
     gsap.set(ws, { clearProps: "transform,opacity" });
     const lines = [];
     ws.forEach((w) => { const top = Math.round(w.offsetTop); let l = lines.find((x) => Math.abs(x.top - top) < 8); if (!l) lines.push((l = { top, els: [] })); l.els.push(w); });
+    // the hold: the sentence stays in the screen's middle (a sentence taller than the screen never holds: its end would be cut)
+    const say = h2.closest(".say"), box = h2.parentElement, fits = box.offsetHeight <= innerHeight * 0.86;
+    const sayTop = Math.max(0, Math.round((innerHeight - h2.offsetHeight) / 2 - h2.offsetTop));
+    say.classList.toggle("holds", fits); say.style.setProperty("--say-top", fits ? `${sayTop}px` : "auto");
     bloom.place();
-    sayTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: h2, start: "top 92%", end: "bottom 45%", scrub: true } });
+    // every point is counted from the section, which never sticks: the sticky box reads differently while it holds
+    const boxTop = () => say.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(say).paddingTop); // the box's place before it holds
+    const holdPx = () => (fits ? parseFloat(getComputedStyle(say, "::after").height) || 0 : 0);
+    const rise = () => boxTop() + h2.offsetTop - innerHeight * 0.92; // the sentence's top comes in at the screen's foot
+    const landed = () => (fits ? boxTop() - sayTop : boxTop() + h2.offsetTop + h2.offsetHeight - innerHeight * 0.45); // the hold starts
+    const left = () => landed() + holdPx(); // the hold is over: the sentence leaves
+    // 1: the lines rise and are whole as the hold starts
+    sayTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: rise, end: landed, scrub: true, invalidateOnRefresh: true } });
     lines.forEach((l, i) => sayTl.fromTo(l.els, { yPercent: 60, opacity: 0.22 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i * 0.22));
-    sayTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 0.6, ease: "power1.out", onUpdate: bloom.draw }, 0.3); // RUN's line arrives, then the ink opens
-    // then the ink drifts down to the screen's middle while the words leave, keeps spreading, and becomes epaRadar's ground: the wash comes in
-    // under it as it thins out (Tom 11-21: "ink grows into it"). 
+    // 2: RUN's line arrives, then the ink opens, and it goes on opening through the whole hold: there it is the one thing that moves
+    inkTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: () => rise() + (landed() - rise()) * 0.45, end: left, scrub: true, invalidateOnRefresh: true } });
+    inkTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 1, onUpdate: bloom.draw }, 0);
+    // 3: then the ink drifts down to the screen's middle while the words leave, keeps spreading, and becomes epaRadar's ground: the wash comes in
+    // under it as it thins out (Tom 11-21: "ink grows into it").
     const el = bloom.el;
     gsap.set(el, { clearProps: "transform,opacity" });
-    handTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: h2, start: "bottom 45%", endTrigger: work, end: "top top", scrub: true, invalidateOnRefresh: true } });
-    const toMiddle = () => { // keep pace with the scroll, plus the way from where the ink sits at the start to the screen's middle
-      const st = handTl.scrollTrigger, say = el.parentElement, mid = say.getBoundingClientRect().top + scrollY + el.offsetTop + el.offsetHeight / 2;
-      return st.end - st.start + (st.start + innerHeight / 2 - mid);
+    handTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: left, end: () => work.getBoundingClientRect().top + scrollY, scrub: true, invalidateOnRefresh: true } });
+    const toMiddle = () => { // keep pace with the scroll, plus the way from where the ink sits as the hold ends to the screen's middle
+      const st = handTl.scrollTrigger, at = boxTop() + holdPx() + el.offsetTop + el.offsetHeight / 2 - st.start;
+      return st.end - st.start + (innerHeight / 2 - at);
     };
     handTl.fromTo(el, { y: 0 }, { y: toMiddle, duration: 1, ease: "power1.inOut" }, 0)
       .fromTo(el, { scale: 1 }, { scale: 2.2, duration: 1, ease: "power1.in" }, 0)
