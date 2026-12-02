@@ -534,7 +534,7 @@ __LIBS__
     return parts.join("");
   };
   const defs = document.createElementNS(NS, "defs"); svg.appendChild(defs);
-  const strokes = SIGN.strokes.map((s, i) => {
+  const stroke = (s, i, width, profile) => {
     const m = document.createElementNS(NS, "mask"), p = document.createElementNS(NS, "path"), ink = document.createElementNS(NS, "path");
     m.id = `sig-m${i}`; m.setAttribute("maskUnits", "userSpaceOnUse");
     // the mask's own area, in the signature's units: the browser's default (a % of the box) cut the lower half off (Tom 11-20)
@@ -545,10 +545,29 @@ __LIBS__
     p.setAttribute("stroke-dasharray", `${s.len} ${s.len + 2 * MASK}`);
     p.setAttribute("stroke-dashoffset", still ? 0 : s.len + MASK);
     m.appendChild(p); defs.appendChild(m);
-    ink.setAttribute("class", "ink"); ink.setAttribute("d", inkOf(p, LINE, brush)); ink.setAttribute("mask", `url(#${m.id})`);
+    ink.setAttribute("class", "ink"); ink.setAttribute("d", inkOf(p, width, profile)); ink.setAttribute("mask", `url(#${m.id})`);
     svg.appendChild(ink);
+    p.gone = () => { m.remove(); ink.remove(); };
     return p;
-  });
+  };
+  const strokes = SIGN.strokes.map((s, i) => stroke(s, i, LINE, brush));
+  // the drips: paint that has gathered on the underline runs straight down, thin where it leaves the line, a bulb at its tip. The long one
+  // hangs above where the statement's ink starts, or just beside his face when that point is on it (a drip never runs down his face), and the
+  // drop that lets go of it falls onto that point
+  const dripW = (t) => 0.35 + 0.65 * Math.min(1, t / 0.85) ** 2;
+  let drips = [], sigTip = null; // sigTip: the long drip's tip on the stuck stage (screen px) and the drop's width
+  const hang = (clear) => { // clear: the screen x from which the underline has left his face
+    drips.forEach((d) => d.gone()); drips = []; sigTip = null;
+    const m = svg.getScreenCTM(), box = document.querySelector(".say .hold"), under = strokes[strokes.length - 1]; // the underline is written last
+    if (!m || !m.a || !box || !bloom.at) return;
+    const want = (Math.max(box.getBoundingClientRect().left + bloom.at[0], clear) - m.e) / m.a, L = under.getTotalLength(); // above the ink's start, or as near as his face lets it, in the signature's units
+    let U = under.getPointAtLength(0);
+    for (let i = 1; i <= 74; i++) { /* 74 of 80: not on the line's thin end */ const q = under.getPointAtLength((L * i) / 80); if (Math.abs(q.x - want) < Math.abs(U.x - want)) U = q; }
+    const long = (phone() ? 48 : 84) / m.a, V = under.getPointAtLength(L * 0.12), f = (v) => v.toFixed(1);
+    drips = [[U, long], [V, long * 0.45]].map(([q, len], i) => stroke({ d: `M${f(q.x)} ${f(q.y)}L${f(q.x)} ${f(q.y + len)}`, len }, `d${i}`, LINE * 0.62, dripW));
+    sigTip = { x: m.a * U.x + m.e, y: m.d * (U.y + long) + m.f - svg.closest(".stage").getBoundingClientRect().top, w: Math.max(6, Math.min(10, LINE * 0.62 * m.a)) };
+  };
+
 
   // the EDGE films play only while on screen
   const vids = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting && (!still || v.dataset.on) && !v.dataset.held) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.3 });
@@ -1367,6 +1386,8 @@ __LIBS__
       tl.to(strokes[i], { strokeDashoffset: 0, duration: d, ease: "power1.inOut" }, at);
       at += d + 0.012;
     });
+    bloom.place(); hang(vw / 2 + 0.28 * Hf + 12); // the ink is placed first: the long drip hangs above its start. His face ends 0.28 pane heights from the middle (ear included)
+    drips.forEach((d, i) => tl.to(d, { strokeDashoffset: 0, duration: i ? 0.06 : 0.1, ease: "power1.in" }, Math.min(at + i * 0.03, 0.88))); // the paint gathers, then runs
     tl.to({}, { duration: 0 }, 1);
   };
   // moment 3: split the statement into lines (by where the words land), then each line rises and brightens with the scroll
@@ -1417,10 +1438,16 @@ __LIBS__
     gsap.set(drip, { clearProps: "transform,opacity" });
     if (shader && bloom.at && fits) {
       Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
-      const from = () => rise() + (landed() - rise()) * 0.5, to = () => landed() + Math.max(24, holdPx() * 0.08), hit = (landed() - from()) / (to() - from()); // hit: the share of the way at which it lands
+      // it lets go of the long drip's tip as the first screen starts to scroll away and falls more slowly than the page scrolls, so it stays
+      // on screen all the way down to the sentence (without a drip, e.g. no signature: from just above the screen's top, late)
+      const hero = document.querySelector(".hero"), gone = () => hero.getBoundingClientRect().top + scrollY + hero.offsetHeight - innerHeight; // the stage lets go
+      const tip = sigTip && gone() < landed() ? sigTip : null;
+      if (tip) Object.assign(drip.style, { width: `${tip.w}px`, height: `${tip.w * 3.4}px`, margin: `${-tip.w * 1.7}px 0 0 ${-tip.w / 2}px` }); else drip.removeAttribute("style"), Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
+      const from = () => (tip ? gone() : rise() + (landed() - rise()) * 0.5), to = () => landed() + Math.max(24, holdPx() * 0.08), hit = (landed() - from()) / (to() - from()); // hit: the share of the way at which it lands
+      const y0 = () => (tip ? gone() + tip.y - (boxTop() + bloom.at[1]) : -(sayTop + bloom.at[1] + 40)), x0 = () => (tip ? tip.x - (box.getBoundingClientRect().left + bloom.at[0]) : 0);
       dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: from, end: to, scrub: true, invalidateOnRefresh: true } });
-      dropTl.fromTo(drip, { y: () => -(sayTop + bloom.at[1] + 40), scaleX: 1, scaleY: 1, opacity: 0 }, { y: 0, duration: hit, ease: "power1.in" }, 0) // from just above the screen's top
-        .to(drip, { opacity: 1, duration: hit * 0.12 }, 0)
+      dropTl.fromTo(drip, { y: y0, x: x0, scaleX: 1, scaleY: 1, opacity: 0 }, { y: 0, x: 0, duration: hit, ease: "power1.in" }, 0)
+        .to(drip, { opacity: 1, duration: hit * (tip ? 0.03 : 0.12) }, 0)
         .to(drip, { scaleX: 2.6, scaleY: 0.3, duration: hit * 0.12 }, hit * 0.88)
         .to(drip, { opacity: 0, scaleX: 5, duration: 1 - hit }, hit);
     }
