@@ -141,11 +141,11 @@ section.say .bloom { position: absolute; opacity: .35; pointer-events: none; }
   -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); } /* no edge: the sheet fades out before its border */
 .ground.g2 { left: 50%; top: 50%; width: 118vw; translate: -50% -50%; opacity: 0; }
 .say .hold > * { position: relative; }
-/* the drop that becomes the ink: it falls as the last line lands, flattens where it hits and the ink bursts out of that point */
 /* the underline on its way: it leaves the signature by its thin end and runs down to where the ink starts, in the sentence's own pixels */
 section.say .thread { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; opacity: 0; pointer-events: none; }
 .thread .ink { fill: var(--front-spray); }
 .thread .route { fill: none; }
+/* the drop that becomes the ink: it falls as the last line lands, flattens where it hits and the ink bursts out of that point */
 section.say .drip { position: absolute; width: 10px; height: 34px; margin: -17px 0 0 -5px; border-radius: 50%; background: var(--front-spray); opacity: 0; pointer-events: none; }
 .say { overflow-x: clip; } /* the line sheets are wider than the screen: never a sideways scroll */
 .night { position: fixed; inset: 0; z-index: -1; background: var(--look-ground); opacity: 0; pointer-events: none; }
@@ -1420,7 +1420,7 @@ __LIBS__
     // 1: the lines rise and are whole as the hold starts
     sayTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: rise, end: landed, scrub: true, invalidateOnRefresh: true } });
     lines.forEach((l, i) => sayTl.fromTo(l.els, { yPercent: 60, opacity: 0.22 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i * 0.22));
-    // 2: a drop falls as the last lines rise, hits as the hold starts and flattens; the ink bursts out of that point (fast first) and goes on
+    // 2: the blue arrives as the hold starts (the signature's line, or a drop from above when that has no way) and the ink bursts out of that point (fast first) and goes on
     // opening through the whole hold: there it is the one thing that moves (Tom 12-02: "like a raindrop that explodes" into the smoke)
     const drip = box.querySelector(".drip"), thread = box.querySelector(".thread"), shader = bloom.el.tagName === "CANVAS"; // without the shader the ink is a finished picture: no drop
     const under = strokes[strokes.length - 1]; // the line under his name, written last
@@ -1448,6 +1448,7 @@ __LIBS__
         const a = Math.max(20, Math.min(Math.hypot(X - E[0], Y - E[1]) * 0.35, (innerWidth - bl - 14 - W / 2 - E[0]) / 0.3)), up = Math.min((Y - E[1]) * 0.45, Math.max(24, (sayTop + Y - 64) * 0.8));
         ways[0].setAttribute("d", `M${f(E[0])} ${f(E[1])}C${f(E[0] + T[0] * a)} ${f(E[1] + T[1] * a)} ${f(X + (E[0] - X) * 0.5)} ${f(Y - up)} ${f(X)} ${f(Y)}`);
         const R = ways[0].getTotalLength();
+        if (R < gaps[2] + short) return null; // too short a way for three strokes behind each other
         // after the landing: the middle one goes on past the landing point to the sentence's left side, the last one turns down to its right side
         const rs = ws.map((w) => w.getBoundingClientRect()), pad = Math.max(22, innerWidth * 0.04), foot = innerHeight * 1.2 - sayTop + 60;
         const side = [0, Math.max(Math.min(...rs.map((r) => r.left)) - pad, 10) - bl, Math.min(Math.max(...rs.map((r) => r.right)) + pad, innerWidth - 10) - bl], cut = [R, R, R - gaps[2]];
@@ -1510,7 +1511,7 @@ __LIBS__
         dropTl.fromTo(st, { p: 0 }, { p: 1, duration: hit, onUpdate: draw }, 0).fromTo(st, { o: 1 }, { o: 0, duration: 1 - hit, onUpdate: draw, immediateRender: false }, hit);
         fallTl = gsap.fromTo(st, { q: 0 }, { q: 1, ease: "power1.in", onUpdate: draw, immediateRender: false, scrollTrigger: { trigger: say, start: landed, end: () => left() + innerHeight * 0.2, scrub: true, invalidateOnRefresh: true } });
         draw();
-      } else { // no room for the way (the sentence holds before the first screen lets go): the drop from above the screen's top
+      } else { // no way to lay (the sentence holds before the first screen lets go, or it is too close under the signature): the drop from above the screen's top
         Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
         const from = () => rise() + (landed() - rise()) * 0.5, to = () => landed() + Math.max(24, holdPx() * 0.08), hit = (landed() - from()) / (to() - from()); // hit: the share of the way at which it lands
         dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: from, end: to, scrub: true, invalidateOnRefresh: true } });
