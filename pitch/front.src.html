@@ -1400,7 +1400,7 @@ __LIBS__
   const buildSay = () => {
     [sayTl, dropTl, fallTl, inkTl, handTl].forEach((t) => { t?.scrollTrigger?.kill(); t?.kill(); });
     const ws = [...h2.querySelectorAll(".w, .run")];
-    gsap.set(ws, { clearProps: "transform,opacity" });
+    gsap.set(ws, { clearProps: "transform,opacity" }); ws.forEach((w) => (w.style.color = ""));
     const lines = [];
     ws.forEach((w) => { const top = Math.round(w.offsetTop); let l = lines.find((x) => Math.abs(x.top - top) < 8); if (!l) lines.push((l = { top, els: [] })); l.els.push(w); });
     // the hold: the sentence stays in the screen's middle (a sentence taller than the screen never holds: its end would be cut)
@@ -1466,9 +1466,17 @@ __LIBS__
           if (d <= g.Lu) return g.loc(under.getPointAtLength(Math.max(0, d) / g.k));
           const e = d - g.Lu, q = e <= g.cut[i] ? ways[0].getPointAtLength(e) : ways[i].getPointAtLength(e - g.cut[i]); return [q.x, q.y];
         };
+        // the paint rubs off on the sentence (Tom 12-02): as a stroke falls past a line, the big words on its half of that line turn blue and
+        // go back to cream when it has gone by. RUN keeps the blue: the sentence's one marked word, as "I RUN" in the work's heading
+        const band = (lines[1] ? lines[1].top - lines[0].top : 48) * 0.9;
+        const bold = ws.filter((w) => !w.closest(".q")).map((el) => ({ el, y: h2.offsetTop + el.offsetTop + el.offsetHeight / 2, side: el.offsetLeft + el.offsetWidth / 2 < h2.offsetWidth / 2 ? 0 : 1, keep: el.classList.contains("run") }));
+        const tint = (ys) => bold.forEach((b) => { // ys: how far down the left and the right stroke are, or nothing before they fall
+          const y = ys ? ys[b.side] : -1e4, near = ys && st.q < 1 ? Math.max(0, 1 - Math.abs(y - b.y) / band) : 0, k = b.keep && ys && (st.q >= 1 || y >= b.y) ? 1 : near;
+          b.el.style.color = k > 0.01 ? `color-mix(in srgb, var(--front-spray) ${Math.round(k * 100)}%, var(--look-cream))` : "";
+        });
         const draw = () => {
           const on = st.p > 0; thread.style.opacity = on ? 1 : 0; under.ink.style.visibility = on ? "hidden" : ""; // at rest the signature's own line shows
-          if (!on) return;
+          if (!on) return tint(null);
           const L = g.Lu, sh = g.short, fall = Math.min(1, st.q / 0.2);
           // each stroke's tail and head now. To the landing: the front 40 % of the line, its middle and its back, each shortening to a short stroke
           // and ending a little further behind the front. After it: the two behind go on down their sides, the middle one first
@@ -1483,8 +1491,9 @@ __LIBS__
               const t = j / n, d = tail + (head - tail) * t, q = at(i, d), w = g.W * (brush(Math.min(1, Math.max(0, (d - lo) / (hi - lo)))) * (1 - own) + brush(t) * own);
               pts.push([q[0], q[1], (i ? w * (1 - fall) + Math.max(g.W, 10) * heavy(t) * fall : w * (1 - mix) + front * heavy(t) * mix) / 2]);
             }
-            inks[i].setAttribute("d", inkPts(pts)); inks[i].style.opacity = i ? 1 : st.o;
+            inks[i].setAttribute("d", inkPts(pts)); inks[i].style.opacity = i ? Math.min(1, (1 - st.q) / 0.06) : st.o; // out over the foot they are gone: left on the page they came back into view with the work (Tom 12-02: "stuck")
           });
+          tint(st.q > 0 ? [at(1, P[1][1])[1], at(2, P[2][1])[1]] : null);
           // between two strokes the paint stretches thin and fades before it lets go
           [0, 1].forEach((i) => {
             const from = P[i + 1][1], gap = P[i][0] - from, k = gap / (sh * 1.6), el = inks[3 + i];
