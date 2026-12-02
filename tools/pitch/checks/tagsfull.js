@@ -8,6 +8,9 @@
 // On a laptop no load or event handler may hold one frame longer than 30 ms after the tap (Chrome's long-animation-frame record names it): a glow built in one go
 // (11-25) held 51-66 ms at its wall on every load, yet showed as a slow frame only now and then, so the frame comparison passed or failed by chance.
 // A phone's limits are proven on the S23.
+// One frame of 50 ms (three refreshes) in an otherwise steady walk came and went on unrelated trees (12-01: 2 of about 10 runs on the desk):
+// a case whose frames lose to today's wall is walked once more, beside a fresh walk of today's wall, and fails only when it loses again.
+// A real slowdown is in every walk, so it fails both times.
 async page => { const W = page.viewportSize().width, H = page.viewportSize().height, errs = [], res = { errs };
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', e => errs.push(String(e)));
   const at = () => page.evaluate(() => ({ ready: +document.documentElement.dataset.readyAt || null, wall: +document.documentElement.dataset.wallAt || null }));
@@ -35,14 +38,26 @@ async page => { const W = page.viewportSize().width, H = page.viewportSize().hei
   await page.evaluate(() => fetch('/api/tags-local/seed?n=40', { method: 'POST' }));
   res.store = await run('', false, true);
   res.storeEarlyTap = await run('', true, true);
+  const loses = (k, r, now) => { const e = []; // the frame comparison with today's wall
+    if (!now.frames || !r.frames) return e;
+    if (r.over50 > now.over50) e.push(k + ': ' + r.over50 + ' frames over 50 ms after the tap, today\'s wall ' + now.over50);
+    if (r.worst > now.worst + 17) e.push(k + ': slowest frame ' + r.worst + ' ms, today\'s wall ' + now.worst + ' ms');
+    return e; };
+  const again = { full: ['&tags=full'], fullEarlyTap: ['&tags=full', true], store: ['', false, true], storeEarlyTap: ['', true, true] };
   for (const [k, r] of Object.entries({ now: res.now, full: res.full, fullEarlyTap: res.fullEarlyTap, store: res.store, storeEarlyTap: res.storeEarlyTap })) {
     if (!r.ready) errs.push(k + ': the bucket was never ready');
     if (!r.wall) errs.push(k + ': a wall stretch never arrived');
     if (k.startsWith('store') && !r.storeAt && !r.pendingAtTap) errs.push(k + ': the visitors\' tags never reached the wall');
     if (!r.frames) { errs.push(k + ': no frames recorded'); continue; }
     if (W >= 900 && r.held.length) errs.push(k + ': a script held one frame ' + r.held.join('; '));
-    if (k !== 'now' && res.now.frames && r.over50 > res.now.over50) errs.push(k + ': ' + r.over50 + ' frames over 50 ms after the tap, today\'s wall ' + res.now.over50);
-    if (k !== 'now' && res.now.frames && r.worst > res.now.worst + 17) errs.push(k + ': slowest frame ' + r.worst + ' ms, today\'s wall ' + res.now.worst + ' ms');
+    if (k === 'now' || !loses(k, r, res.now).length) continue;
+    const [q, early, store] = again[k]; // the second sample: today's wall on an empty store, then this case on the store it had
+    await page.evaluate(() => fetch('/api/tags-local/reset', { method: 'POST' }));
+    const now2 = await run('');
+    if (store) await page.evaluate(() => fetch('/api/tags-local/seed?n=40', { method: 'POST' }));
+    const r2 = await run(q, early, store);
+    (res.again = res.again || {})[k] = { first: { worst: r.worst, over50: r.over50, nowWorst: res.now.worst, nowOver50: res.now.over50 }, now: now2, [k]: r2 };
+    errs.push(...loses(k + ' (walked twice)', r2, now2));
   }
   if (res.now.ready && res.full.ready && res.full.ready - res.now.ready >= 300) errs.push('the full visitor wall makes the bucket wait ' + (res.full.ready - res.now.ready) + ' ms longer');
   await page.evaluate(() => fetch('/api/tags-local/reset', { method: 'POST' }));
