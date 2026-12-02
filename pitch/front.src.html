@@ -1225,6 +1225,9 @@ __LIBS__
         gUntil = t + (away ? 1300 + Math.random() * 1200 : 2600 + Math.random() * 2400); }
       return gTo; };
     const cell = (i) => [(i % COLS + 0.004) / COLS, (Math.floor(i / COLS) + 0.004) / ROWS, 0.992 / COLS, 0.992 / ROWS]; // inset: no bleed from the next cell
+    // each frame of the turn is made a premultiplied bitmap once, off the main thread, as it arrives: a step of the turn then copies ready pixels to
+    // the graphics card instead of converting the picture on the main thread first (that conversion was a long task per step on a slow phone, 12-02)
+    const bitmap = (im) => (window.createImageBitmap ? createImageBitmap(im, { premultiplyAlpha: "premultiply" }) : Promise.resolve(im));
     const put = (t, i) => { g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, turnFrames[i]); g.generateMipmap(g.TEXTURE_2D); };
     const showPair = (a) => { // frames a and a + 1 on the two textures; one step along needs one upload, not two
       if (held[0] === a && held[1] === a + 1) return;
@@ -1236,7 +1239,8 @@ __LIBS__
       tImg = tex(img); tImg2 = tex(img); tDep = tex(dimg); size(); turnFrames[TURN_MID] = img;
       // the other frames load after the first screen is up, nearest the middle first
       [...Array(TURN).keys()].filter((i) => i !== TURN_MID).sort((a, b) => Math.abs(a - TURN_MID) - Math.abs(b - TURN_MID)).forEach((i, n) => setTimeout(() => {
-        const f = new Image(); f.src = `assets/turn/t${String(i).padStart(2, "0")}.webp`; f.decode().then(() => { turnFrames[i] = f; }).catch(() => {}); }, 400 + n * 20));
+        const f = new Image(); f.src = `assets/turn/t${String(i).padStart(2, "0")}.webp`; f.decode().then(() => bitmap(f)).then((b) => { turnFrames[i] = b; }).catch(() => {}); }, 400 + n * 20));
+      bitmap(img).then((b) => { turnFrames[TURN_MID] = b; }).catch(() => {});
       document.documentElement.classList.add("has-gl");
       gsap.to(look, { ribbon: 1, duration: 1.5, ease: "power1.inOut", delay: 0.6 }); // at a hand's speed, once
       addEventListener("resize", size);
