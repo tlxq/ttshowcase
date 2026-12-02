@@ -129,7 +129,7 @@ section.say .bloom { position: absolute; opacity: .35; pointer-events: none; }
 /* the hold: once its last line has landed, the statement stays for --say-hold of scroll while the ink opens behind it; only then
    does it leave and the work come in. The words and the ink share one sticky box; the script sets where it stays (--say-top:
    the sentence in the screen's middle) and switches the hold on (.holds). Without the script or with reduced motion: plain scroll */
-.say { --say-hold: 34svh; }
+.say { --say-hold: 60svh; } /* long enough for the two side strokes to fall out and the big words to turn blue while the sentence still stands: the rest stop */
 .say .hold { position: sticky; top: var(--say-top, auto); }
 .say.holds::after { content: ""; display: block; height: var(--say-hold); }
 
@@ -333,7 +333,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
   /* N-21 (night audit 11-27): on a phone "what he built" came after 6.3 swipes, the hero alone took 4. The hero's whole motion is scrubbed
      over its length, so a shorter hero is the same motion in less scroll: 290 -> 180svh; the statement's and the work's padding shrink too */
   .hero { height: 180svh; }
-  .say { padding-top: 8svh; padding-bottom: 18svh; --say-hold: 24svh; }
+  .say { padding-top: 8svh; padding-bottom: 18svh; --say-hold: 50svh; }
   .track { padding-top: 8svh; gap: 10svh; }
   .name { top: calc(100svh - var(--hp) - var(--name-size, 15vw) * 1.2); }
   .photo { left: 70%; }
@@ -1325,7 +1325,8 @@ __LIBS__
   try { startGL(); } catch (e) { console.warn("3D photo off:", e.message); } // the first screen's own: at load, so it looks as it always has
 
   // how the glide to a rest stop feels: constants here until Tom says it feels right (docs/design.md, Motion)
-  const REST = { wait: 0.12, min: 0.35, max: 1.1, ease: "power2.inOut", past: 0.01 };
+  const REST = { wait: 0.12, min: 0.35, max: 1.1, ease: "power2.inOut", past: 0.01, done: 0.06 }; // past: how far after the last stroke the portrait counts as signed (of the first screen's scroll); done: how long before the sentence leaves the side strokes are out (of the screen's height), the rest stop sits in the middle of that
+  let restAt = null; // where the held sentence rests, in px of scroll (set by buildSay; null when the sentence is too tall to hold)
   const pane = document.querySelector(".pane"), inner = document.querySelector(".inner"), photo = document.querySelector(".photo.col");
   let tl;
   const build = () => {
@@ -1350,12 +1351,7 @@ __LIBS__
     apply();
     // the signature writes along the scroll while the pane still shrinks, each stroke as long as its line
     const total = SIGN.strokes.reduce((a, x) => a + x.len, 0);
-    // rest stops (Tom 12-02): the scroll stays free, but it never comes to rest halfway through the first screen's move. Between the poster (0)
-    // and the signed portrait it glides on the way it was going; from the signed portrait to the un-pin nothing but the rows moves, so any
-    // rest there is left alone. A touch or the wheel takes the scroll back at once (ScrollTrigger ends its own glide).
-    const signed = Math.min(0.98, 0.36 + 0.42 + 0.012 * (SIGN.strokes.length - 1) + REST.past);
-    const rest = { snapTo: (v, st) => (v <= 0 || v >= signed ? v : st.direction < 0 ? 0 : signed), delay: REST.wait, duration: { min: REST.min, max: REST.max }, ease: REST.ease };
-    tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: true, snap: rest } });
+    tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: true } });
     // no box (Tom 11-20): the cream fades to the dark while the name leaves, then he shrinks to the middle as a cut-out
     // the dark closes in from the edges, like a light going down: never one flat grey in between
     // the whole range is on screen (62vmax is the screen's corner), over about 400 px of scroll, like his
@@ -1424,6 +1420,7 @@ __LIBS__
     const rise = () => boxTop() + h2.offsetTop - innerHeight * 0.92; // the sentence's top comes in at the screen's foot
     const landed = () => (fits ? boxTop() - sayTop : boxTop() + h2.offsetTop + h2.offsetHeight - innerHeight * 0.45); // the hold starts
     const left = () => landed() + holdPx(); // the hold is over: the sentence leaves
+    restAt = fits ? () => left() - innerHeight * REST.done / 2 : null; // the strokes are out and the big words blue; the sentence has not started to leave
     // 1: the lines rise and are whole as the hold starts
     sayTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: rise, end: landed, scrub: true, invalidateOnRefresh: true } });
     lines.forEach((l, i) => sayTl.fromTo(l.els, { yPercent: 60, opacity: 0.22 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i * 0.22));
@@ -1516,7 +1513,7 @@ __LIBS__
         const hit = (landed() - gone()) / (to() - gone()); // the share of the way at which it lands
         dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: gone, end: to, scrub: true, invalidateOnRefresh: true, onRefresh: () => { g = lay() || g; draw(); } } });
         dropTl.fromTo(st, { p: 0 }, { p: 1, duration: hit, onUpdate: draw }, 0).fromTo(st, { o: 1 }, { o: 0, duration: 1 - hit, onUpdate: draw, immediateRender: false }, hit);
-        fallTl = gsap.fromTo(st, { q: 0 }, { q: 1, ease: "power1.in", onUpdate: draw, immediateRender: false, scrollTrigger: { trigger: say, start: landed, end: () => left() + innerHeight * 0.2, scrub: true, invalidateOnRefresh: true } });
+        fallTl = gsap.fromTo(st, { q: 0 }, { q: 1, ease: "power1.in", onUpdate: draw, immediateRender: false, scrollTrigger: { trigger: say, start: landed, end: () => left() - innerHeight * REST.done, scrub: true, invalidateOnRefresh: true } });
         draw();
       } else { // no way to lay (the sentence holds before the first screen lets go, or it is too close under the signature): the drop from above the screen's top
         Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
@@ -1628,7 +1625,24 @@ __LIBS__
     endTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".end h2", start: "top bottom", end: () => Math.min(ScrollTrigger.maxScroll(window), document.querySelector(".end .form").getBoundingClientRect().top + scrollY - innerHeight * 0.35), scrub: true } });
     endTl.fromTo(endPull, { p: 0 }, { p: 1, duration: 1, onUpdate: () => { specks.p = endPull.p; } }, 0);
   };
-  const ready = () => { build(); buildSay(); buildWork(); buildEnd(); ScrollTrigger.refresh(); if (!phone()) countFromSite();
+  // rest stops (Tom 12-02): the scroll stays free, but it never comes to rest halfway through a move. Three finished pictures: the poster, the
+  // signed portrait, and the held sentence with the ink open. Between two of them the page glides on the way it was going. The signed portrait
+  // is a stretch, not a point (from the last stroke to just before the first screen lets go only the rows move): a rest there is left alone.
+  // A touch or the wheel takes the scroll back at once (ScrollTrigger ends its own glide). After the held sentence nothing is changed.
+  let restSt;
+  const buildRest = () => {
+    restSt?.kill();
+    const hero = tl.scrollTrigger, sig = Math.min(0.98, 0.36 + 0.42 + 0.012 * (SIGN.strokes.length - 1) + REST.past);
+    const heroAt = (p) => hero.start + (hero.end - hero.start) * p;
+    const end = () => (restAt ? restAt() : heroAt(sig));
+    restSt = ScrollTrigger.create({ start: 0, end, invalidateOnRefresh: true, snap: { delay: REST.wait, duration: { min: REST.min, max: REST.max }, ease: REST.ease,
+      snapTo: (v, st) => {
+        const len = st.end - st.start, a = heroAt(sig) / len, b = restAt ? heroAt((sig + 1) / 2) / len : 1;
+        if (v <= 0 || v >= 1 || (v >= a && v <= b)) return v;
+        return v < a ? (st.direction < 0 ? 0 : a) : st.direction < 0 ? b : 1;
+      } } });
+  };
+  const ready = () => { build(); buildSay(); buildWork(); buildEnd(); buildRest(); ScrollTrigger.refresh(); if (!phone()) countFromSite();
     if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { clearTimeout(rt); rt = setTimeout(ready, 200); }); }; // built before the display font was there: the sentence's size, its place in the hold and the drop's landing point are measured again
   photo.complete ? ready() : photo.addEventListener("load", ready, { once: true });
   let rt; onLayout(() => { clearTimeout(rt); rt = setTimeout(ready, 200); });
