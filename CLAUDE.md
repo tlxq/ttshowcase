@@ -9,9 +9,7 @@ Read `brief.md` for what it is and `docs/design.md` for how it looks and moves; 
 - Before merge: GitHub's `mise run check` is green (it runs on every PR; pre-push skips it), and `mise run pitch:check` and the full `mise run walk` have each run once on the PR's final tree, on the desk. The PR names them. No night run.
 - `mise run pitch:check` runs only the checks the changed files can affect; a part's pass never counts as the whole set. `--all` is for a release or when Tom asks. How it picks, the coverage guard and saved passes: `docs/workflow.md` › Checks.
 - While building, run only the check for what you touched (`mise run pitch:check <name>`, `mise run walk <name>`). A visual branch gets no full run before Tom has looked.
-- Nothing runs beside a `pitch:check` or `walk`: frame checks fail under load. With several worktrees, use `TESTLANE_SLOTS=1` and save the output to a file.
-- Build and probe in your own worktree, never the main checkout: a rebuild of `.cache/pitch` changes what a running check sees.
-- Copy a build with `cp -rL`, never `cp -r`: `.cache/pitch/assets` links to `pitch/assets`, so a write into a linked copy overwrites the source.
+- Building and probing, copying a build (`cp -rL`), and what must not run beside a check: `docs/workflow.md` › Working rules.
 - Claude starts the branch's server (`showcase pitch` in the worktree, or `showcase look <branch>`; both reload on save) and ends the message with its Tailscale link. Tom never starts a server. Name work by its title, not only a PR number.
 - The last look before merge: `mise run next preview [PR#]` (link and QR). Previews stay closed to everyone else.
 - Colours, sizes, spacing and speeds come from `src/design/tokens.css`. A new value goes there first, with Tom's OK.

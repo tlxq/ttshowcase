@@ -15,6 +15,9 @@ Tom approved the Direction page on 2026-11-21. It is private; its link is at the
 - **Handwriting.** Each project's note is Tom's own hand, traced like the signature. Never AI handwriting.
 - **Assets.** Made on the desk's graphics card first (Z-Image, BiRefNet, Depth Anything, potrace), then moved by small shaders. No video models.
 
+### Numbers
+- Every number a visitor sees is fetched live from a public source when the page loads. If the fetch fails the number is hidden, never an old one. Only public repos give numbers.
+
 ## The walk
 The rules below are the walk's. The orange spray (`--look-spray`) stays the walk's colour.
 

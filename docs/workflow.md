@@ -58,6 +58,12 @@ Nothing runs beside a `pitch:check` or `walk`: the frame checks fail under load.
 for a run that is going (`pgrep -af tools/pitch/run.sh`) and for an open PR on the branch (`gh pr list`). Every
 check serves `.cache/pitch` from disk, so build in your own worktree.
 
+## Working rules
+
+- Nothing runs beside a `pitch:check` or `walk`: frame checks fail under load. With several worktrees, use `TESTLANE_SLOTS=1` and save the output to a file.
+- Build and probe in your own worktree, never the main checkout: a rebuild of `.cache/pitch` changes what a running check sees.
+- Copy a build with `cp -rL`, never `cp -r`: `.cache/pitch/assets` links to `pitch/assets`, so a write into a linked copy overwrites the source.
+
 ## Visual work
 
 - Order: build with only the checks for what changed, Tom's look on the link, his list fixed one cause at a
