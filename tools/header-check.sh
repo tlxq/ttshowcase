@@ -128,7 +128,7 @@ alt=$(node -e 'import("./src/head/head.ts").then((m) => process.stdout.write(m.S
 # favicon.ico is made from the approved mark pictures, which were made from the built icon.svg; a changed icon with old pictures fails here
 want=$(cat tools/icons/favicon.source.sha256 2>/dev/null || true)
 [ "$(sha256sum out/icon.svg | cut -d' ' -f1)" = "$want" ] ||
-  no "public/favicon.ico is stale: the tab icon changed. Run: npm run build; node tools/icons/favicon.mjs --render (re-makes tools/icons/assets/mark-16.png and mark-32.png, the hash and public/favicon.ico); cp out/icon.svg tools/icons/mark.svg; have Tom approve the new marks; commit all of them. The 48 px piece (tools/icons/assets/piece-48.png) and the apple piece (app/apple-icon.png/assets/piece-180.png) are approved pictures: they stay until Tom approves new ones"
+  no "public/favicon.ico is stale: the tab icon changed. Run: npm run build; node tools/icons/favicon.mjs --render (re-makes tools/icons/assets/mark-16.png and mark-32.png, the home-screen app/apple-icon.png/assets/mark-180.png, the hash and public/favicon.ico); cp out/icon.svg tools/icons/mark.svg; have Tom approve the new marks; commit all of them. The 48 px piece (tools/icons/assets/piece-48.png) is an approved picture: it stays until Tom approves new ones"
 walk_title=$(node -e 'import("./src/head/head.ts").then((m) => process.stdout.write(m.WALK_TITLE))')
 walk_path=$(node -e 'import("./src/head/head.ts").then((m) => process.stdout.write(m.WALK_PATH))')
 [ -n "$walk_title" ] && [ -n "$walk_path" ] || no "could not read WALK_TITLE and WALK_PATH from src/head/head.ts"
@@ -189,7 +189,7 @@ for f in [out / "icon.svg", *sorted((out / "icon-drip").glob("*.svg"))]:
     if "#ff4f1a" in f.read_text(encoding="utf-8").lower(): bad.append(f"{f.name} still has the old orange")
 if len(list((out / "icon-drip").glob("*.svg"))) < 8: bad.append("the drip frames are missing")
 if (out / "icon.svg").read_bytes() != pathlib.Path("tools/icons/mark.svg").read_bytes(): bad.append("icon.svg is not the approved tools/icons/mark.svg")
-if (out / "apple-icon.png").read_bytes() != pathlib.Path("app/apple-icon.png/assets/piece-180.png").read_bytes(): bad.append("apple-icon.png is not the approved piece-180.png")
+if (out / "apple-icon.png").read_bytes() != pathlib.Path("app/apple-icon.png/assets/mark-180.png").read_bytes(): bad.append("apple-icon.png is not mark-180.png")
 if (out / "share.jpg").read_bytes() != pathlib.Path("pitch/assets/share.jpg").read_bytes(): bad.append("share.jpg differs from the new front's pitch/assets/share.jpg")
 locs = re.findall(r"<loc>([^<]*)</loc>", (out / "sitemap.xml").read_text(encoding="utf-8"))
 if sorted(locs) != ["https://ttdevs.com/", "https://ttdevs.com/privacy", "https://ttdevs.com/showcase"]:

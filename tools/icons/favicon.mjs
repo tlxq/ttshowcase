@@ -3,7 +3,8 @@
 // The file is committed; public/ goes to the site as it is. Run: node tools/icons/favicon.mjs
 // If the tab icon itself changes (app/icon.svg), the guard in tools/header-check.sh fails: make new mark pictures with
 //   node tools/icons/favicon.mjs --render   (needs a build, `npm run build`, and rsvg-convert; writes mark-16/32.png from out/icon.svg)
-// and have Tom approve them. Note: the two mark PNGs are rendered from mark.svg by --render, and nothing checks that they match
+// and have Tom approve them. --render also makes the phone's home-screen icon, app/apple-icon.png/assets/mark-180.png: the same
+// tab icon as a full square (the phone rounds its corners itself; Tom 12-02: the home screen shows the tab icon, not the cloud). Note: the two mark PNGs are rendered from mark.svg by --render, and nothing checks that they match
 // if someone edits mark.svg and the hash by hand.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -19,6 +20,9 @@ export const SOURCES = {
 };
 /** The hash of the tab icon the committed mark pictures were made from. tools/header-check.sh fails when the built icon.svg
  * differs, so a changed icon can't leave a stale favicon.ico behind (the svg's bytes don't depend on the machine, a picture's do). */
+/** The phone's home-screen icon: the tab icon at 180 px, made square, since a phone cuts its own corners. */
+export const APPLE = "app/apple-icon.png/assets/mark-180.png";
+export const squareTile = (svg) => String(svg).replace(/ rx="\d+"/, "");
 export const SOURCE_HASH_FILE = "tools/icons/favicon.source.sha256";
 export const sourceHash = (svg) => createHash("sha256").update(svg).digest("hex");
 
@@ -56,6 +60,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       );
       writeFileSync(`${dir}${SOURCES[size]}`, png);
     }
+    writeFileSync(
+      `${root}${APPLE}`,
+      execFileSync("rsvg-convert", ["-w", "180", "-h", "180", "-f", "png"], {
+        input: squareTile(svg),
+      }),
+    );
     writeFileSync(`${root}${SOURCE_HASH_FILE}`, sourceHash(svg) + "\n");
   }
   const pngs = SIZES.map((size) => ({ size, png: readFileSync(`${dir}${SOURCES[size]}`) }));
