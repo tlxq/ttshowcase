@@ -402,7 +402,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
     <div class="hold">
       <canvas class="bloom" aria-hidden="true"></canvas>
       <i class="drip" aria-hidden="true"></i>
-      <svg class="thread" aria-hidden="true"><path class="route" /><path class="ink" /></svg>
+      <svg class="thread" aria-hidden="true"><path class="route" /><path class="ink" /><path class="ink" /><path class="ink" /></svg>
       <p class="label">How I work</p>
       <h2 id="say-h">I <span class="q">build and</span> <span class="run">run</span> <span class="q">things</span> myself, <span class="q">from</span> data model <span class="q">to</span> server</h2>
     </div>
@@ -1426,10 +1426,12 @@ __LIBS__
     const under = strokes[strokes.length - 1]; // the line under his name, written last
     gsap.set(drip, { clearProps: "transform,opacity" }); thread.style.opacity = 0; under.ink.style.visibility = "";
     if (shader && bloom.at && fits) {
-      // the line under his name is what becomes the ink (Tom 12-02): when the first screen lets go, its thin end runs on, bends down beside
-      // his face, runs down over the rows of words and bends in to where the ink starts. The whole line follows its tip and gets shorter on
-      // the way, so it never becomes one long line: what lands is a short piece of it, heavy at the front like a drop, and it bursts
-      const hero = document.querySelector(".hero"), stage = hero.querySelector(".stage"), route = thread.querySelector(".route"), ink = thread.querySelector(".ink");
+      // the line under his name is what becomes the ink (Tom 12-02): when the first screen lets go, its thin end runs on in one leaning sweep,
+      // down beside his face and in to where the ink starts, and the whole line follows its tip. It never becomes one long line: it pulls
+      // apart into three strokes of the same ink, each shorter as it goes. The front one lands, heavy at the front like a drop, and bursts.
+      // The other two are slower and are left to go off over the screen's top: they are the drops that fall onto the second and third
+      // project later. No drips hang on the line (Tom 12-02: "ugly")
+      const hero = document.querySelector(".hero"), stage = hero.querySelector(".stage"), route = thread.querySelector(".route"), inks = thread.querySelectorAll(".ink");
       const gone = () => hero.getBoundingClientRect().top + scrollY + hero.offsetHeight - stage.offsetHeight; // the first screen lets go
       const to = () => landed() + Math.max(24, holdPx() * 0.08);
       const lay = () => { // the way, in the box's own pixels: the signature's place as the first screen lets go, then the page as it is until the hold
@@ -1437,25 +1439,34 @@ __LIBS__
         if (!m || !m.a || gone() >= landed()) return null;
         const k = m.a, oy = gone() - boxTop() - stage.getBoundingClientRect().top, loc = (q) => [k * q.x + m.e - bl, m.d * q.y + m.f + oy];
         const L = under.getTotalLength(), E = loc(under.getPointAtLength(L)), E0 = loc(under.getPointAtLength(L - 12 / k)), el = Math.hypot(E[0] - E0[0], E[1] - E0[1]) || 1;
-        const T = [(E[0] - E0[0]) / el, (E[1] - E0[1]) / el], [X, Y] = bloom.at; // T: the way the pen was going at the end
-        const r = Math.max(18, Math.min(64, innerWidth * 0.06)), xr = Math.min(E[0] + r, innerWidth - bl - 16), by = E[1] + r * 1.1; // one soft bend, never off the screen's edge
-        if (Y - by < 80) return null;
-        const H = Math.min(Math.max(Math.abs(xr - X) * 1.1, 100), (Y - by) * 0.6), y1 = Y - H, f = (v) => v.toFixed(1); // the bend in to the middle
-        route.setAttribute("d", `M${f(E[0])} ${f(E[1])}C${f(E[0] + T[0] * r * 0.9)} ${f(E[1] + T[1] * r * 0.9)} ${f(xr)} ${f(by - r)} ${f(xr)} ${f(by)}L${f(xr)} ${f(y1)}C${f(xr)} ${f(y1 + H * 0.55)} ${f(X)} ${f(Y - H * 0.55)} ${f(X)} ${f(Y)}`);
-        return { k, loc, Lu: L * k, R: route.getTotalLength(), W: LINE * k };
+        const T = [(E[0] - E0[0]) / el, (E[1] - E0[1]) / el], [X, Y] = bloom.at, W = LINE * k; // T: the way the pen was going at the end
+        if (Y - E[1] < 120) return null;
+        // one curve: on the way the pen was going, round, and down and in from the upper right; never past the screen's edge
+        const a = Math.max(20, Math.min(Math.hypot(X - E[0], Y - E[1]) * 0.35, (innerWidth - bl - 14 - W / 2 - E[0]) / 0.3)), f = (v) => v.toFixed(1);
+        route.setAttribute("d", `M${f(E[0])} ${f(E[1])}C${f(E[0] + T[0] * a)} ${f(E[1] + T[1] * a)} ${f(X + (E[0] - X) * 0.35)} ${f(Y - (Y - E[1]) * 0.45)} ${f(X)} ${f(Y)}`);
+        return { k, loc, Lu: L * k, R: route.getTotalLength(), W, way: landed() - gone() };
       };
       let g = lay();
       if (g) {
         const st = { p: 0, o: 1 }, heavy = (t) => 0.25 + 0.75 * t ** 1.5; // heavy: thin behind, round in front
+        const at = (d) => { const q = d <= g.Lu ? g.loc(under.getPointAtLength(d / g.k)) : route.getPointAtLength(d - g.Lu); return q.x === undefined ? q : [q.x, q.y]; }; // a point on the line and its way
+        // three strokes out of one line: its front 40 %, its middle and its back, each on the same way at its own speed (the front lands; the
+        // middle gets 55 % of the way, the back 25 %), each getting shorter. `from`/`to`: head and tail on the line and its way, at rest and at the landing
+        const parts = () => { const short = Math.max(g.W * 2.6, 30), L = g.Lu, R = g.R; return [[L, L * 0.6, L + R], [L * 0.6, L * 0.3, L + R * 0.55], [L * 0.3, 0, L + R * 0.25]].map(([h, t, H]) => ({ h, t, H, T: H - short })); };
         const draw = () => {
           const on = st.p > 0; thread.style.opacity = on ? st.o : 0; under.ink.style.visibility = on ? "hidden" : ""; // at rest the signature's own line shows
           if (!on) return;
-          const short = g.W * 2.6, head = g.Lu + g.R * st.p, tail = (g.Lu + g.R - short) * st.p, n = Math.max(8, Math.min(96, Math.ceil((head - tail) / 4))), mix = Math.max(0, st.p * 2 - 1) ** 2, pts = [];
-          for (let i = 0; i <= n; i++) {
-            const t = i / n, at = tail + (head - tail) * t, q = at <= g.Lu ? g.loc(under.getPointAtLength(at / g.k)) : route.getPointAtLength(at - g.Lu);
-            pts.push([q.x ?? q[0], q.y ?? q[1], (g.W * (brush(t) * (1 - mix) + heavy(t) * mix)) / 2]);
-          }
-          ink.setAttribute("d", inkPts(pts));
+          const P = parts().map((q) => [q.t + (q.T - q.t) * st.p, q.h + (q.H - q.h) * st.p]), lo = P[2][0], hi = P[0][1]; // each stroke's tail and head now
+          const own = Math.min(1, st.p / 0.12), mix = Math.max(0, st.p * 2 - 1) ** 2, front = Math.max(g.W, 13); // own: from one line's shape to each stroke's own; the landing stroke's front is wide enough for the ink to burst out of
+          P.forEach(([tail, head], i) => {
+            const n = Math.max(8, Math.min(96, Math.ceil((head - tail) / 4))), pts = [];
+            for (let j = 0; j <= n; j++) {
+              const t = j / n, d = tail + (head - tail) * t, q = at(d), w = g.W * (brush((d - lo) / (hi - lo)) * (1 - own) + brush(t) * own);
+              pts.push([q[0], q[1], (i ? w : w * (1 - mix) + front * heavy(t) * mix) / 2]);
+            }
+            inks[i].setAttribute("d", inkPts(pts));
+            inks[i].style.opacity = i ? Math.min(1, (1 - st.p) / 0.2) : 1; // the two that fall behind are gone before the sentence holds
+          });
         };
         const hit = (landed() - gone()) / (to() - gone()); // the share of the way at which it lands
         dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: gone, end: to, scrub: true, invalidateOnRefresh: true, onRefresh: () => { g = lay() || g; draw(); } } });
