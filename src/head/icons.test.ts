@@ -2,7 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { SHARE_ALT, tokenColour } from "./head.ts";
-import { ico, SIZES, SOURCES, sourceHash, SOURCE_HASH_FILE } from "../../tools/icons/favicon.mjs";
+import {
+  APPLE,
+  ico,
+  SIZES,
+  SOURCES,
+  sourceHash,
+  SOURCE_HASH_FILE,
+} from "../../tools/icons/favicon.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -26,7 +33,7 @@ test("the tab icon is the approved blue mark, made from the site's blue token, n
   assert.doesNotMatch(generator, /#[0-9a-f]{3,8}\b/i); // no pasted hex
   // the routes read the generator or the approved file
   assert.match(read("app/icon.svg/route.ts"), /iconTabSvg\(\)/);
-  assert.match(read("app/apple-icon.png/route.ts"), /piece-180\.png/);
+  assert.match(read("app/apple-icon.png/route.ts"), /mark-180\.png/);
   assert.doesNotMatch(
     read("app/icon.svg/route.ts") + read("app/apple-icon.png/route.ts"),
     OLD_ORANGE,
@@ -42,7 +49,7 @@ test("the .ico is made of the approved 16 and 32 px marks and the 48 px piece", 
     "assets/mark-32.png",
     "assets/piece-48.png",
   ]);
-  const apple = readFileSync("app/apple-icon.png/assets/piece-180.png");
+  const apple = readFileSync(APPLE);
   assert.deepEqual([apple.readUInt32BE(16), apple.readUInt32BE(20)], [180, 180]);
 });
 
