@@ -246,7 +246,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
 .form .send { display: flex; align-items: center; gap: var(--s3); } /* Send and the small privacy word: what the site keeps, in a new tab so the message stays */
 .form .pv { display: inline-flex; align-items: center; min-height: var(--tap); margin-top: 10px; font: 400 var(--look-label)/1 var(--front-code); color: var(--look-quiet); }
 @media (max-width: 640px) {
-  .end { padding-top: 18svh; }
+  .end { padding-top: 18svh; padding-bottom: var(--s5); } /* the page ends just under the form: with more room below it the last scroll stopped with WRITE TO ME half under the header */
   .end h2 { font-size: 11.6vw; line-height: 1.02; } /* room for WRITE's swipe above ME */
   .end .cols { grid-template-columns: 1fr; gap: 56px; }
   .form { gap: 22px; }
@@ -292,6 +292,20 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
   .note.up svg { order: 1; scale: 1 1; margin: 2px 0 0 -40px; } /* phone: the screen is below the note */
   .count .n { font-size: 17vw; } /* the wide face: the number and its word fit the screen */
 }
+/* without motion, on a laptop: each project is two columns, its screens on the left and its words on the right, nothing laid over anything */
+@media (min-width: 641px) and (prefers-reduced-motion: reduce) {
+  .intro h2 { font-size: min(5.6vw, 11.5svh); }
+  .proj { grid-template-columns: 1fr 1fr; column-gap: 6vw; align-items: start; }
+  .proj > * { grid-column: 1; }
+  .proj > .txt { grid-column: 2; grid-row: 1 / span 8; }
+  .proj .small, .proj .tall { width: min(13vw, 25svh); justify-self: start; margin-top: 0; }
+  .proj.a .film { justify-self: start; }
+  .proj.a .film { width: var(--fw); }
+  .note { margin: 0; }
+  .count .n { font-size: min(7vw, 12.5svh); }
+  .txt h3, .proj.b .txt h3, .proj.c .txt h3 { font-size: min(2.9vw, 5.6svh); }
+  .morph .to { clip-path: none; } /* the finished end: the second site is all there */
+}
 @media (max-width: 640px) {
   /* phone: the film is the screen, edge to edge */
   .proj.a .film { width: 100vw; margin-left: calc(-1 * max(var(--gutter), env(safe-area-inset-left))); border-radius: 0; }
@@ -335,7 +349,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
   .hero { height: auto; }
   .hero .stage { position: relative; height: 100svh; }
   .sig, .lead { display: none; } /* they draw on the pane, which only exists with motion */
-  .hero .stage::after { content: ""; position: absolute; inset: auto 0 0; height: 22svh; background: linear-gradient(transparent, var(--look-dark-soft)); pointer-events: none; }
+  .hero::after { content: ""; display: block; height: 22svh; background: linear-gradient(var(--look-cream), var(--look-dark-soft)); } /* the cream hands over to the dark below the first screen, not over it: the role line sits on the cream */
 }
 </style>
 </head>
