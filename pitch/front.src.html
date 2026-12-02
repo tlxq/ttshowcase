@@ -494,6 +494,18 @@ __LIBS__
   addEventListener("scroll", whoCheck, { passive: true }); addEventListener("resize", whoCheck); whoCheck();
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phone = () => innerWidth <= 640;
+  // A phone's address bar coming and going changes the window's height and fires `resize`, but not the layout: the stages are sized in svh,
+  // which stays. Rebuilding the scroll animations on it moved the portrait and the rows of words under the finger (Tom's S23, 12-02).
+  // `onLayout` calls back only when the layout really changed: another width, or another small-viewport height (a turned phone, a resized
+  // window). The probe is 100svh tall (100vh where svh is unknown: on phones that is constant too).
+  const onLayout = (() => {
+    const probe = document.createElement("i"), fns = []; probe.setAttribute("aria-hidden", "true");
+    Object.assign(probe.style, { position: "fixed", top: "0", left: "0", width: "0", height: "100vh", visibility: "hidden", pointerEvents: "none" });
+    probe.style.height = "100svh"; document.body.appendChild(probe);
+    const now = () => `${innerWidth}x${probe.offsetHeight}`; let key = now();
+    addEventListener("resize", () => { const k = now(); if (k === key) return; key = k; fns.forEach((f) => f()); });
+    return (f) => { fns.push(f); };
+  })();
 
   // the signature: one even line along each traced centre line, drawn in writing order
   const NS = "http://www.w3.org/2000/svg";
@@ -623,7 +635,7 @@ __LIBS__
     }).catch(() => {});
     return st;
   })();
-  addEventListener("resize", () => bloom.place()); document.fonts?.ready.then(() => bloom.place()); // the display font moves the words when it arrives
+  onLayout(() => bloom.place()); document.fonts?.ready.then(() => bloom.place()); // the display font moves the words when it arrives
 
   // the form: the same fields and words as the live site's, sent by the server (api/contact.ts); signum W3, W5, W6
   { const mail = document.getElementById("mail"), err = mail.querySelector(".err"), btn = mail.querySelector("button");
@@ -1015,8 +1027,7 @@ __LIBS__
     const load = (i) => new Promise((ok) => { const f = new Image(); f.src = `assets/turn/t${String(i).padStart(2, "0")}.webp`; f.decode().then(() => { frames[i] = f; ok(); }, ok); });
     Promise.all([load(MID), document.fonts.load('800 20px "JetBrains Mono"'), document.fonts.load('900 100px "Archivo"')].map((p) => p.catch(() => {}))).then(() => {
       size(); document.fonts.ready.then(size);
-      let lastW = innerWidth, lastH = innerHeight; // a phone's address bar coming and going is not a new layout
-      addEventListener("resize", () => { if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 120) return; lastW = innerWidth; lastH = innerHeight; size(); });
+      onLayout(size);
       // the rest of the turn after the first screen is up, nearest the middle first
       if (!still) [...Array(TURN).keys()].filter((i) => i !== MID).sort((a, b) => Math.abs(a - MID) - Math.abs(b - MID)).forEach((i, n) => setTimeout(() => load(i), 400 + n * 20));
       // S-2 (Tom 11-26): the poster draws a fillText per cell, every frame. It draws every frame on a fast device; on a slow one (measured from the
@@ -1042,6 +1053,7 @@ __LIBS__
   if (still || !window.gsap) return; // the plain page: first screen, signature already written
 
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true }); // no re-measure of its own on a phone's address bar either (already so on touch-only devices; this covers a laptop with a touch screen)
   const lenis = new Lenis({ lerp: 0.1 });
   lenis.on("scroll", ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -1296,7 +1308,7 @@ __LIBS__
       bitmap(img).then((b) => { turnFrames[TURN_MID] = b; }).catch(() => {});
       document.documentElement.classList.add("has-gl");
       gsap.to(look, { ribbon: 1, duration: 1.5, ease: "power1.inOut", delay: 0.6 }); // at a hand's speed, once
-      addEventListener("resize", size);
+      onLayout(size);
       requestAnimationFrame(draw);
     }).catch(() => {});
     return true;
@@ -1515,7 +1527,7 @@ __LIBS__
   const ready = () => { build(); buildSay(); buildWork(); buildEnd(); ScrollTrigger.refresh(); if (!phone()) countFromSite();
     if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { clearTimeout(rt); rt = setTimeout(ready, 200); }); }; // built before the display font was there: the sentence's size, its place in the hold and the drop's landing point are measured again
   photo.complete ? ready() : photo.addEventListener("load", ready, { once: true });
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(ready, 200); });
+  let rt; onLayout(() => { clearTimeout(rt); rt = setTimeout(ready, 200); });
 })();
 </script>
 </body>
