@@ -49,7 +49,7 @@ test("leaves the ways the CSP allows alone", () => {
 test("no walk or pitch check puts an inline script into the page", () => {
   const files = browserScripts();
   assert.ok(
-    files.includes("tools/walk/a11y.js") && files.includes("tools/walk/wall.js"),
+    files.includes("tools/walk/a11y.js") && files.includes("tools/walk/speed.js"),
     "the walk scripts were not found",
   );
   const bad = files.flatMap((f) =>
