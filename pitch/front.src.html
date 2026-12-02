@@ -141,6 +141,8 @@ section.say .bloom { position: absolute; opacity: .35; pointer-events: none; }
   -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); } /* no edge: the sheet fades out before its border */
 .ground.g2 { left: 50%; top: 50%; width: 118vw; translate: -50% -50%; opacity: 0; }
 .say .hold > * { position: relative; }
+/* the drop that becomes the ink: it falls as the last line lands, flattens where it hits and the ink bursts out of that point */
+section.say .drip { position: absolute; width: 10px; height: 34px; margin: -17px 0 0 -5px; border-radius: 50%; background: var(--front-spray); opacity: 0; pointer-events: none; }
 .say { overflow-x: clip; } /* the line sheets are wider than the screen: never a sideways scroll */
 .night { position: fixed; inset: 0; z-index: -1; background: var(--look-ground); opacity: 0; pointer-events: none; }
 /* the ink becomes each project's ground: one fixed layer over the black, under everything else; each project its own wash
@@ -395,6 +397,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
   <section class="say" aria-labelledby="say-h">
     <div class="hold">
       <canvas class="bloom" aria-hidden="true"></canvas>
+      <i class="drip" aria-hidden="true"></i>
       <p class="label">How I work</p>
       <h2 id="say-h">I <span class="q">build and</span> <span class="run">run</span> <span class="q">things</span> myself, <span class="q">from</span> data model <span class="q">to</span> server</h2>
     </div>
@@ -578,6 +581,7 @@ __LIBS__
       const box = st.el.offsetParent, edge = box ? box.getBoundingClientRect().left : 0, room = innerWidth - w; // a narrow screen: the ink is moved in from the edge that would cut it
       const left = room > 0 ? Math.min(Math.max(x - w / 2, -edge), room - edge) : room / 2 - edge; // wider than the screen (a phone): centred on the screen, so it fills it when it is alone there
       Object.assign(st.el.style, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${y - h / 2}px` });
+      st.at = [left + w * 0.5, y - h / 2 + h * 0.22]; // where the ink starts (the shader's landing point): the drop falls onto it
       if (st.el !== cv) return;
       const k = Math.min(devicePixelRatio, 2); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
       st.draw();
@@ -632,7 +636,7 @@ __LIBS__
       err.textContent = r.text; err.hidden = false; btn.disabled = false; btn.textContent = "Try again"; });
     mail.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid")) { e.target.removeAttribute("aria-invalid"); e.target.removeAttribute("aria-describedby"); } }); }
   const endPull = { p: 0 }; // moment 5: how far the last wash has become the form's lines (0 -> 1)
-  const inkHand = { q: 0, gone: 1 }; // moment 3 -> 4: how far the ink behind RUN has become epaRadar's wash (0 -> 1)
+  const inkHand = { q: 0 }; // moment 3 -> 4: how far the ink behind RUN has become epaRadar's wash (0 -> 1)
   // Work that only a later moment needs is set up when that moment is near, not at load: a WebGL 2 layer is a full-screen drawing buffer on the
   // graphics card plus its shaders, and four of them at load held the main thread for the first second. `lazyInit` runs `init` once, when one of
   // `els` is within a screen of the viewport, or (so a jump down the page never finds it missing) at once after the first scroll,
@@ -683,7 +687,7 @@ __LIBS__
       }
       void main() {
         float a = max(max(wash(0, uW.x, uS.x, vUv, uL[0]), wash(1, uW.y, uS.y, vUv, uL[1])), wash(2, uW.z, uS.z, vUv, uL[2]));
-        float dr = max(max(drop(uW.x, uL[0], vUv, uO.x), drop(uW.y, uL[1], vUv, uO.y)), drop(uW.z, uL[2], vUv, uO.z) * step(uEnd, 0.));
+        float dr = max(drop(uW.y, uL[1], vUv, uO.y), drop(uW.z, uL[2], vUv, uO.z) * step(uEnd, 0.)); // the first wash has no drop of its own: its blue is the ink the statement's drop became
         o = vec4(uC, 1.) * max(a * uMax, dr * .9);
       }`));
     g.linkProgram(pr); g.useProgram(pr);
@@ -707,7 +711,6 @@ __LIBS__
         L.push(flat ? 0.975 : cl((pr.right < r.left ? (pr.right + r.left) / 2 : r.left - 40) / innerWidth),
           flat ? cl((pr.bottom < r.top ? (pr.bottom + r.top) / 2 : r.top - 30) / innerHeight) : 0.8); });
       const hold = Math.min(1, Math.max(0, 1 + wr.top / innerHeight)); // over the first screen of the work, epaRadar's own place takes over
-      W[0] *= inkHand.gone; // its drop never falls across the sentence: epaRadar's wash waits until the words have left
       W[0] = Math.max(W[0], inkHand.q * hold); // the ink from RUN carries on as epaRadar's ground
       if (endPull.p > 0) { W[2] = 1 - endPull.p; S[2] = 0; } // EDGE's wash thins out as its paint flies off as specks
       W.push(endPull.p);
@@ -1350,9 +1353,9 @@ __LIBS__
       parts.forEach((s, i) => { const w = document.createElement("span"); w.className = "w"; w.textContent = s; node.appendChild(w); if (i < parts.length - 1) node.appendChild(document.createTextNode(" ")); });
     }
   }
-  let sayTl, inkTl, handTl;
+  let sayTl, dropTl, inkTl, handTl;
   const buildSay = () => {
-    [sayTl, inkTl, handTl].forEach((t) => { t?.scrollTrigger?.kill(); t?.kill(); });
+    [sayTl, dropTl, inkTl, handTl].forEach((t) => { t?.scrollTrigger?.kill(); t?.kill(); });
     const ws = [...h2.querySelectorAll(".w, .run")];
     gsap.set(ws, { clearProps: "transform,opacity" });
     const lines = [];
@@ -1374,13 +1377,24 @@ __LIBS__
     // 1: the lines rise and are whole as the hold starts
     sayTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: rise, end: landed, scrub: true, invalidateOnRefresh: true } });
     lines.forEach((l, i) => sayTl.fromTo(l.els, { yPercent: 60, opacity: 0.22 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i * 0.22));
-    // 2: the ink starts as the last line lands and opens through the whole hold: there it is the one thing that moves (opened earlier, it was
-    // nearly done before a phone's short hold began)
-    inkTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: () => rise() + (landed() - rise()) * 0.8, end: left, scrub: true, invalidateOnRefresh: true } });
-    inkTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 1, onUpdate: bloom.draw }, 0);
+    // 2: a drop falls as the last lines rise, hits as the hold starts and flattens; the ink bursts out of that point (fast first) and goes on
+    // opening through the whole hold: there it is the one thing that moves (Tom 12-02: "like a raindrop that explodes" into the smoke)
+    const drip = box.querySelector(".drip"), shader = bloom.el.tagName === "CANVAS"; // without the shader the ink is a finished picture: no drop
+    gsap.set(drip, { clearProps: "transform,opacity" });
+    if (shader && bloom.at) {
+      Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
+      const from = () => rise() + (landed() - rise()) * 0.5, to = () => landed() + Math.max(24, holdPx() * 0.08), hit = (landed() - from()) / (to() - from()); // hit: the share of the way at which it lands
+      dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: from, end: to, scrub: true, invalidateOnRefresh: true } });
+      dropTl.fromTo(drip, { y: () => -(sayTop + bloom.at[1] + 40), scaleX: 1, scaleY: 1, opacity: 0 }, { y: 0, duration: hit, ease: "power1.in" }, 0) // from just above the screen's top
+        .to(drip, { opacity: 1, duration: hit * 0.12 }, 0)
+        .to(drip, { scaleX: 2.6, scaleY: 0.3, duration: hit * 0.12 }, hit * 0.88)
+        .to(drip, { opacity: 0, scaleX: 5, duration: 1 - hit }, hit);
+    }
+    inkTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: landed, end: left, scrub: true, invalidateOnRefresh: true } });
+    inkTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 1, ease: "power2.out", onUpdate: bloom.draw }, 0);
     // 3: then the ink drifts down to the screen's middle while the words leave, keeps spreading, and becomes epaRadar's ground: the wash comes in
     // under it as it thins out (Tom 11-21: "ink grows into it").
-    const el = bloom.el, words = [...box.children].filter((c) => c !== el); // the label and the sentence, as two whole things (their words belong to the rise)
+    const el = bloom.el, words = [...box.children].filter((c) => c !== el && c !== drip); // the label and the sentence, as two whole things (their words belong to the rise)
     gsap.set([el, ...words], { clearProps: "transform,opacity" });
     handTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: left, end: () => work.getBoundingClientRect().top + scrollY, scrub: true, invalidateOnRefresh: true } });
     const toMiddle = () => { // keep pace with the scroll, plus the way from where the ink sits as the hold ends to the screen's middle
@@ -1392,7 +1406,6 @@ __LIBS__
     handTl.fromTo(el, { y: 0 }, { y: toMiddle, duration: 1, ease: "power1.inOut" }, 0)
       .fromTo(el, { scale: 1 }, { scale: 2.2, duration: 1, ease: "power1.in" }, 0)
       .fromTo(el, { opacity: 0.35 }, { opacity: 0, duration: 0.5 }, 0.5)
-      .fromTo(inkHand, { gone: 0 }, { gone: 1, duration: 0.1 }, 0.26)
       .fromTo(inkHand, { q: 0 }, { q: 1, duration: 0.6, ease: "power1.inOut" }, 0.4);
   };
   // moment 4: the track. Its section is as tall as the sideways distance, the stage stays while the track moves
