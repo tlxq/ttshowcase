@@ -575,7 +575,9 @@ __LIBS__
     const place = () => { // 2.6 x RUN's width (Tom 11-21: bigger), at least 80 % of the screen, centred on RUN where it lands (layout boxes: the words' rise doesn't move it)
       const h2 = run.offsetParent, x = h2.offsetLeft + run.offsetLeft + run.offsetWidth / 2, y = h2.offsetTop + run.offsetTop + run.offsetHeight / 2;
       const w = Math.max(run.offsetWidth * 2.6, innerWidth * 0.8), h = w * (img.naturalHeight / img.naturalWidth || 0.686);
-      Object.assign(st.el.style, { width: `${w}px`, height: `${h}px`, left: `${x - w / 2}px`, top: `${y - h / 2}px` });
+      const box = st.el.offsetParent, edge = box ? box.getBoundingClientRect().left : 0, room = innerWidth - w; // a narrow screen: the ink is moved in from the edge that would cut it
+      const left = room > 0 ? Math.min(Math.max(x - w / 2, -edge), room - edge) : x - w / 2;
+      Object.assign(st.el.style, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${y - h / 2}px` });
       if (st.el !== cv) return;
       const k = Math.min(devicePixelRatio, 2); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
       st.draw();
@@ -1358,6 +1360,9 @@ __LIBS__
     const say = h2.closest(".say"), box = h2.parentElement, fits = box.offsetHeight <= innerHeight * 0.86;
     const sayTop = Math.max(0, Math.round((innerHeight - h2.offsetHeight) / 2 - h2.offsetTop));
     say.classList.toggle("holds", fits); say.style.setProperty("--say-top", fits ? `${sayTop}px` : "auto");
+    // while it holds, the work stays under the screen's foot: the room below the sentence is at least what the screen shows below it
+    say.style.paddingBottom = ""; const below = parseFloat(getComputedStyle(say).paddingBottom), foot = innerHeight - sayTop - box.offsetHeight;
+    if (fits && foot > below) say.style.paddingBottom = `${Math.round(foot)}px`;
     bloom.place();
     // every point is counted from the section, which never sticks: the sticky box reads differently while it holds
     const boxTop = () => say.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(say).paddingTop); // the box's place before it holds
@@ -1368,8 +1373,9 @@ __LIBS__
     // 1: the lines rise and are whole as the hold starts
     sayTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: rise, end: landed, scrub: true, invalidateOnRefresh: true } });
     lines.forEach((l, i) => sayTl.fromTo(l.els, { yPercent: 60, opacity: 0.22 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i * 0.22));
-    // 2: RUN's line arrives, then the ink opens, and it goes on opening through the whole hold: there it is the one thing that moves
-    inkTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: () => rise() + (landed() - rise()) * 0.45, end: left, scrub: true, invalidateOnRefresh: true } });
+    // 2: the ink starts as the last line lands and opens through the whole hold: there it is the one thing that moves (opened earlier, it was
+    // nearly done before a phone's short hold began)
+    inkTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: () => rise() + (landed() - rise()) * 0.8, end: left, scrub: true, invalidateOnRefresh: true } });
     inkTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 1, onUpdate: bloom.draw }, 0);
     // 3: then the ink drifts down to the screen's middle while the words leave, keeps spreading, and becomes epaRadar's ground: the wash comes in
     // under it as it thins out (Tom 11-21: "ink grows into it").
