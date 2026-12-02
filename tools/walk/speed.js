@@ -1,5 +1,5 @@
 async page=>{ const errs=[], res={errs};
- // Speed budget for /look: bytes by kind, requests, largest contentful paint and blocking time, each against tools/walk/budget.json.
+ // Speed budget for the front (/): bytes by kind, requests, largest contentful paint and blocking time, each against tools/walk/budget.json.
  // Weight is exact. The timings come from the desk's graphics card (tools/walk/graphics.sh): laptop speed, not phone speed.
  // The limits are in tools/walk/budget.json (run.sh puts them in here); without limits the walk only prints the numbers.
  await page.addInitScript(()=>{ window.__lcp=0; window.__long=[]; window.__fcp=0;

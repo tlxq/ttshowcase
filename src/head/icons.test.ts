@@ -70,8 +70,6 @@ test("the share picture is 1200 by 630, under 300 KB, the same on both fronts, w
   assert.deepEqual(jpegSize(live), [1200, 630]);
   assert.ok(live.length < 300_000, `${live.length} bytes`);
   assert.deepEqual(readFileSync("pitch/assets/share.jpg"), live); // mise run share copies one to the other
-  assert.match(read("app/page.tsx"), /alt: SHARE_ALT/);
-  assert.match(read("app/page.tsx"), /images: \[\{ url: "\/share\.jpg", alt: SHARE_ALT \}\]/);
   for (const file of readdirSync("pitch").filter((f) => f.endsWith(".src.html"))) {
     const html = read(`pitch/${file}`);
     for (const tag of ['property="og:image:alt"', 'name="twitter:image:alt"'])

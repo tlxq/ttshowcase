@@ -1,6 +1,5 @@
 """Serves a folder (SERVE_DIR, default out/) like http.server, but browsers always check for a newer build.
-/next is guarded like on Vercel (middleware.ts, same rules): `/next?key=<PREVIEW_KEY>` once sets a
-cookie, without it /next is the site's 404 page. No PREVIEW_KEY: /next is closed.
+The old addresses' redirects (vercel.json) are Vercel's own and not served here; tools/header-check.sh checks the list.
 The response headers in vercel.json (security rules, noindex) and each page's Content-Security-Policy (.cache/csp-manifest.json, written by the build; never inside out/) are sent here too, so the checks run under them.
 /api/tags, /api/admin and /api/github go to the local tag store (tools/tags/local.mjs) when TAGS_PORT is set (the pitch); /api/tags-local only from this PC.
 SERVE_RELOAD_FILE (the local pitch only, set by serve.sh when SERVE_WATCH is): pages get tools/pitch/reload.js, which waits on /__reload
@@ -8,9 +7,7 @@ until tools/pitch/watch.mjs writes a new version into that file. Without it none
 Usage: serve.py <host> <port>"""
 
 import functools
-import hmac
 import http.client
-import http.cookies
 import http.server
 import json
 import os
@@ -20,8 +17,6 @@ import sys
 import time
 import urllib.parse
 
-COOKIE = "next_key"
-KEY = os.environ.get("PREVIEW_KEY", "")
 DIR = os.environ.get("SERVE_DIR", "out")
 TAGS_PORT = int(os.environ.get("TAGS_PORT") or 0)
 RELOAD_FILE = os.environ.get("SERVE_RELOAD_FILE", "")
@@ -40,23 +35,13 @@ HEADER_BLOCKS = [(re.compile(re.escape(s.removesuffix("(.*)")) + (".*" if s.ends
 
 
 def clean(path):
-    """The path as the file server will see it: decoded and normalised until it stops changing (/%6Eext, /x/../next)."""
+    """The path as the file server will see it: decoded and normalised until it stops changing (/%73howcase, /x/../showcase)."""
     while True:
         new = posixpath.normpath(urllib.parse.unquote(path))
         new = "/" + new.lstrip("/")
         if new == path:
             return path
         path = new
-
-
-def is_next(path):
-    path = clean(path)
-    return path == "/next" or path.startswith("/next/") or path.startswith("/next.")
-
-
-def same(a, b):
-    """Constant-time compare that also takes non-ASCII input."""
-    return hmac.compare_digest(a.encode("utf-8", "surrogateescape"), b.encode("utf-8", "surrogateescape"))
 
 
 # the path BotID's browser part loads its checker from (botid/dist/client/core; tools/header-check.sh keeps vercel.json on it)
@@ -74,7 +59,7 @@ def csp_for(path):
             manifest = json.load(f)
     except (OSError, ValueError):
         return None
-    # a file's own address (/wall.html, /index.html) is the page's: the same inline scripts run there
+    # a file's own address (/showcase.html, /index.html) is the page's: the same inline scripts run there
     key = re.sub(r"(^|/)index$", "", re.sub(r"\.html$", "", path.rstrip("/"))) or "/"
     return manifest[key] if key in manifest and key != "default" else manifest.get("default")
 
@@ -96,38 +81,11 @@ class NoStale(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def translate_path(self, path):
-        # clean addresses like Vercel's cleanUrls: /next serves next.html, not the next/ folder
+        # clean addresses like Vercel's cleanUrls: /showcase serves showcase.html
         local = super().translate_path(path)
         if not os.path.isfile(local) and os.path.isfile(local.rstrip("/") + ".html"):
             return local.rstrip("/") + ".html"
         return local
-
-    def gate(self):
-        """True when the request may go on; otherwise the answer is already sent."""
-        url = urllib.parse.urlsplit(self.path)
-        if not is_next(url.path):
-            return True
-        query = urllib.parse.parse_qs(url.query, keep_blank_values=True)
-        if KEY and "key" in query:
-            if same(query["key"][0], KEY):
-                rest = urllib.parse.urlencode([(k, v) for k, vs in query.items() if k != "key" for v in vs])
-                self.send_response(303)
-                self.send_header("Location", url.path + ("?" + rest if rest else ""))
-                self.send_header("Set-Cookie", f"{COOKIE}={urllib.parse.quote(KEY)}; Path=/next; Max-Age=31536000; HttpOnly; SameSite=Lax")
-                self.end_headers()
-                return False
-        elif KEY:
-            jar = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
-            if COOKIE in jar and same(urllib.parse.unquote(jar[COOKIE].value), KEY):
-                return True
-        body = open(os.path.join(DIR, "404.html"), "rb").read()
-        self.send_response(404)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
-        return False
 
     def tags(self):
         """True when the request was for the tag store and is answered (or refused) here."""
@@ -251,14 +209,12 @@ class NoStale(http.server.SimpleHTTPRequestHandler):
             self.send_response(204)  # the pitch has no icon; a browser asking for one is not an error in the checks' console
             self.end_headers()
             return
-        if self.gate():
-            if RELOAD_FILE and self.reload_page():
-                return
-            super().do_GET()
+        if RELOAD_FILE and self.reload_page():
+            return
+        super().do_GET()
 
     def do_HEAD(self):
-        if self.gate():
-            super().do_HEAD()
+        super().do_HEAD()
 
 
 host, port = sys.argv[1], int(sys.argv[2])

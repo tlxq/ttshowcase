@@ -68,10 +68,10 @@ test("times and ticks read the same everywhere", () => {
 test("completion offers commands, parts and the real walk and check names", () => {
   assert.deepEqual(complete(["st"], root), ["status", "stop"]);
   assert.deepEqual(complete(["check", ""], root), ["code", "walk", "pitch", "--quick", "--force"]);
-  assert.ok(complete(["check", "walk", "look"], root).includes("look-phone"));
+  assert.ok(complete(["check", "walk", "front"], root).includes("front-phone"));
   assert.ok(complete(["check", "pitch", "contrast-"], root).includes("contrast-phone"));
   assert.deepEqual(complete(["stop", ""], root), ["dev", "pitch", "look"]);
-  assert.deepEqual(walkNames(root).slice(0, 3), ["recordings", "look-desktop", "look-phone"]);
+  assert.deepEqual(walkNames(root).slice(0, 3), ["recordings", "a11y-desktop", "a11y-phone"]);
   assert.ok(pitchNames(root).includes("tour-desktop"));
 });
 

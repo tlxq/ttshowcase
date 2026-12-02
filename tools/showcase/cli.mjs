@@ -290,7 +290,7 @@ function linksOut(name, link) {
   say(c.dim("  (this PC, the T14s and the S23 over Tailscale)"));
   qr(link);
   say(c.dim(`Runs in the background. Log: .cache/run/${name}.log · Stop: showcase stop ${name}`));
-  if (name === "dev") next("showcase next dev --print   (opens /next on the phone)");
+  if (name === "dev") next("showcase next dev --print   (opens /showcase on the phone)");
   return 0;
 }
 
@@ -486,7 +486,6 @@ async function doctor() {
     ? row("ok", "Tailscale", `${ts.ip}${ts.name ? c.dim(` · ${ts.name}`) : ""}`)
     : row("bad", "Tailscale", "Couldn't find this PC's address", "sudo tailscale up");
   const keys = {
-    "/next key": "ttshowcase-next.key",
     "admin key": "ttshowcase-admin.key",
     "tag store": "ttshowcase-tags-db.url",
     "Vercel bypass": "ttshowcase-vercel-bypass.key",
@@ -602,7 +601,7 @@ async function check(f) {
     const failed = lines.filter((l) => / FAILED /.test(l)).length;
     const what =
       p === "code"
-        ? "typecheck, lint, unit, build, /next closed, headers, functions, packages"
+        ? "typecheck, lint, unit, build, the pages and old addresses, headers, functions, packages"
         : name
           ? name
           : `${lines.length - failed} of ${lines.length}`;
@@ -801,7 +800,7 @@ async function look(f, { vercel = false } = {}) {
   return open(pick.it);
 }
 
-// The Vercel preview: next.sh prints the link (it holds the /next key) and the QR; the link is opened here, never written to a file.
+// The Vercel preview: next.sh prints the link (it holds the bypass secret) and the QR; the link is opened here, never written to a file.
 function openPreview(it) {
   const r = sh("tools/next.sh", ["preview", String(it.number)], { timeout: 90000 });
   say(r.out);

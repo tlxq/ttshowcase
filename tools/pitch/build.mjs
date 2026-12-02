@@ -1,7 +1,7 @@
 // Builds the paint pitch (pitch/paint.src.html, its style and script in the parts of pitch/paint/) into .cache/pitch/paint.html: fonts and hand-written words go
 // into the page, the pictures are linked from pitch/assets.
-// --site also puts it into the built site (out/) as /next (behind its key, middleware.ts), pictures copied to
-// /next/assets/: `npm run build` runs it after next build, so Vercel deploys the pitch at ttdevs.com/next.
+// --site also puts the front into the built site (out/) as / and the walk as /showcase, pictures copied to /assets/:
+// `npm run build` runs it after next build, so Vercel deploys them at ttdevs.com and ttdevs.com/showcase.
 // The fonts are fetched once into .cache/fonts and never go into git: Clash Display's licence (ITF FFL, section 02)
 // does not allow the font file in a public repository; serving it on our own site is allowed.
 import { spawnSync } from "node:child_process";
@@ -268,7 +268,7 @@ writeFileSync(
 // where each part of pitch/paint is in that page's script, for the coverage guard (tools/pitch/coverage.mjs)
 writeFileSync(join(out, "paint.layout.json"), JSON.stringify(shipped));
 
-// The front page (pitch, 11-20, landonorris.com's techniques): the same fonts and tokens, no 3D. /next/front on the
+// The front page (pitch, 11-20, landonorris.com's techniques): the same fonts and tokens, no 3D. / on the
 // site. GSAP (ScrollTrigger) and Lenis go into the page from node_modules as inline scripts, so the script rule
 // hashes them like the page's own; the signature is pitch/sign-d.json (a traced "Tom": its shape and the centre
 // lines it draws along).
@@ -314,41 +314,48 @@ console.log("Built .cache/pitch/paint.html");
 
 if (process.argv.includes("--site")) {
   const site = join(root, "out");
-  if (!existsSync(join(site, "index.html")))
+  if (!existsSync(join(site, "404.html")))
     throw new Error("Couldn't find the built site in out/. Run: npm run build");
-  // the page is /next (no trailing slash), so its relative "assets/…" would point at /assets/: make them /next/assets/
-  const nextPage = page.replace(/(["'`])assets\//g, "$1/next/assets/"); // media/ never goes to the site
-  // an unquoted CSS url(assets/…) is not rewritten and 404s on /next (the flyer's cover, 11-23): quote the path
-  const unquoted = nextPage.match(/url\(\s*assets\/[^)]*\)/g);
+  // The walk is /showcase (no trailing slash) and the front is /, both public (go-live, Tom 12-01). Their relative
+  // pictures ("assets/…") would point under their own folder: make them /assets/…, one copy for both pages.
+  const sitePage = (html) => html.replace(/(["'`])assets\//g, "$1/assets/"); // media/ never goes to the site
+  // an unquoted CSS url(assets/…) is not rewritten and 404s on the site (the flyer's cover, 11-23): quote the path
+  const unquoted = sitePage(page).match(/url\(\s*assets\/[^)]*\)/g);
   if (unquoted)
     throw new Error(
-      `Unquoted picture path on /next: ${unquoted.join(", ")}. Write url("assets/…") so the build can point it at /next/assets/.`,
+      `Unquoted picture path on /showcase: ${unquoted.join(", ")}. Write url("assets/…") so the build can point it at /assets/.`,
     );
-  // the page's three.js import is relative to the page: on /next that would be /three.<hash>.js, so it is made /next/three.<hash>.js
-  const onNext = nextPage.replaceAll(`"./${three.name}"`, `"/next/${three.name}"`);
-  if (onNext === nextPage) throw new Error("Couldn't point the page's three.js at /next");
-  writeFileSync(join(site, "next.html"), withScriptRule(withBotId(await stripComments(onNext))));
-  const siteAssets = join(site, "next/assets");
+  // The page's three.js import is relative to the page ("./three.<hash>.js"): from /showcase that is /three.<hash>.js,
+  // so the file goes to the site's root, where the import already points.
+  if (!page.includes(`"./${three.name}"`))
+    throw new Error("Couldn't find the page's three.js import");
+  writeFileSync(join(site, three.name), three.code);
+  // the walk's "no 3D graphics" page links to the front, which is / on the site
+  const walkPage = sitePage(page).replace(/(["'`])front\.html/g, "$1/");
+  writeFileSync(
+    join(site, "showcase.html"),
+    withScriptRule(withBotId(await stripComments(walkPage))),
+  );
+  const siteAssets = join(site, "assets");
   rmSync(siteAssets, { force: true, recursive: true });
   mkdirSync(siteAssets, { recursive: true });
   // the whole folder, sub-folders too (the portrait's turn/ frames); links are copied as the files they point at
   cpSync(assets, siteAssets, { recursive: true, dereference: true });
-  mkdirSync(join(site, "next"), { recursive: true });
-  writeFileSync(join(site, "next", three.name), three.code);
-  // the front is /next/front: its relative paths would point under /next/. Paths are changed BEFORE the script rule
-  // hashes the page: a change after it would no longer match the hash, and the browser would block the page's scripts
+  // The front is /: its paths are changed BEFORE the script rule hashes the page: a change after it would no longer
+  // match the hash, and the browser would block the page's scripts.
   writeFileSync(
-    join(site, "next/front.html"),
+    join(site, "index.html"),
     withScriptRule(
       withBotId(
         await stripComments(
-          front
-            .replace(/(["'`])assets\//g, "$1/next/assets/")
+          sitePage(front)
             .replace(/(["'`])projects\//g, "$1/projects/")
-            .replace(/(["'`])paint\.html/g, "$1/next"),
+            .replace(/(["'`])paint\.html/g, "$1/showcase"),
         ),
       ),
     ),
   );
-  console.log("Put the pitch into out/next.html (/next)");
+  console.log(
+    "Put the front into out/index.html (/) and the walk into out/showcase.html (/showcase)",
+  );
 }

@@ -16,8 +16,7 @@ mkdir -p .cache/shots .cache/walk
 . tools/walk/graphics.sh || exit 1
 
 port=$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-# a key of its own, so the walk can open /next like Tom does
-PREVIEW_KEY=walk-local-key SERVE_DIR=out python3 -I tools/serve.py 127.0.0.1 "$port" >/dev/null 2>&1 &
+SERVE_DIR=out python3 -I tools/serve.py 127.0.0.1 "$port" >/dev/null 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null' EXIT
 for _ in $(seq 1 50); do
@@ -41,7 +40,7 @@ walk() { # name, script, then "desktop" or "phone"
   [ -z "$only" ] || [ "$only" = "$1" ] || return 0
   ran=1
   local s="walk-$1" result script=".cache/walk/$1.js"
-  sed -e "s#__WALK_URL__#http://127.0.0.1:$port#" -e "s#__URL__#http://127.0.0.1:$port/next/front?key=walk-local-key#" -e "s#__SHOTS__#$root/.cache/shots/#" -e "s#__BUDGET__#$(tr -d ' \n' < tools/walk/budget.json)#" "tools/walk/$2" > "$script"
+  sed -e "s#__WALK_URL__#http://127.0.0.1:$port#" -e "s#__URL__#http://127.0.0.1:$port/#" -e "s#__SHOTS__#$root/.cache/shots/#" -e "s#__BUDGET__#$(tr -d ' \n' < tools/walk/budget.json)#" "tools/walk/$2" > "$script"
   # the axe source goes in as a JSON string for page.evaluate (a script tag is blocked by the page's CSP)
   python3 -I - "$script" "$root/node_modules/axe-core/axe.min.js" <<'PY'
 import json, sys
@@ -76,15 +75,9 @@ PY
   ); then echo 'recordings: "{\"errs\":[]}"'
   else echo "recordings: FAILED more than 30 days old, run mise run previews: $stale"; failed=1; fi
 fi
-walk look-desktop look.js desktop
-walk look-phone look.js phone
-walk look-widths widths.js desktop
-walk clearance clearance.js desktop
-walk wall-desktop wall.js desktop
-walk wall-phone wall.js phone
 walk a11y-desktop a11y.js desktop
 walk a11y-phone a11y.js phone
-# the front pitch as the site serves it (/next/front, its paths and script rule rewritten by the build): the same
+# the front as the site serves it (/, its paths and script rule rewritten by the build): the same
 # checks as pitch:check's front, so a page that works in the pitch but not on the site fails here
 walk front-desktop ../pitch/checks/front.js desktop
 walk front-phone ../pitch/checks/front.js phone

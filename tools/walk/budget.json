@@ -1,33 +1,33 @@
 {
-  "about": "Speed budget for the front page, read by speed.js. recorded is the build on 2026-11-14 after A3's lighter page (hand paint as short relative paths, the photos as grey AVIF; film bytes are fetched as they near the screen); limits are recorded + 10 %, timings at least + 25 ms (paint varies 72-96 ms between runs of the same build). Bytes are as served by the walk's plain server (no compression), after a walk down the whole page. Paint and blocking are the middle of three first-visit loads, before any scroll. Timings come from a headless browser without a graphics card. 2026-11-22 (Tom): image, film and total re-recorded for the sharper project media (films 1280/390 wide, stills 1920); the first screen's paint stayed at 80 ms. 2026-11-24 (Tom): css limit +1 KB (37696 -> 38720) for the privacy label by the live form's Send; /privacy's own styles load only there. Go-live re-records the budget for the new front. 2026-11-26 (W-3): the hand paint of the pieces written on the scroll is one file (/hands.svg) put in once the page has settled, so html fell from 740 KB to 110 KB and the page's data is no longer carried twice; the file counts as image bytes. html, image and total re-recorded; the first screen's paint is the same. 2026-11-29: css limit +1 KB (38720 -> 39744, Tom) for the intro's --front-intro-* tokens in tokens.css. 2026-11-30: css limit +1 KB (39744 -> 40768, Tom) for the new start's ring, reveal and loading-line tokens; the structure step splits the start's values from the site's.",
+  "about": "Speed budget for the front page, read by speed.js. recorded is the build on 2026-11-14 after A3's lighter page (hand paint as short relative paths, the photos as grey AVIF; film bytes are fetched as they near the screen); limits are recorded + 10 %, timings at least + 25 ms (paint varies 72-96 ms between runs of the same build). Bytes are as served by the walk's plain server (no compression), after a walk down the whole page. Paint and blocking are the middle of three first-visit loads, before any scroll. Timings come from a headless browser without a graphics card. 2026-11-22 (Tom): image, film and total re-recorded for the sharper project media (films 1280/390 wide, stills 1920); the first screen's paint stayed at 80 ms. 2026-11-24 (Tom): css limit +1 KB (37696 -> 38720) for the privacy label by the live form's Send; /privacy's own styles load only there. Go-live re-records the budget for the new front. 2026-11-26 (W-3): the hand paint of the pieces written on the scroll is one file (/hands.svg) put in once the page has settled, so html fell from 740 KB to 110 KB and the page's data is no longer carried twice; the file counts as image bytes. html, image and total re-recorded; the first screen's paint is the same. 2026-11-29: css limit +1 KB (38720 -> 39744, Tom) for the intro's --front-intro-* tokens in tokens.css. 2026-11-30: css limit +1 KB (39744 -> 40768, Tom) for the new start's ring, reveal and loading-line tokens; the structure step splits the start's values from the site's. 2026-12-01 (go-live, feat/go-live): the speed walk now measures the new front at / (code poster, inline scripts and fonts in the page, hands and stills as images, films fetched as they near the screen), not the old Next page; recorded from one walk on this build, limits recorded + 10 % (timings at least + 25 ms, a zero stays zero). Bytes as served by the walk's plain server, after a walk down the whole page. Not a phone's speed: that is the S23's.",
   "recorded": {
-    "js": 481202,
-    "css": 34269,
-    "font": 76856,
-    "image": 1607903,
-    "film": 1058272,
-    "html": 109619,
-    "other": 0,
-    "total": 3386249,
-    "requests": 27,
-    "lcpMs": 76,
-    "tbtMs": 231
+    "js": 0,
+    "css": 0,
+    "font": 0,
+    "image": 1669299,
+    "film": 672628,
+    "html": 424257,
+    "other": 760,
+    "total": 2766944,
+    "requests": 43,
+    "lcpMs": 140,
+    "tbtMs": 2
   },
   "limits": {
-    "js": 529323,
-    "css": 40768,
-    "font": 84542,
-    "image": 1768693,
-    "film": 1164099,
-    "html": 120581,
-    "other": 0,
-    "total": 3724874,
-    "requests": 30,
-    "lcpMs": 101,
-    "tbtMs": 256
+    "js": 0,
+    "css": 0,
+    "font": 0,
+    "image": 1836229,
+    "film": 739891,
+    "html": 466683,
+    "other": 837,
+    "total": 3043639,
+    "requests": 48,
+    "lcpMs": 165,
+    "tbtMs": 27
   },
   "pitchStart": {
-    "about": "What the paint page's bucket waits for, read by tools/pitch/checks/startbytes.js: bytes fetched and ms until dataset.readyAt, on a fast line (ms is mostly the bucket's own filling, about 2.2 s, so it barely moves) and on a phone's line (1 MB/s, 100 ms, CPU x6, nothing cached: slowMs, where the bytes show). before = master 572e909 (every texture, the 8 paintings and the 22 stencil frames on the default loading manager); recorded = perf/start-load (only the start set; the workshop's and EDGE's paintings and the stencil frames load after the tip; the concrete's occlusion and roughness maps are 1024, its bump map stays 2048 because 1024 blurred it). limits = recorded + 10 % on bytes, room for the machine's noise on ms. 2026-12-01 (three r187 step): the page's three.js (one file from this site, 618 KB raw, about 130 KB brotli) is its own line, threeBytes, limit 700000; the limit for every other byte stays 3700000. On master three came from the CDN and the plain count never saw it (r147 was 636,510 bytes raw). The count is cut at the intro mark, which moves it by up to 0.55 MB between runs of the same build (laptop 3.75 and 4.30 MB on this build, three included).",
+    "about": "What the paint page's bucket waits for, read by tools/pitch/checks/startbytes.js: bytes fetched and ms until dataset.readyAt, on a fast line (ms is mostly the bucket's own filling, about 2.2 s, so it barely moves) and on a phone's line (1 MB/s, 100 ms, CPU x6, nothing cached: slowMs, where the bytes show). before = master 572e909 (every texture, the 8 paintings and the 22 stencil frames on the default loading manager); recorded = perf/start-load (only the start set; the workshop's and EDGE's paintings and the stencil frames load after the tip; the concrete's occlusion and roughness maps are 1024, its bump map stays 2048 because 1024 blurred it). limits = recorded + 10 % on bytes, room for the machine's noise on ms. 2026-12-01 (three r187 step): the page's three.js (one file from this site, 618 KB raw, about 130 KB brotli) is its own line, threeBytes, limit 700000; the limit for every other byte stays 3700000. On master three came from the CDN and the plain count never saw it (r147 was 636,510 bytes raw). The count is cut at the intro mark, which moves it by up to 0.55 MB between runs of the same build (laptop 3.75 and 4.30 MB on this build, three included). 2026-12-01 (go-live): recorded re-measured on this build (the phone's bytes and ms were a copy of the laptop's; they differ: the phone loads fewer pictures), ms is until the intro shows (dataset.introAt), byte limits recorded + 10 % rounded up to 50 KB (they move up to 0.55 MB between runs, see above). The ms and warm limits stay.",
     "before": {
       "desktop": {
         "bytes": 6809228,
@@ -42,25 +42,25 @@
     },
     "recorded": {
       "desktop": {
-        "bytes": 3364261,
-        "ms": 2665,
-        "slowMs": 5891
+        "bytes": 3688900,
+        "ms": 1036,
+        "slowMs": 13495
       },
       "phone": {
-        "bytes": 3364261,
-        "ms": 2662,
-        "slowMs": 6335
+        "bytes": 3131792,
+        "ms": 900,
+        "slowMs": 10689
       }
     },
     "limits": {
       "desktop": {
-        "bytes": 3700000,
+        "bytes": 4100000,
         "ms": 2300,
         "warmMs": 1600,
         "threeBytes": 700000
       },
       "phone": {
-        "bytes": 3700000,
+        "bytes": 3450000,
         "ms": 2300,
         "warmMs": 1600,
         "threeBytes": 700000
