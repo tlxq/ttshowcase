@@ -142,6 +142,10 @@ section.say .bloom { position: absolute; opacity: .35; pointer-events: none; }
 .ground.g2 { left: 50%; top: 50%; width: 118vw; translate: -50% -50%; opacity: 0; }
 .say .hold > * { position: relative; }
 /* the drop that becomes the ink: it falls as the last line lands, flattens where it hits and the ink bursts out of that point */
+/* the underline on its way: it leaves the signature by its thin end and runs down to where the ink starts, in the sentence's own pixels */
+section.say .thread { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; opacity: 0; pointer-events: none; }
+.thread .ink { fill: var(--front-spray); }
+.thread .route { fill: none; }
 section.say .drip { position: absolute; width: 10px; height: 34px; margin: -17px 0 0 -5px; border-radius: 50%; background: var(--front-spray); opacity: 0; pointer-events: none; }
 .say { overflow-x: clip; } /* the line sheets are wider than the screen: never a sideways scroll */
 .night { position: fixed; inset: 0; z-index: -1; background: var(--look-ground); opacity: 0; pointer-events: none; }
@@ -398,6 +402,7 @@ h2 .mark::after { bottom: .02em; height: .15em; opacity: .85; }
     <div class="hold">
       <canvas class="bloom" aria-hidden="true"></canvas>
       <i class="drip" aria-hidden="true"></i>
+      <svg class="thread" aria-hidden="true"><path class="route" /><path class="ink" /></svg>
       <p class="label">How I work</p>
       <h2 id="say-h">I <span class="q">build and</span> <span class="run">run</span> <span class="q">things</span> myself, <span class="q">from</span> data model <span class="q">to</span> server</h2>
     </div>
@@ -520,7 +525,10 @@ __LIBS__
   const inkOf = (path, width, profile) => {
     const L = path.getTotalLength(), n = Math.max(24, Math.ceil(L / 4)), pts = [];
     for (let i = 0; i <= n; i++) { const q = path.getPointAtLength((i / n) * L); pts.push([q.x, q.y, (width * profile(i / n)) / 2]); }
-    const f = (v) => v.toFixed(1), parts = [];
+    return inkPts(pts);
+  };
+  const inkPts = (pts) => { // the same shape from any run of points [x, y, half width]: the travelling underline is drawn with it too
+    const f = (v) => v.toFixed(1), parts = [], n = pts.length - 1;
     const dab = ([x, y, r]) => `M${f(x - r)},${f(y)}a${f(r)},${f(r)} 0 1,1 ${f(2 * r)},0a${f(r)},${f(r)} 0 1,1 ${f(-2 * r)},0Z`;
     pts.forEach((q, i) => {
       parts.push(dab(q));
@@ -534,7 +542,7 @@ __LIBS__
     return parts.join("");
   };
   const defs = document.createElementNS(NS, "defs"); svg.appendChild(defs);
-  const stroke = (s, i, width, profile) => {
+  const strokes = SIGN.strokes.map((s, i) => {
     const m = document.createElementNS(NS, "mask"), p = document.createElementNS(NS, "path"), ink = document.createElementNS(NS, "path");
     m.id = `sig-m${i}`; m.setAttribute("maskUnits", "userSpaceOnUse");
     // the mask's own area, in the signature's units: the browser's default (a % of the box) cut the lower half off (Tom 11-20)
@@ -545,29 +553,11 @@ __LIBS__
     p.setAttribute("stroke-dasharray", `${s.len} ${s.len + 2 * MASK}`);
     p.setAttribute("stroke-dashoffset", still ? 0 : s.len + MASK);
     m.appendChild(p); defs.appendChild(m);
-    ink.setAttribute("class", "ink"); ink.setAttribute("d", inkOf(p, width, profile)); ink.setAttribute("mask", `url(#${m.id})`);
+    ink.setAttribute("class", "ink"); ink.setAttribute("d", inkOf(p, LINE, brush)); ink.setAttribute("mask", `url(#${m.id})`);
     svg.appendChild(ink);
-    p.gone = () => { m.remove(); ink.remove(); };
+    p.ink = ink;
     return p;
-  };
-  const strokes = SIGN.strokes.map((s, i) => stroke(s, i, LINE, brush));
-  // the drips: paint that has gathered on the underline runs straight down, thin where it leaves the line, a bulb at its tip. The long one
-  // hangs above where the statement's ink starts, or just beside his face when that point is on it (a drip never runs down his face), and the
-  // drop that lets go of it falls onto that point
-  const dripW = (t) => 0.35 + 0.65 * Math.min(1, t / 0.85) ** 2;
-  let drips = [], sigTip = null; // sigTip: the long drip's tip on the stuck stage (screen px) and the drop's width
-  const hang = (clear) => { // clear: the screen x from which the underline has left his face
-    drips.forEach((d) => d.gone()); drips = []; sigTip = null;
-    const m = svg.getScreenCTM(), box = document.querySelector(".say .hold"), under = strokes[strokes.length - 1]; // the underline is written last
-    if (!m || !m.a || !box || !bloom.at) return;
-    const want = (Math.max(box.getBoundingClientRect().left + bloom.at[0], clear) - m.e) / m.a, L = under.getTotalLength(); // above the ink's start, or as near as his face lets it, in the signature's units
-    let U = under.getPointAtLength(0);
-    for (let i = 1; i <= 74; i++) { /* 74 of 80: not on the line's thin end */ const q = under.getPointAtLength((L * i) / 80); if (Math.abs(q.x - want) < Math.abs(U.x - want)) U = q; }
-    const long = (phone() ? 48 : 84) / m.a, V = under.getPointAtLength(L * 0.12), f = (v) => v.toFixed(1);
-    drips = [[U, long], [V, long * 0.45]].map(([q, len], i) => stroke({ d: `M${f(q.x)} ${f(q.y)}L${f(q.x)} ${f(q.y + len)}`, len }, `d${i}`, LINE * 0.62, dripW));
-    sigTip = { x: m.a * U.x + m.e, y: m.d * (U.y + long) + m.f - svg.closest(".stage").getBoundingClientRect().top, w: Math.max(6, Math.min(10, LINE * 0.62 * m.a)) };
-  };
-
+  });
 
   // the EDGE films play only while on screen
   const vids = new IntersectionObserver((es) => es.forEach((e) => { const v = e.target; if (e.isIntersecting && (!still || v.dataset.on) && !v.dataset.held) { v.preload = "auto"; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.3 });
@@ -1386,8 +1376,6 @@ __LIBS__
       tl.to(strokes[i], { strokeDashoffset: 0, duration: d, ease: "power1.inOut" }, at);
       at += d + 0.012;
     });
-    bloom.place(); hang(vw / 2 + 0.28 * Hf + 12); // the ink is placed first: the long drip hangs above its start. His face ends 0.28 pane heights from the middle (ear included)
-    drips.forEach((d, i) => tl.to(d, { strokeDashoffset: 0, duration: i ? 0.06 : 0.1, ease: "power1.in" }, Math.min(at + i * 0.03, 0.88))); // the paint gathers, then runs
     tl.to({}, { duration: 0 }, 1);
   };
   // moment 3: split the statement into lines (by where the words land), then each line rises and brightens with the scroll
@@ -1434,28 +1422,60 @@ __LIBS__
     lines.forEach((l, i) => sayTl.fromTo(l.els, { yPercent: 60, opacity: 0.22 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i * 0.22));
     // 2: a drop falls as the last lines rise, hits as the hold starts and flattens; the ink bursts out of that point (fast first) and goes on
     // opening through the whole hold: there it is the one thing that moves (Tom 12-02: "like a raindrop that explodes" into the smoke)
-    const drip = box.querySelector(".drip"), shader = bloom.el.tagName === "CANVAS"; // without the shader the ink is a finished picture: no drop
-    gsap.set(drip, { clearProps: "transform,opacity" });
+    const drip = box.querySelector(".drip"), thread = box.querySelector(".thread"), shader = bloom.el.tagName === "CANVAS"; // without the shader the ink is a finished picture: no drop
+    const under = strokes[strokes.length - 1]; // the line under his name, written last
+    gsap.set(drip, { clearProps: "transform,opacity" }); thread.style.opacity = 0; under.ink.style.visibility = "";
     if (shader && bloom.at && fits) {
-      Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
-      // it lets go of the long drip's tip as the first screen starts to scroll away and falls more slowly than the page scrolls, so it stays
-      // on screen all the way down to the sentence (without a drip, e.g. no signature: from just above the screen's top, late)
-      const hero = document.querySelector(".hero"), gone = () => hero.getBoundingClientRect().top + scrollY + hero.offsetHeight - innerHeight; // the stage lets go
-      const tip = sigTip && gone() < landed() ? sigTip : null;
-      if (tip) Object.assign(drip.style, { width: `${tip.w}px`, height: `${tip.w * 3.4}px`, margin: `${-tip.w * 1.7}px 0 0 ${-tip.w / 2}px` }); else drip.removeAttribute("style"), Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
-      const from = () => (tip ? gone() : rise() + (landed() - rise()) * 0.5), to = () => landed() + Math.max(24, holdPx() * 0.08), hit = (landed() - from()) / (to() - from()); // hit: the share of the way at which it lands
-      const y0 = () => (tip ? gone() + tip.y - (boxTop() + bloom.at[1]) : -(sayTop + bloom.at[1] + 40)), x0 = () => (tip ? tip.x - (box.getBoundingClientRect().left + bloom.at[0]) : 0);
-      dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: from, end: to, scrub: true, invalidateOnRefresh: true } });
-      dropTl.fromTo(drip, { y: y0, x: x0, scaleX: 1, scaleY: 1, opacity: 0 }, { y: 0, x: 0, duration: hit, ease: "power1.in" }, 0)
-        .to(drip, { opacity: 1, duration: hit * (tip ? 0.03 : 0.12) }, 0)
-        .to(drip, { scaleX: 2.6, scaleY: 0.3, duration: hit * 0.12 }, hit * 0.88)
-        .to(drip, { opacity: 0, scaleX: 5, duration: 1 - hit }, hit);
+      // the line under his name is what becomes the ink (Tom 12-02): when the first screen lets go, its thin end runs on, bends down beside
+      // his face, runs down over the rows of words and bends in to where the ink starts. The whole line follows its tip and gets shorter on
+      // the way, so it never becomes one long line: what lands is a short piece of it, heavy at the front like a drop, and it bursts
+      const hero = document.querySelector(".hero"), stage = hero.querySelector(".stage"), route = thread.querySelector(".route"), ink = thread.querySelector(".ink");
+      const gone = () => hero.getBoundingClientRect().top + scrollY + hero.offsetHeight - stage.offsetHeight; // the first screen lets go
+      const to = () => landed() + Math.max(24, holdPx() * 0.08);
+      const lay = () => { // the way, in the box's own pixels: the signature's place as the first screen lets go, then the page as it is until the hold
+        const m = svg.getScreenCTM(), bl = box.getBoundingClientRect().left;
+        if (!m || !m.a || gone() >= landed()) return null;
+        const k = m.a, oy = gone() - boxTop() - stage.getBoundingClientRect().top, loc = (q) => [k * q.x + m.e - bl, m.d * q.y + m.f + oy];
+        const L = under.getTotalLength(), E = loc(under.getPointAtLength(L)), E0 = loc(under.getPointAtLength(L - 12 / k)), el = Math.hypot(E[0] - E0[0], E[1] - E0[1]) || 1;
+        const T = [(E[0] - E0[0]) / el, (E[1] - E0[1]) / el], [X, Y] = bloom.at; // T: the way the pen was going at the end
+        const r = Math.max(18, Math.min(64, innerWidth * 0.06)), xr = Math.min(E[0] + r, innerWidth - bl - 16), by = E[1] + r * 1.1; // one soft bend, never off the screen's edge
+        if (Y - by < 80) return null;
+        const H = Math.min(Math.max(Math.abs(xr - X) * 1.1, 100), (Y - by) * 0.6), y1 = Y - H, f = (v) => v.toFixed(1); // the bend in to the middle
+        route.setAttribute("d", `M${f(E[0])} ${f(E[1])}C${f(E[0] + T[0] * r * 0.9)} ${f(E[1] + T[1] * r * 0.9)} ${f(xr)} ${f(by - r)} ${f(xr)} ${f(by)}L${f(xr)} ${f(y1)}C${f(xr)} ${f(y1 + H * 0.55)} ${f(X)} ${f(Y - H * 0.55)} ${f(X)} ${f(Y)}`);
+        return { k, loc, Lu: L * k, R: route.getTotalLength(), W: LINE * k };
+      };
+      let g = lay();
+      if (g) {
+        const st = { p: 0, o: 1 }, heavy = (t) => 0.25 + 0.75 * t ** 1.5; // heavy: thin behind, round in front
+        const draw = () => {
+          const on = st.p > 0; thread.style.opacity = on ? st.o : 0; under.ink.style.visibility = on ? "hidden" : ""; // at rest the signature's own line shows
+          if (!on) return;
+          const short = g.W * 2.6, head = g.Lu + g.R * st.p, tail = (g.Lu + g.R - short) * st.p, n = Math.max(8, Math.min(96, Math.ceil((head - tail) / 4))), mix = Math.max(0, st.p * 2 - 1) ** 2, pts = [];
+          for (let i = 0; i <= n; i++) {
+            const t = i / n, at = tail + (head - tail) * t, q = at <= g.Lu ? g.loc(under.getPointAtLength(at / g.k)) : route.getPointAtLength(at - g.Lu);
+            pts.push([q.x ?? q[0], q.y ?? q[1], (g.W * (brush(t) * (1 - mix) + heavy(t) * mix)) / 2]);
+          }
+          ink.setAttribute("d", inkPts(pts));
+        };
+        const hit = (landed() - gone()) / (to() - gone()); // the share of the way at which it lands
+        dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: gone, end: to, scrub: true, invalidateOnRefresh: true, onRefresh: () => { g = lay() || g; draw(); } } });
+        dropTl.fromTo(st, { p: 0 }, { p: 1, duration: hit, onUpdate: draw }, 0).fromTo(st, { o: 1 }, { o: 0, duration: 1 - hit, onUpdate: draw, immediateRender: false }, hit);
+        draw();
+      } else { // no room for the way (the sentence holds before the first screen lets go): the drop from above the screen's top
+        Object.assign(drip.style, { left: `${bloom.at[0]}px`, top: `${bloom.at[1]}px` });
+        const from = () => rise() + (landed() - rise()) * 0.5, to = () => landed() + Math.max(24, holdPx() * 0.08), hit = (landed() - from()) / (to() - from()); // hit: the share of the way at which it lands
+        dropTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: from, end: to, scrub: true, invalidateOnRefresh: true } });
+        dropTl.fromTo(drip, { y: () => -(sayTop + bloom.at[1] + 40), scaleX: 1, scaleY: 1, opacity: 0 }, { y: 0, duration: hit, ease: "power1.in" }, 0) // from just above the screen's top
+          .to(drip, { opacity: 1, duration: hit * 0.12 }, 0)
+          .to(drip, { scaleX: 2.6, scaleY: 0.3, duration: hit * 0.12 }, hit * 0.88)
+          .to(drip, { opacity: 0, scaleX: 5, duration: 1 - hit }, hit);
+      }
     }
     inkTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: () => (fits ? landed() : rise() + (landed() - rise()) * 0.45), end: left, scrub: true, invalidateOnRefresh: true } }); // no hold: it opens while the lines rise
     inkTl.fromTo(bloom, { p: 0 }, { p: 1, duration: 1, ease: "power2.out", onUpdate: bloom.draw }, 0);
     // 3: then the ink drifts down to the screen's middle while the words leave, keeps spreading, and becomes epaRadar's ground: the wash comes in
     // under it as it thins out (Tom 11-21: "ink grows into it").
-    const el = bloom.el, words = [...box.children].filter((c) => c !== el && c !== drip); // the label and the sentence, as two whole things (their words belong to the rise)
+    const el = bloom.el, words = [...box.children].filter((c) => c !== el && c !== drip && c !== thread); // the label and the sentence, as two whole things (their words belong to the rise)
     gsap.set([el, ...words], { clearProps: "transform,opacity" });
     handTl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: say, start: left, end: () => work.getBoundingClientRect().top + scrollY, scrub: true, invalidateOnRefresh: true } });
     const toMiddle = () => { // keep pace with the scroll, plus the way from where the ink sits as the hold ends to the screen's middle
