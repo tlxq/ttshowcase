@@ -57,4 +57,10 @@ async page => { const W = page.viewportSize().width, errs = [], res = { errs, st
       out.push({ h, a, c, back: [b.getAttribute('aria-label'), want()] }); } return out; });
   for (const n of res.names) for (const k of ['a', 'c', 'back']) if (n[k][0] !== n[k][1]) errs.push('a film button does not say its own project (' + n.h + ', ' + k + '): ' + JSON.stringify(n[k]));
   if (res.names.length < 2 || new Set(res.names.map(n => n.a[0])).size !== res.names.length) errs.push('the film buttons share a name: ' + JSON.stringify(res.names.map(n => n.a[0])));
+  // the end of the page on a phone 412 x 915: WRITE TO ME rests clear of the fixed header, not half under it (12-02: the page ended
+  // right under the form with more room below it than the heading had above, and "WRITE TO" sat blurred under the name)
+  { if (W < 640) { await page.setViewportSize({ width: 412, height: 915 }); await page.goto('__URL__'); await page.waitForTimeout(2500); }
+    await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(1000);
+    res.endHead = await page.evaluate(() => { const h = document.querySelector('.end h2').getBoundingClientRect(), bar = document.querySelector('.bar').getBoundingClientRect(); return { top: Math.round(h.top), bottom: Math.round(h.bottom), bar: Math.round(bar.bottom) }; });
+    if (res.endHead.bottom > 0 && res.endHead.top < res.endHead.bar) errs.push('at the end of the page the WRITE TO ME heading sits under the header: ' + JSON.stringify(res.endHead)); }
   return JSON.stringify(res); }
