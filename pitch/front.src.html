@@ -1324,6 +1324,8 @@ __LIBS__
   };
   try { startGL(); } catch (e) { console.warn("3D photo off:", e.message); } // the first screen's own: at load, so it looks as it always has
 
+  // how the glide to a rest stop feels: constants here until Tom says it feels right (docs/design.md, Motion)
+  const REST = { wait: 0.12, min: 0.35, max: 1.1, ease: "power2.inOut", past: 0.01 };
   const pane = document.querySelector(".pane"), inner = document.querySelector(".inner"), photo = document.querySelector(".photo.col");
   let tl;
   const build = () => {
@@ -1348,7 +1350,12 @@ __LIBS__
     apply();
     // the signature writes along the scroll while the pane still shrinks, each stroke as long as its line
     const total = SIGN.strokes.reduce((a, x) => a + x.len, 0);
-    tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: true } });
+    // rest stops (Tom 12-02): the scroll stays free, but it never comes to rest halfway through the first screen's move. Between the poster (0)
+    // and the signed portrait it glides on the way it was going; from the signed portrait to the un-pin nothing but the rows moves, so any
+    // rest there is left alone. A touch or the wheel takes the scroll back at once (ScrollTrigger ends its own glide).
+    const signed = Math.min(0.98, 0.36 + 0.42 + 0.012 * (SIGN.strokes.length - 1) + REST.past);
+    const rest = { snapTo: (v, st) => (v <= 0 || v >= signed ? v : st.direction < 0 ? 0 : signed), delay: REST.wait, duration: { min: REST.min, max: REST.max }, ease: REST.ease };
+    tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: true, snap: rest } });
     // no box (Tom 11-20): the cream fades to the dark while the name leaves, then he shrinks to the middle as a cut-out
     // the dark closes in from the edges, like a light going down: never one flat grey in between
     // the whole range is on screen (62vmax is the screen's corner), over about 400 px of scroll, like his
