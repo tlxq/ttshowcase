@@ -75,6 +75,36 @@ Tom 2026-11-11, from the look audit. Every visual change passes these on laptop 
 
 R1, R3 and R6 were about the 3D letters and the sticker. They went with them, and their numbers are not used again.
 
+### Look register
+What Tom has called bad and good, with the cause. Read it before a visual step, and add every new yes or no from him.
+The site is for people hiring Tom: one cheap-looking moment undoes the rest.
+
+**Bad**
+- Layer order left to chance: a line hidden behind a filled word, showing only as broken bits between the letters.
+- A form that no longer looks like a form. Zig-zag rows and a half-drawn big word were "too messy".
+- A painted or torn postcard: "not professional".
+- Cut-out text on a picture ("not clear enough"), and a thin plain outline as a border.
+- The letters of a word turning one by one: it wobbles. A word moves as one.
+- An empty screen with a bare piece of line on it.
+- Walls: worn lumpy concrete under orange grazing light. Muddy brown noise fights the work.
+- A hand-scrawled tag and a can modelled in code: cheap, fake.
+- Computer letters and a computer mist under a light repaint. They stay digital: "doesn't feel hand-painted at all".
+- Flat font letters under a repaint, neat marker-font tags, and a wild handstyle nobody can read.
+- Tags wiped and written into a finished painting. The patch marks show.
+
+**Good**
+- Project sketches beside the words, and clean mono labels.
+- The line leaving the signature's tail with a swash under the name, and landing on a word already being written.
+- Calm flat cast-concrete panels under neutral white light. The surroundings stay quiet so the work is the loud thing.
+- Big clean painted type on the wall.
+- A wall painted whole in one pass: a burner and readable sprayed tags, the spelling checked by eye over a few tries.
+
+**Rules from it**
+- Never patch tags into a finished painting. Repaint the whole wall.
+- Real graffiti references come first, and letters read at a glance.
+- Generated pictures are pitched as options first.
+- Check a claim against the code before pitching it.
+
 ### Motion
 One long page the browser scrolls. No snapping and no custom swipe code. Four big moments, everything else calm. The moments are in `brief.md`.
 
