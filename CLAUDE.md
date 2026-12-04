@@ -2,7 +2,7 @@
 
 Tom's portfolio, the `tlxq` site, live at ttdevs.com. The repo is public.
 
-Read `brief.md` for what it is and `docs/design.md` for how it looks and moves; its look register lists what Tom has called good and bad. The front is built against its Direction page (private; its link is in `~/.claude/plans/ttshowcase.md`).
+Read `brief.md` for what it is and `docs/design.md` for how it looks and moves; its look register lists what Tom has called good and bad. The front is built against its Direction page (private; its link is in `~/.claude/plans/ttdevs-site.md`).
 
 ## Rules
 - One PR per change; small fixes go in one batch PR a day, a big visual moment gets its own. Squash merge. Merging into `master` deploys to ttdevs.com (Vercel); nothing deploys from the terminal.
@@ -29,5 +29,5 @@ Read `docs/workflow.md` › Visual work before a visual step and › Pitch round
 
 ## Pointers
 - Run it: `mise run open`. Format: `mise run format`. The walk: `mise run next` (live) or `mise run next dev`. A release: `mise run release minor` (or major, patch).
-- Plan and the never-public list: `~/.claude/plans/ttshowcase.md`, private.
+- Plan: `~/.claude/plans/ttdevs-site.md`; never-public list: `~/.claude/plans/archive/ttshowcase-2026-12-04.md` › Never public. Both private.
 - Logo and brand: `~/.1dot/kit/brand`.
