@@ -11,7 +11,7 @@ Read `brief.md` for what it is and `docs/design.md` for how it looks and moves; 
 - While building, run only the check for what you touched (`mise run pitch:check <name>`, `mise run walk <name>`). A visual branch gets no full run before Tom has looked.
 - Building and probing, copying a build (`cp -rL`), and what must not run beside a check: `docs/workflow.md` › Working rules.
 - Claude starts the branch's server (`showcase pitch` in the worktree, or `showcase look <branch>`; both reload on save) and ends the message with its Tailscale link. Tom never starts a server. Name work by its title, not only a PR number.
-- The last look before merge: `mise run next preview [PR#]` (link and QR). Previews stay closed to everyone else.
+- The last look before merge: `mise run next preview [PR#]` (link and QR). Previews stay private.
 - Colours, sizes, spacing and speeds come from `src/design/tokens.css`. A new value goes there first, with Tom's OK.
 - `docs/design.md` says which `workflow:signum` rules this site replaces.
 - No `.md` file in this repo changes without Tom reading its text.
