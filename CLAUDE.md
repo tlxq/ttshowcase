@@ -24,7 +24,7 @@ Read `docs/workflow.md` › Visual work before a visual step and › Pitch round
 - One moment at a time: name the cause, change one thing, Tom judges. No rounds of options.
 - Before anything is made, the idea passes the Direction page's recruiter gate.
 - Tom gets the look link as soon as a build runs, with one line on what is known to be rough. The design reviewer reads at the same time. It can't open the Direction page: put the text that matters for the moment in its brief.
-- Every build round ends with `mise run pitch:pair`, every visual step with `mise run pitch:sheet`. The builder looks before reporting.
+- Every build round ends with `mise run pitch:pair`, every visual step with `mise run pitch:sheet`. The builder looks before reporting, at only the few pictures that prove the change shows up; judging the look over many shots is the design reviewer's job, after the builder hands back.
 - A visual step ends when Tom says it feels right on laptop and phone. Touch and phone speed are proven on the S23 (`docs/s23.md`).
 
 ## Pointers
