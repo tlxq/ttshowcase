@@ -43,6 +43,24 @@ export const SHARE_IMAGE = `${SITE}/share.jpg`;
 export const SHARE_ALT =
   "Tom Larsson, product engineer: a black and white portrait in front of a concrete wall with blue paint poured down it, signed with his tlxq tag.";
 
+/** The Person's one line: the front's description without the name, which the block already gives. */
+export const PERSON_DESCRIPTION =
+  "Product engineer from Sweden. I build and run web and mobile products myself, from sketch to live.";
+
+/** What he works with, only the names the front page itself shows (the role line and each build's stack). */
+export const KNOWS_ABOUT = [
+  "TypeScript",
+  "React",
+  "C#",
+  ".NET",
+  "Postgres",
+  "React Native",
+  "Expo",
+  "Next.js",
+  "Supabase",
+  "Astro",
+] as const;
+
 const link = (host: string) => lookAsk.links.find((l) => new URL(l.href).hostname === host)?.href;
 
 /** The Person block for the front page: the profile links are the site's own (src/content/look.ts), no e-mail. */
@@ -53,6 +71,8 @@ export function personJsonLd() {
     "@type": "Person",
     name: NAME,
     jobTitle: "Product engineer",
+    description: PERSON_DESCRIPTION,
+    knowsAbout: [...KNOWS_ABOUT],
     url: SITE,
     image: SHARE_IMAGE,
     address: { "@type": "PostalAddress", addressCountry: "SE" },
