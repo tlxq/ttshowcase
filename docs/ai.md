@@ -30,5 +30,5 @@ Commit and PR attribution off, and the guard hook. Personal settings go in `.cla
 
 ## Agents and skills
 
-The `reviewer` and `verifier` agents and the `workflow` skills (`signum`, `ship-branch`, `findings-register`,
+The `reviewer` and `verifier` agents and the `workflow` skills (`signum`, `ship-branch`, `findings`,
 `design-pitch`) come from Tom's toolbox on both PCs, not from this repo.
