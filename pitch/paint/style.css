@@ -272,3 +272,11 @@ html:not(.earth-on) .eLoad { display: none; }
 html.earth-on .start .num, html.earth-on .start .go { display: none; }
 html.earth-on .stripe, html.earth-on .stk { opacity: 0 !important; transition: none; }
 html.earth-on .start img, html.earth-on .start h2, html.earth-on .start .word { display: none; } /* the poster and the painted name are in the scene now; the page keeps its real heading */
+/* no script: the walk can't run, so this page says what it is about and where the same work reads plainly (only inside <noscript>, so never seen with script on); above the veil and the scene, which are fixed over the page */
+.nojs { position: fixed; inset: 0; z-index: 60; overflow: auto; box-sizing: border-box; padding: var(--s3) var(--s2); background: var(--look-ground); color: var(--look-text); line-height: 1.5; }
+.nojs > * { max-width: 40rem; margin-inline: auto; }
+.nojs h2 { font-weight: 500; margin-block: 0 var(--s2); }
+.nojs ul { padding-left: var(--s3); }
+.nojs li { margin-block: var(--s2); }
+.nojs a { color: var(--look-text); text-underline-offset: .2em; }
+.nojs a:focus-visible { outline: var(--focus-ring) solid var(--front-spray); outline-offset: var(--focus-ring-offset); }

@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import {
   DESCRIPTION,
   FRONT_TITLE,
+  KNOWS_ABOUT,
+  PERSON_DESCRIPTION,
   NOINDEX,
   PRIVATE_PATHS,
   PUBLIC_PAGES,
@@ -91,6 +93,8 @@ test("the JSON-LD block is valid JSON with exactly the approved fields", () => {
     "@type": "Person",
     name: "Tom Larsson",
     jobTitle: "Product engineer",
+    description: PERSON_DESCRIPTION,
+    knowsAbout: [...KNOWS_ABOUT],
     url: "https://ttdevs.com",
     image: SHARE_IMAGE,
     address: { "@type": "PostalAddress", addressCountry: "SE" },
@@ -101,8 +105,10 @@ test("the JSON-LD block is valid JSON with exactly the approved fields", () => {
     "@context",
     "@type",
     "address",
+    "description",
     "image",
     "jobTitle",
+    "knowsAbout",
     "name",
     "sameAs",
     "url",
@@ -111,6 +117,41 @@ test("the JSON-LD block is valid JSON with exactly the approved fields", () => {
   assert.deepEqual(hosts, ["github.com", "linkedin.com"]);
   assert.doesNotMatch(personJsonLdText(), /mailto|email|[\w.]+@[\w.]+/i);
   assert.doesNotMatch(personJsonLdText(), /</); // can never close its own tag
+});
+
+test("the Person's description and knowsAbout say only what the front page says", () => {
+  // schema.org Person: description is Text, knowsAbout is Text, Thing or URL (a list of names here)
+  assert.equal(typeof personJsonLd().description, "string");
+  assert.ok(
+    DESCRIPTION.toLowerCase().includes(PERSON_DESCRIPTION.replace(/\.$/, "").toLowerCase()),
+  );
+  assert.ok(PERSON_DESCRIPTION.length <= 160);
+  assert.equal(new Set(KNOWS_ABOUT).size, KNOWS_ABOUT.length);
+  const front = read("pitch/front.src.html").replace(
+    /<script type="application\/ld\+json">.*?<\/script>/s,
+    "",
+  );
+  for (const name of KNOWS_ABOUT) assert.ok(front.includes(name), `the front never says ${name}`);
+});
+
+test("the walk says its three builds and the way to the front with no script (noscript)", () => {
+  const walk = read("pitch/paint.src.html");
+  const block = /<noscript>(.*?)<\/noscript>/s.exec(walk)?.[1] ?? "";
+  assert.equal((walk.match(/<noscript>/g) ?? []).length, 1);
+  assert.deepEqual(
+    [...block.matchAll(/<li><b>([^<]*)<\/b>/g)].map((m) => m[1]),
+    ["epaRadar", "Rädda Vårfruberga", "edgeflow.se"],
+  );
+  const hrefs = [...block.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.includes("/"), "a link to the front");
+  // every address and every line is one the front page already carries
+  const front = read("pitch/front.src.html");
+  for (const href of hrefs.filter((h) => h !== "/"))
+    assert.ok(front.includes(`href="${href}"`), String(href));
+  for (const line of block.matchAll(/<\/b>: ([^<]*?)(?: <a|<\/li>)/g)) {
+    assert.ok(front.replace(/<[^>]*>/g, "").includes(line[1]!.trim()), line[1]!);
+  }
+  assert.doesNotMatch(block, /style=|<script|<img/); // plain words and links: the CSP needs nothing for it
 });
 
 test("the block is data for the CSP: it needs no hash, and the front page carries it once", () => {
