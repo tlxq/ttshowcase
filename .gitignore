@@ -9,6 +9,7 @@ csp-manifest.generated.js
 .venv/
 # Claude Code: the shared setup is in git (docs/ai.md); worktrees and personal settings stay out.
 .claude/*
+!.claude/agents/
 !.claude/commands/
 !.claude/hooks/
 !.claude/settings.json

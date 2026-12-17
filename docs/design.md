@@ -134,7 +134,18 @@ One long page the browser scrolls. No snapping and no custom swipe code. Four bi
 On hold. The code is in the repo (`src/wall`, `/wall`), but the site sends `/wall` to the front page and nothing links to it. It comes back only when Tom says so.
 
 ### Words and signum
-- **Kept:** all of signum's word rules and logic rules.
-- **Kept from its look rules:** tap size, AA contrast, transform and opacity only.
-- **Replaced here:** signum's fonts, its tokens and "colour is status only". Those are written for tthome.
+Signum is Tom's rule book for words and screens. These are the rules this site keeps; code comments name them by id.
+- **W1, W2.** A label says what it does. No internal ids, tool names or raw error codes in anything people read.
+- **W3.** Sentence case, verb first, one line, no punctuation on buttons or labels.
+- **W5.** One meaning per verb: Try again (never Retry), Undo (the last action only), Cancel (nothing done), Close (leave a view), Remove (off a list), Delete (gone for good). Never OK, Yes or No for an action. A busy button says what it does ("Sending…").
+- **W6.** Errors: "Couldn't <what>. <why, if known>. Try again", next to the problem, the input kept. Never "Something went wrong", "oops" or blame.
+- **W7, W8.** 24-hour times. The site is in English: plain, first person, no slogans.
+- **W9.** One word per thing.
+- **L1.** Every state has a next action, no dead ends.
+- **L2.** Waiting: nothing under 1 s, then say what loads; over 3 s show how far it is.
+- **L3.** Feedback shows next to what changed, with Undo when it can be undone.
+- **L4.** Ask first only for what can't be undone: a question title, one line, Cancel and the destructive button, which is never the default.
+- **L8.** An empty state says why. Missing data is hidden or said to be missing, never shown as 0.
+- **K3.** Small uppercase only for labels, never for sentences or buttons.
+- **K4, K5, K6.** 48 px taps, AA contrast, motion in transform and opacity only, none with reduced motion.
 - The word is always lowercase: `tlxq`.

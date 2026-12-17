@@ -13,7 +13,7 @@ Start a session in this repo. Rules: `CLAUDE.md`. One moment at a time: name the
 4. Branch off a fresh `master`: `feat/`, `fix/` or `chore/` plus a few words.
 5. Pitch work (`pitch/`): `mise run pitch` serves it on the Tailscale address, the link opens on the T14s and the
    S23. Site work: `mise run dev`.
-6. Before changing what you see: load `workflow:signum` for words, read `docs/design.md` for the site, the "look
+6. Before changing what you see: read `docs/design.md` (words too, under Words and signum), and the "look
    good/bad" memory for both.
 7. Build it. When a first version runs, send Tom the link right away, with the whole-walk sheet (`mise run pitch:sheet`); the checks come after.
 8. Checks: `mise run pitch:check` (pitch) or `mise run walk` (site), and `mise run check`. Then `/ship`.
