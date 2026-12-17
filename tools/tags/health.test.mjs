@@ -34,6 +34,9 @@ const deployments = {
   pagination: { next: null },
 };
 
+// mise's shims read their settings from the home folder, so with a made-up one they refuse to start: the real tools only
+const realPath = process.env.PATH.split(":").filter((dir) => !dir.includes("/mise/shims"));
+
 function run({ rows = fine, proj = project, psqlFails = false } = {}) {
   const home = mkdtempSync(join(tmpdir(), "tags-health-"));
   try {
@@ -60,7 +63,7 @@ function run({ rows = fine, proj = project, psqlFails = false } = {}) {
     );
     return spawnSync("bash", [script], {
       env: {
-        PATH: `${join(home, "bin")}:${process.env.PATH}`,
+        PATH: [join(home, "bin"), ...realPath].join(":"),
         HOME: home,
         VERCEL_AUTH_FILE: join(home, "auth.json"),
       },
