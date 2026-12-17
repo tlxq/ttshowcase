@@ -13,7 +13,7 @@ Read `brief.md` for what it is and `docs/design.md` for how it looks and moves; 
 - Claude starts the branch's server (`showcase pitch` in the worktree, or `showcase look <branch>`) and ends the message with its Tailscale link. Tom never starts a server. Name work by its title, not only a PR number.
 - The last look before merge: `mise run next preview [PR#]`. Previews stay private.
 - Colours, sizes, spacing and speeds come from `src/design/tokens.css`. A new value goes there first, with Tom's OK.
-- `docs/design.md` says which `workflow:signum` rules this site replaces.
+- Words, buttons, errors and feedback follow `docs/design.md` › Words and signum.
 - No `.md` file in this repo changes without Tom reading its text.
 - Stand-in photos stay out of git and off the real site.
 - A Vercel env var: the guard blocks `vercel env` for Claude, and a secret never passes through the chat. Tom saves the value in Pass and runs the change in his own terminal from the synced key file.
