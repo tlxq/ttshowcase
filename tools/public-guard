@@ -90,7 +90,9 @@ check_ident() {
       grep -qaiwF -- "$w" <<<"$ident" && bad "$who: the name or email is list word $n; use a public one: git config user.email <address>"
     done <"$tmp/words"
   fi
-  if [ -n "$public_email" ] && [ "${email,,}" != "${public_email,,}" ]; then
+  # GitHub's update bot writes its own public address: nothing of Tom's to hide, and its PRs must pass
+  if [ -n "$public_email" ] && [ "${email,,}" != "${public_email,,}" ] &&
+    [ "$email" != "49699333+dependabot[bot]@users.noreply.github.com" ]; then
     bad "$who: this repo is public, so the email must be the one in .public-repo: git config user.email $public_email"
   fi
 }
